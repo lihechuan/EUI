@@ -4,6 +4,14 @@
 
 Features, fixes, and compatibility changes for each version.
 
+## 2026-12-10
+
+1. 日期、时间和选择控件按需创建弹层内容，减少表单首次加载开销。修正输入框前后插槽的像素对齐和命令面板高度。
+2. 修复鼠标从悬浮按钮移入菜单时菜单提前收起、重复点击日程当前视图时选中状态丢失的问题。
+3. 修正 Gallery 滑块示例的百分比范围，补充 Windows 窗口边缘缩放与 macOS 运行库安装检查。
+
+English: Defers popup content for date, time and select controls, aligns input addons and sizes the command palette to its contents. Keeps floating menus open when the pointer enters them and preserves the active scheduler view on repeated clicks. Corrects slider example ranges and adds Windows resize and macOS runtime installation checks.
+
 ## 1.3.3 - 2026-11-11
 
 1. 保留 `ESteps.active` 的有效绑定，使 Wizard 在前进、后退、完成、重置和替换模型后同步步骤条。

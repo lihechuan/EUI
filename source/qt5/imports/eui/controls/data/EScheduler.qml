@@ -188,7 +188,9 @@ Control {
                     checkable: true
                     leftPadding: 12
                     rightPadding: 12
+                    autoExclusive: true
                     checked: control.view === modelData
+                    objectName: "schedulerView-" + modelData
                     styleType: checked ? EStyle.Primary : EStyle.Default
                     text: ELocale.texts[modelData === "day" ? "SchedulerDay" : modelData === "week" ? "SchedulerWeek" : "SchedulerMonth"]
                     background: ERectangle {
