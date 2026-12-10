@@ -2014,6 +2014,7 @@ Column {
                 import QtQuick 2.15
 
                 ESlider {
+                    to: 100
                     value: 35
                     enabled: false
                     showTooltip: false
@@ -2022,6 +2023,7 @@ Column {
             `)
 
             ESlider {
+                to: 100
                 value: 35
                 enabled: false
                 showTooltip: false

@@ -1340,6 +1340,7 @@ Column {
                 import QtQuick 2.15
 
                 ERangeSlider {
+                    to: 100
                     enabled: false
                     first.value: 20
                     second.value: 70
@@ -1349,6 +1350,7 @@ Column {
             `)
 
             ERangeSlider {
+                to: 100
                 enabled: false
                 first.value: 20
                 second.value: 70

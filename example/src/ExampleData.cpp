@@ -2089,6 +2089,7 @@ EButton {
 })qml"},
     {"FormExamplesSample5",
      R"qml(ESlider {
+    to: 100
     value: 30
     width: Math.min(parent.width, 520)
 }

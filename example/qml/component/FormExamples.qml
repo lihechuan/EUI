@@ -551,6 +551,7 @@ ExamplePage {
                 width: parent.width
 
                 ESlider {
+                    to: 100
                     value: 30
                     width: Math.min(parent.width, 520)
                 }
