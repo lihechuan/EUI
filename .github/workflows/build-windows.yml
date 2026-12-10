@@ -16,6 +16,7 @@ on:
       - 'packaging/**'
       - 'source/**'
       - 'tests/**'
+      - 'validation/library/tst_macos_runtime.cpp'
       - '!**/*.md'
       - 'LICENSE'
       - 'THIRD_PARTY_NOTICES.md'
@@ -33,6 +34,7 @@ on:
       - 'packaging/**'
       - 'source/**'
       - 'tests/**'
+      - 'validation/library/tst_macos_runtime.cpp'
       - '!**/*.md'
       - 'LICENSE'
       - 'THIRD_PARTY_NOTICES.md'
@@ -198,6 +200,13 @@ jobs:
 
       - name: Build native installer and portable package
         run: python packaging/package-macos.py --qt-dir "$QT_ROOT_DIR"
+
+      - name: Test installed app permissions and framework links
+        run: |
+          build="build/${{ matrix.platform }}-package"
+          cmake -S . -B "$build" -DEUI_BUILD_TESTS=ON
+          cmake --build "$build" --target eui_macos_runtime_test
+          ctest --test-dir "$build" -R '^EUI\.MacRuntimeInstallation$' --no-tests=error --output-on-failure
 
       - name: Test Qt 6 controls and adapted interfaces
         env:
