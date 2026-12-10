@@ -337,7 +337,7 @@ FormControls.EInput {
             spacing: 12
 
             Repeater {
-                model: control.isRange ? 2 : 1
+                model: internal && internal.columnsReady ? (control.isRange ? 2 : 1) : 0
                 delegate: Row {
                     id: timeRow
 
@@ -390,6 +390,7 @@ FormControls.EInput {
             }
         }
 
+        onAboutToShow: internal.columnsReady = true
         onVisibleChanged: if (control)
             control.popupVisibleChanged(visible)
     }
@@ -455,5 +456,6 @@ FormControls.EInput {
 
         property var end: [0, 0, 0]
         property var start: [0, 0, 0]
+        property bool columnsReady: false
     }
 }

@@ -70,6 +70,7 @@ Popup {
     focus: true
     modal: true
     padding: 12
+    height: implicitHeight
     parent: Overlay.overlay
     x: Math.max(0, (parent ? parent.width - width : 0) / 2)
     y: Math.max(16, (parent ? parent.height - height : 0) / 3)

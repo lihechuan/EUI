@@ -202,6 +202,7 @@ Button {
                 anchors.centerIn: parent
 
                 Loader {
+                    visible: active
                     anchors.verticalCenter: parent.verticalCenter
                     active: (control.loading || control.iconSource || control.iconComponent)
                         && control.leftIcon
@@ -219,6 +220,7 @@ Button {
                         ? control.paddingSpacing : 0
                 }
                 Loader {
+                    visible: active
                     anchors.verticalCenter: parent.verticalCenter
                     active: (control.loading || control.iconSource || control.iconComponent)
                         && !control.leftIcon

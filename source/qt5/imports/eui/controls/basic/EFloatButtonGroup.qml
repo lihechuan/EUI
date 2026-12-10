@@ -42,79 +42,89 @@ Item {
     onEnabledChanged: {
         if (!enabled)
             close()
-
     }
     Keys.onEscapePressed: function(event) {
         close()
         event.accepted = true
     }
 
-    Item {
+    MouseArea {
+        id: hoverArea
+
+        acceptedButtons: Qt.NoButton
+        hoverEnabled: control.trigger === "hover"
         x: Math.min(0, menu.visible ? menu.x : 0)
         y: Math.min(0, menu.visible ? menu.y : 0)
         width: Math.max(control.width, menu.visible ? menu.x + menu.width : 0) - x
         height: Math.max(control.height, menu.visible ? menu.y + menu.height : 0) - y
 
-        HoverHandler {
-            onHoveredChanged: {
-                if (hovered) {
+        onContainsMouseChanged: {
+            if (control.enabled && control.trigger === "hover") {
+                if (containsMouse) {
                     hoverClose.stop()
-                    if (control.enabled && control.trigger === "hover")
-                        control.open = true
-
-                } else if (control.trigger === "hover") {
+                    control.open = true
+                } else {
                     hoverClose.restart()
                 }
             }
         }
-    }
-    EFlex {
-        id: menu
-
-        gap: control.gap
-        width: implicitWidth
-        height: implicitHeight
-        visible: !control.menuMode || control.open
-        orientation: control.horizontal ? "horizontal" : "vertical"
-        x: !control.menuMode ? 0
-            : control.placement === "left" ? -width - control.gap
-            : control.placement === "right" ? control.buttonSize + control.gap
-            : 0
-        y: !control.menuMode ? 0
-            : control.placement === "bottom" ? control.buttonSize + control.gap
-            : control.placement === "top" ? -height - control.gap
-            : 0
-    }
-    Repeater {
-        model: menu.contentChildren
 
         Item {
-            Binding {
-                property: "shape"
-                target: modelData
-                value: control.shape
-                restoreMode: Binding.RestoreBindingOrValue
-                when: modelData && modelData.shape !== undefined
+            x: -hoverArea.x
+            y: -hoverArea.y
+
+            EFlex {
+                id: menu
+
+                gap: control.gap
+                width: implicitWidth
+                height: implicitHeight
+                visible: !control.menuMode || control.open
+                orientation: control.horizontal ? "horizontal" : "vertical"
+                x: !control.menuMode ? 0
+                    : control.placement === "left" ? -width - control.gap
+                    : control.placement === "right" ? control.buttonSize + control.gap
+                    : 0
+                y: !control.menuMode ? 0
+                    : control.placement === "bottom" ? control.buttonSize + control.gap
+                    : control.placement === "top" ? -height - control.gap
+                    : 0
+            }
+            Repeater {
+                model: menu.contentChildren
+
+                Item {
+                    Binding {
+                        property: "shape"
+                        target: modelData
+                        value: control.shape
+                        restoreMode: Binding.RestoreBindingOrValue
+                        when: modelData && modelData.shape !== undefined
+                    }
+                }
+            }
+            EFloatButton {
+                id: button
+
+                shape: control.shape
+                tooltip: control.tooltip
+                visible: control.menuMode
+                width: control.buttonSize
+                height: control.buttonSize
+                iconSource: control.open ? control.closeIcon : control.iconSource
+
+                onClicked: control.toggle()
             }
         }
-    }
-    EFloatButton {
-        id: button
-
-        shape: control.shape
-        tooltip: control.tooltip
-        visible: control.menuMode
-        width: control.buttonSize
-        height: control.buttonSize
-        iconSource: control.open ? control.closeIcon : control.iconSource
-
-        onClicked: control.toggle()
     }
     Timer {
         id: hoverClose
 
         interval: 120
 
-        onTriggered: control.close()
+        onTriggered: {
+            if (control.trigger === "hover" && !hoverArea.containsMouse)
+                control.close()
+        }
     }
 }
