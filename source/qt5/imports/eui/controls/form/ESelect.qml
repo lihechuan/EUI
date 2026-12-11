@@ -93,13 +93,6 @@ ComboBox {
         changed(value)
     }
 
-    function labelFor(key) {
-        const item = sourceOptions.find(function(option) {
-            return !option.group && valuesEqual(option.value, key)
-        })
-        return item ? item.label : String(key === undefined || key === null ? "" : key)
-    }
-
     function valuesEqual(left, right) {
         if (left === right)
             return true
@@ -112,6 +105,14 @@ ComboBox {
             highlightOption(1)
         const option = visibleOptions[optionList.currentIndex]
         return option && !option.group && !option.disabled ? selectValue(option.value) : false
+    }
+
+    function labelFor(key) {
+        const options = advanced ? sourceOptions : normalizedOptions()
+        const item = options.find(function(item) {
+            return !item.group && valuesEqual(item.value, key)
+        })
+        return item ? item.label : String(key === undefined || key === null ? "" : key)
     }
 
     function removeValue(key) {
@@ -174,7 +175,8 @@ ComboBox {
     function selectValue(key) {
         if (!enabled || loading)
             return false
-        const option = sourceOptions.find(function(item) {
+        const options = advanced ? sourceOptions : normalizedOptions()
+        const option = options.find(function(item) {
             return !item.group && valuesEqual(item.value, key)
         })
         if (!option && !(filterable && allowCreate && String(key) === query.trim()))
@@ -252,7 +254,7 @@ ComboBox {
         selected: control.currentIndex === index
         highlighted: control.highlightedIndex === index
         width: ListView.view ? ListView.view.width : control.width
-        enabled: !(typeof modelData !== "undefined" && modelData && modelData.disabled)
+        enabled: !control.loading && !(typeof modelData !== "undefined" && modelData && modelData.disabled)
         leftPadding: EDefaultConfig.horizontalPadding(control.size) + 8
             + (control.indentRole && typeof modelData !== "undefined" && modelData
             ? Math.max(0, Number(modelData[control.indentRole]) || 0) * 16 : 0)
@@ -375,18 +377,9 @@ ComboBox {
                 ScrollBar.vertical: ScrollHandle {}
                 height: Math.min(Math.max(40, contentHeight), 228)
                 currentIndex: control.advanced ? -1 : control.highlightedIndex
+                delegate: control.advanced ? advancedLoader : control.delegate
                 model: !control.popup.visible ? null : control.advanced
                     ? control.visibleOptions : control.delegateModel
-                delegate: Loader {
-                    id: optionLoader
-
-                    readonly property var option: modelData
-                    readonly property bool selected: control.isSelected(option.value)
-
-                    width: optionList.width
-                    sourceComponent: control.optionDelegate || advancedOption
-                    height: item ? item.implicitHeight : EDefaultConfig.controlHeight(control.size)
-                }
 
                 EText {
                     anchors.centerIn: parent
@@ -409,6 +402,10 @@ ComboBox {
 
     onEnabledChanged: if (!enabled)
         popup.close()
+    onActivated: function(index) {
+        if (!advanced)
+            changed(valueAt(index))
+    }
     onMultipleChanged: if (internal.completed)
         value = multiple ? [] : undefined
     onQueryChanged: {
@@ -443,6 +440,18 @@ ComboBox {
         interval: Math.max(0, control.debounce)
 
         onTriggered: control.requestRemote()
+    }
+    Component {
+        id: advancedLoader
+
+        Loader {
+            readonly property var option: modelData
+            readonly property bool selected: control.isSelected(option.value)
+
+            width: optionList.width
+            sourceComponent: control.optionDelegate || advancedOption
+            height: item ? item.implicitHeight : EDefaultConfig.controlHeight(control.size)
+        }
     }
     Component {
         id: advancedOption

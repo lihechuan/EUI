@@ -132,7 +132,7 @@
   "CenteredCloseAction": "居中与自定义关闭文本",
   "ChangeBlockedByValidation": "校验拒绝切换",
   "ChartProcessFailed": "图表渲染进程已退出（%1）",
-  "ChartRequiresOpenGl": "图表需要 OpenGL 渲染，请使用默认渲染后端。",
+  "ChartRequiresOpenGl": "Qt Quick 软件渲染后端不支持此图表。请使用 Qt Quick 默认渲染后端。",
   "ChartUpdates": "更新图表数据",
   "CheckGlyph": "✓",
   "CheckTeam": "勾选团队",

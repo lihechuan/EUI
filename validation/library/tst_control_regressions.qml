@@ -1,4 +1,5 @@
 import EUI 1.0
+import EUI.Private 1.0
 import QtQuick 2.15
 import QtTest 1.2
 
@@ -7,6 +8,12 @@ TestCase {
 
     function cleanup() {
         ETheme.setDark(false)
+    }
+
+    function test_chartClear_data() {
+        return ["initializing", "error", "ready", "in-flight", "detached"].map(function(state) {
+            return {tag: state, state: state}
+        })
     }
 
     function test_terminalInvalidOutput_data() {
@@ -21,6 +28,13 @@ TestCase {
         compare(steps.active, 1)
         steps.selectedStep = 2
         compare(steps.active, 2)
+    }
+
+    function test_inputAddonPixelAlignment() {
+        const input = createTemporaryObject(addonInputComponent, testCase)
+        const padding = EDefaultConfig.horizontalPadding(input.size)
+        compare(input.leftPadding - padding, 37)
+        compare(input.rightPadding - padding, 49)
     }
 
     function test_infiniteScrollBoundary() {
@@ -73,6 +87,19 @@ TestCase {
         image.source = ""
         tryCompare(image, "status", 0)
         tryVerify(function() { return findChild(image, "errorContent") === null })
+    }
+
+    function test_hoverFloatMenu() {
+        const group = createTemporaryObject(floatGroupComponent, testCase)
+        const action = findChild(group, "floatAction")
+        mouseMove(testCase, width - 1, height - 1)
+        mouseMove(group.triggerButton, group.triggerButton.width / 2, group.triggerButton.height / 2)
+        tryCompare(group, "open", true)
+        mouseMove(action, action.width / 2, action.height / 2)
+        wait(250)
+        compare(group.open, true)
+        mouseMove(testCase, width - 1, height - 1)
+        tryCompare(group, "open", false)
     }
 
     function test_collapseContentRemoved() {
@@ -196,6 +223,29 @@ TestCase {
         compare(spy.count, 1)
     }
 
+    function test_selectCustomDelegate() {
+        const item = createTemporaryObject(selectComponent, testCase, {delegate: customOption})
+        const changes = []
+        item.changed.connect(function(value) { changes.push(value) })
+        verify(item.selectValue(1))
+        verify(item.selectValue(1))
+        verify(!item.selectValue(9))
+        compare(changes, [1, 1])
+        item.popup.open()
+        tryCompare(item.popup, "opened", true)
+        tryVerify(function() { return findChild(item.popup.contentItem, "customOption1") !== null })
+        mouseClick(findChild(item.popup.contentItem, "customOption1"))
+        compare(item.currentIndex, 1)
+        compare(item.value, 2)
+        compare(changes, [1, 1, 2])
+        item.value = 1
+        compare(changes, [1, 1, 2])
+        item.forceActiveFocus()
+        keyClick(Qt.Key_Down)
+        compare(item.value, 2)
+        compare(changes, [1, 1, 2, 2])
+    }
+
     function test_statisticSlotsRemoved() {
         const statistic = createTemporaryObject(statisticComponent, testCase)
         const empty = createTemporaryObject(statisticComponent, testCase,
@@ -233,6 +283,43 @@ TestCase {
         const results = spy.signalArguments.map(function(args) { return args[0] + ":" + args[1] }).sort()
         compare(results.join(","), "First:false,Second:true")
         compare(callbacks.sort().join(","), "new:Second:true,old:First:false")
+    }
+
+    function test_chartClear(data) {
+        const bridge = createTemporaryObject(chartBridgeComponent, testCase)
+        const packets = []
+        bridge.renderRequested.connect(function(configuration) { packets.push(JSON.parse(configuration)) })
+        bridge.option = {series: [{type: "pie"}]}
+        bridge.attach()
+        if (data.state !== "initializing") {
+            tryCompare(packets, "length", 1)
+            bridge.report("ready", "{}")
+            if (data.state === "error")
+                bridge.report("error", "Invalid chart option")
+            if (data.state === "detached")
+                bridge.terminate(1)
+            packets.length = 0
+        }
+        if (data.state === "ready" || data.state === "in-flight")
+            bridge.option = {series: [{type: "line"}]}
+        if (data.state === "in-flight") {
+            tryCompare(packets, "length", 1)
+            packets.length = 0
+        }
+        bridge.renderer = "svg"
+        bridge.language = "zh"
+        bridge.clear()
+        if (data.state === "detached") {
+            wait(0)
+            compare(packets.length, 0)
+            compare(bridge.ready, false)
+            bridge.attach()
+        }
+        tryCompare(packets, "length", 1)
+        compare(packets[0].option, {})
+        compare(packets[0].locale, "ZH")
+        compare(packets[0].renderer, "svg")
+        compare(packets[0].applyOption, true)
     }
 
     function test_terminalInvalidOutput(data) {
@@ -324,6 +411,11 @@ TestCase {
     when: windowShown
     name: "RestorationRegressions"
 
+    Component {
+        id: chartBridgeComponent
+
+        EChartsBridge {}
+    }
     Component {
         id: terminalComponent
 
@@ -512,6 +604,45 @@ TestCase {
                     objectName: "errorContent"
                 }
             }
+        }
+    }
+    Component {
+        id: floatGroupComponent
+
+        EFloatButtonGroup {
+            x: 24
+            y: 40
+            trigger: "hover"
+            placement: "right"
+
+            EFloatButton {
+                objectName: "floatAction"
+            }
+        }
+    }
+    Component {
+        id: addonInputComponent
+
+        EInput {
+            appendComponent: Component { Item { width: 32.5 } }
+            prependComponent: Component { Item { width: 20.25 } }
+        }
+    }
+    Component {
+        id: customOption
+
+        EButton {
+            text: modelData.label
+            objectName: "customOption" + index
+        }
+    }
+    Component {
+        id: selectComponent
+
+        ESelect {
+            valueRole: "id"
+            textRole: "label"
+            model: [{label: "Alpha", id: 1}, {label: "Beta", id: 2}, {label: "Gamma", id: 3}]
         }
     }
     Component {

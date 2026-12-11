@@ -89,8 +89,8 @@ Control {
             webChannel: channel
             backgroundColor: EPaletteManager.ThemePalette.surfaceComponent(ETheme.dark)
 
-            onContextMenuRequested: request.accepted = true
-            onRenderProcessTerminated: bridge.terminate(exitCode)
+            onContextMenuRequested: function(request) { request.accepted = true }
+            onRenderProcessTerminated: function(status, exitCode) { bridge.terminate(exitCode) }
             onLoadingChanged: function(loadRequest) {
                 if (loadRequest.status === WebEngineView.LoadFailedStatus)
                     bridge.report("error", loadRequest.errorString)

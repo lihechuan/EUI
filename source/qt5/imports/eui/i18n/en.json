@@ -132,7 +132,7 @@
   "CenteredCloseAction": "Centered close action",
   "ChangeBlockedByValidation": "Change blocked by validation",
   "ChartProcessFailed": "The chart renderer exited (%1)",
-  "ChartRequiresOpenGl": "This chart requires OpenGL. Use the default rendering backend.",
+  "ChartRequiresOpenGl": "This chart is unavailable with the Qt Quick software backend. Use the default Qt Quick rendering backend.",
   "ChartUpdates": "Chart updates",
   "CheckGlyph": "✓",
   "CheckTeam": "Check team",

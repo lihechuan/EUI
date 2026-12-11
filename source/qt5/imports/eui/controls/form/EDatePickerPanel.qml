@@ -71,16 +71,6 @@ Control {
         return true
     }
 
-    function selectPeriod(date) {
-        if ((viewMode === "year" && type.indexOf("year") !== 0)
-                || (viewMode === "month" && type.indexOf("month") !== 0 && type.indexOf("quarter") !== 0)) {
-            setView(date)
-            viewMode = viewMode === "year" ? "month" : "date"
-            return true
-        }
-        return selectDate(date)
-    }
-
     function isInRange(date) {
         if (type.indexOf("range") < 0)
             return false
@@ -91,6 +81,17 @@ Control {
             return false
         const key = valueFor(date)
         return key > endpoints[0] && key < endpoints[1]
+    }
+
+    function selectPeriod(date) {
+        if ((viewMode === "year" && type.indexOf("year") !== 0)
+                || (viewMode === "month" && type.indexOf("month") !== 0 && type.indexOf("quarter") !== 0)) {
+            if (!enabled || !setView(periodDate(date, viewMode)))
+                return false
+            viewMode = viewMode === "year" ? "month" : "date"
+            return true
+        }
+        return selectDate(date)
     }
 
     function shiftMonth(offset) {
@@ -167,28 +168,32 @@ Control {
     }
 
     function navigate(offset) {
+        if (!enabled || !Number.isInteger(offset))
+            return false
+        const mode = viewMode === "month" && type.indexOf("quarter") === 0 ? "quarter" : viewMode
+        const months = mode === "year" ? 12 : mode === "quarter" ? 3 : mode === "month" ? 1 : 0
         const candidate = new Date(focusedDate)
-        if (viewMode === "year")
-            candidate.setFullYear(candidate.getFullYear() + offset)
-        else if (viewMode === "month")
-            candidate.setMonth(candidate.getMonth() + offset)
-        else
-            candidate.setDate(candidate.getDate() + offset)
+        if (months) {
+            candidate.setDate(1)
+            candidate.setMonth(Math.floor(candidate.getMonth() / months) * months)
+        }
         const direction = offset < 0 ? -1 : 1
+        let step = offset
         for (let attempt = 0; attempt < 3660; ++attempt) {
-            if (direction < 0 && minDate && EValueUtils.formatDate(candidate) < minDate
-                    || direction > 0 && maxDate && EValueUtils.formatDate(candidate) > maxDate) return false
-            if (periodDate(candidate)) {
-                setView(candidate)
-                hoverDate(candidate)
+            if (months)
+                candidate.setMonth(candidate.getMonth() + step * months)
+            else
+                candidate.setDate(candidate.getDate() + step)
+            const allowed = periodDate(candidate, mode)
+            if (allowed) {
+                setView(allowed)
+                hoverDate(allowed)
                 return true
             }
-            if (viewMode === "year")
-                candidate.setFullYear(candidate.getFullYear() + direction)
-            else if (viewMode === "month")
-                candidate.setMonth(candidate.getMonth() + direction)
-            else
-                candidate.setDate(candidate.getDate() + direction)
+            if (direction < 0 && minDate && EValueUtils.formatDate(candidate) < minDate
+                    || direction > 0 && maxDate && EValueUtils.formatDate(candidate) > maxDate)
+                return false
+            step = direction
         }
         return false
     }
@@ -319,25 +324,42 @@ Control {
                 model: !control.periodView ? 0 : control.type.indexOf("quarter") === 0
                     && control.viewMode !== "year" ? 4 : 12
                 delegate: EButton {
+                    id: periodButton
+
                     readonly property bool years: control.viewMode === "year"
+                    readonly property bool selected: control.isSelectedDate(dateValue)
                     readonly property bool quarters: !years && control.type.indexOf("quarter") === 0
                     readonly property date dateValue: new Date(yearValue, years ? 0
                         : quarters ? index * 3
                         : index, 1)
                     readonly property int yearValue: years ? Math.floor(control.year / 12) * 12 + index
                         : control.year
+                    readonly property bool focusedPeriod: control.focusedDate.getFullYear() === yearValue
+                        && (years || Math.floor(control.focusedDate.getMonth() / (quarters ? 3 : 1)) === index)
 
                     height: 40
                     textButton: true
+                    Accessible.selected: selected
                     objectName: "datePickerPeriod"
-                    enabled: control.periodDate(dateValue, control.viewMode) !== null
+                    styleType: selected ? EStyle.Primary : EStyle.Default
                     width: parent ? Math.max(0, (parent.width - parent.spacing * 2) / 3) : 0
-                    styleType: control.isSelectedDate(dateValue) ? EStyle.Primary : EStyle.Default
+                    enabled: control.periodDate(dateValue, quarters ? "quarter" : control.viewMode) !== null
                     text: years ? String(yearValue)
                         : quarters ? "Q" + (index + 1)
                         : control.calendarLocale.standaloneMonthName(index, Locale.ShortFormat)
 
                     onClicked: control.selectPeriod(dateValue)
+
+                    ERectangle {
+                        radius: 4
+                        border.width: 1
+                        anchors.fill: parent
+                        color: "transparent"
+                        objectName: "periodFocusOutline"
+                        border.color: EPaletteManager.ThemePalette.fetchColorForStyle(EStyle.Primary)
+                        visible: periodButton.enabled && (periodButton.visualFocus
+                            || control.activeFocus && periodButton.focusedPeriod)
+                    }
                 }
             }
         }
@@ -365,15 +387,7 @@ Control {
         MonthGrid {
             id: monthGrid
 
-            height: 192
-            year: control.year
-            month: control.month
-            width: parent.width - x
-            visible: weekRow.visible
-            locale: control.calendarLocale
-            objectName: "datePickerMonthGrid"
-            x: control.showWeekNumber ? 24 : 0
-            delegate: Item {
+            readonly property Component dayDelegate: Item {
                 id: cell
 
                 readonly property date dateValue: model.date
@@ -446,9 +460,23 @@ Control {
                 }
             }
 
+            height: 192
+            delegate: null
+            year: control.year
+            month: control.month
+            width: parent.width - x
+            visible: weekRow.visible
+            locale: control.calendarLocale
+            objectName: "datePickerMonthGrid"
+            x: control.showWeekNumber ? 24 : 0
+
             onClicked: function(date) {
                 control.selectDate(date)
             }
+            Component.onCompleted: if (visible)
+                delegate = dayDelegate
+            onVisibleChanged: if (visible && !delegate)
+                delegate = dayDelegate
         }
         Column {
             x: -24
@@ -508,8 +536,8 @@ Control {
 
     onValueChanged: {
         rangeStart = type.indexOf("range") >= 0 && Array.isArray(value) && value.length === 1 ? value[0] : ""
-        if (selectedDate && !fixedView)
-            setView(selectedDate)
+        if (!fixedView)
+            setView(parseDate(Array.isArray(value) ? value[0] || "" : value))
     }
     onTypeChanged: {
         viewMode = type.indexOf("year") === 0 ? "year"

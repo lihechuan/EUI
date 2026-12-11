@@ -1,4 +1,5 @@
 #include <QFont>
+#include <QPointer>
 #include <QJsonObject>
 #include <QQuickWindow>
 #include <QJsonDocument>
@@ -115,12 +116,12 @@ void EEChartsBridge::setOption(const QVariantMap &option, const QVariantMap &set
 
 void EEChartsBridge::clear()
 {
+    QPointer<EEChartsBridge> guard(this);
     option_.clear();
-    optionDirty_ = false;
-    timer_.stop();
-    emit optionChanged();
-    if (ready_)
-        emit commandRequested(QStringLiteral("clear"), QStringLiteral("{}"));
+    optionDirty_ = true;
+    publish();
+    if (guard)
+        emit optionChanged();
 }
 
 void EEChartsBridge::resize()
