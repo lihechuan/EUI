@@ -4,6 +4,14 @@
 
 Features, fixes, and compatibility changes for each version.
 
+## 2026-12-11
+
+1. 新增可安装和迁移的静态 QML 插件，外部工程可通过 `find_package(EUI)` 链接 `EUI::Plugin`。Gallery 默认从应用目录加载动态插件，初始化引擎时保留宿主字体。
+2. 修复树形表格编辑与选择时原始行对象丢失的问题，校正头像组折叠计数和间距布局的尺寸。
+3. 修复日期面板的键盘导航和选区更新，并允许图表在配置错误后清空并重新绘制。
+
+English: Adds an installable, relocatable static QML plugin for CMake consumers through EUI::Plugin. Loads dynamic Gallery plugins locally and preserves the host font. Keeps tree table row identity during edits and selection, corrects avatar and spacing measurements, fixes date panel keyboard navigation and selection, and lets charts recover from invalid options.
+
 ## 2026-12-10
 
 1. 日期、时间和选择控件按需创建弹层内容，减少表单首次加载开销。修正输入框前后插槽的像素对齐和命令面板高度。

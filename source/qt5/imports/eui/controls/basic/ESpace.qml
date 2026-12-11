@@ -129,16 +129,21 @@ Item {
         Item {
             id: geometryOverride
 
-            readonly property var position: control.positions.items.find(function(position) {
-                return position.item === modelData
-            }) || null
+            property var position: null
 
             Binding {
                 delayed: true
+                property: "position"
+                target: geometryOverride
+                value: control.positions.items.find(function(position) {
+                    return position.item === modelData
+                }) || null
+            }
+            Binding {
                 property: "width"
                 target: modelData
                 restoreMode: Binding.RestoreBindingOrValue
-                when: modelData.visible
+                when: geometryOverride.position !== null && modelData.visible
                     && (control.fill || !control.horizontal && control.alignment === "stretch")
                 value: control.fill ? control.width * Math.max(0, Math.min(100, control.fillRatio)) / 100
                     : geometryOverride.position && geometryOverride.position.width !== null
@@ -146,11 +151,11 @@ Item {
                         : 0
             }
             Binding {
-                delayed: true
                 target: modelData
                 property: "height"
                 restoreMode: Binding.RestoreBindingOrValue
-                when: modelData.visible && control.horizontal && control.alignment === "stretch"
+                when: geometryOverride.position !== null && modelData.visible
+                    && control.horizontal && control.alignment === "stretch"
                 value: geometryOverride.position && geometryOverride.position.height !== null
                     ? geometryOverride.position.height
                     : 0

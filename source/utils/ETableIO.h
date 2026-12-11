@@ -2,6 +2,7 @@
 
 #include <QUrl>
 #include <QObject>
+#include <QJSValue>
 #include <QVariantMap>
 #include <QVariantList>
 
@@ -20,5 +21,6 @@ public:
     Q_INVOKABLE bool saveLayout(const QString &key, const QVariantMap &layout);
     Q_INVOKABLE QVariantMap writeText(const QUrl &url, const QString &text) const;
     Q_INVOKABLE QVariantMap writeWorkbook(const QUrl &url, const QVariantList &matrix) const;
+    Q_INVOKABLE void emitTreeSignal(QObject *table, const QString &name, const QJSValue &arguments) const;
     Q_INVOKABLE QVariantMap printHtml(const QString &html, const QUrl &url, const QString &printerName = {}) const;
 };

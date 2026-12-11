@@ -30,18 +30,12 @@ Control {
         const items = []
         for (let index = 0; index < avatarRow.children.length; ++index) {
             const item = avatarRow.children[index]
-            if (item !== moreAvatar
-                && item.size !== undefined
+            if (item.size !== undefined
                 && item.source !== undefined
                 && item.shape !== undefined)
                 items.push(item)
         }
         avatars = items
-        if (avatarRow.children.length > 0
-            && avatarRow.children[avatarRow.children.length - 1] !== moreAvatar) {
-            moreAvatar.parent = null
-            moreAvatar.parent = avatarRow
-        }
         items.forEach(function(item, index) {
             item.size = Qt.binding(function() {
                 return control.size
@@ -55,14 +49,17 @@ Control {
 
     padding: 0
     implicitHeight: Math.max(1, size)
-    implicitWidth: avatarRow.implicitWidth
+    implicitWidth: contentItem.implicitWidth
     contentItem: Row {
-        id: avatarRow
-
         spacing: -Math.max(0, control.overlap)
 
-        onChildrenChanged: Qt.callLater(control.syncAvatars)
+        Row {
+            id: avatarRow
 
+            spacing: parent.spacing
+
+            onChildrenChanged: Qt.callLater(control.syncAvatars)
+        }
         EAvatar {
             id: moreAvatar
 

@@ -47,7 +47,7 @@ Item {
         else if (command === "remove") owner.remove(menuContext.row)
         else if (command === "undo") owner.undo()
         else if (command === "redo") owner.redo()
-        owner.menuCommand(command, menuContext)
+        owner.emitRowEvent("menuCommand", [command, menuContext])
         contextMenu.close()
     }
 

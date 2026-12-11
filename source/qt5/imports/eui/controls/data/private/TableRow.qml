@@ -105,11 +105,11 @@ Item {
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         enabled: tableRow.itemEnabled && !tableRow.spanOverlay
 
-        onDoubleClicked: tableRow.owner.rowDoubleClicked(tableRow.entry.row, tableRow.entry.index)
+        onDoubleClicked: tableRow.owner.emitRowEvent("rowDoubleClicked", [tableRow.entry.row, tableRow.entry.index])
         onClicked: function(mouse) {
             tableRow.forceActiveFocus()
             if (mouse.button === Qt.RightButton)
-                tableRow.owner.rowContextMenu(tableRow.entry.row, tableRow.entry.index)
+                tableRow.owner.emitRowEvent("rowContextMenu", [tableRow.entry.row, tableRow.entry.index])
             else
                 tableRow.owner.selectRow(tableRow.entry.index)
         }
@@ -186,14 +186,14 @@ Item {
                 onEntered: {
                     tableRow.owner.hoveredColumnIndex = cell.columnIndex
                     tableRow.hoveredCells = tableRow.hoveredCells.concat([cell])
-                    tableRow.owner.cellMouseEntered(tableRow.entry.row, cell.column, tableRow.entry.index)
+                    tableRow.owner.emitRowEvent("cellMouseEntered", [tableRow.entry.row, cell.column, tableRow.entry.index])
                 }
                 onExited: {
                     tableRow.owner.hoveredColumnIndex = -1
                     tableRow.hoveredCells = tableRow.hoveredCells.filter(function(item) {
                         return item !== cell
                     })
-                    tableRow.owner.cellMouseLeft(tableRow.entry.row, cell.column, tableRow.entry.index)
+                    tableRow.owner.emitRowEvent("cellMouseLeft", [tableRow.entry.row, cell.column, tableRow.entry.index])
                 }
                 onPressed: function(mouse) {
                     if (mouse.button === Qt.LeftButton && tableRow.owner.rangeSelection)
@@ -202,8 +202,8 @@ Item {
                 onDoubleClicked: {
                     if (tableRow.owner.editConfig.trigger === "dblclick")
                         tableRow.owner.editCell(tableRow.entry.row, cell.column)
-                    tableRow.owner.cellDoubleClicked(tableRow.entry.row, cell.column, tableRow.entry.index)
-                    tableRow.owner.rowDoubleClicked(tableRow.entry.row, tableRow.entry.index)
+                    tableRow.owner.emitRowEvent("cellDoubleClicked", [tableRow.entry.row, cell.column, tableRow.entry.index])
+                    tableRow.owner.emitRowEvent("rowDoubleClicked", [tableRow.entry.row, tableRow.entry.index])
                 }
                 onClicked: function(mouse) {
                     tableRow.forceActiveFocus()
@@ -215,10 +215,10 @@ Item {
                     if (mouse.button === Qt.RightButton) {
                         const point = mapToItem(tableRow.owner, mouse.x, mouse.y)
                         tableRow.owner.openContextMenu(tableRow.entry.row, cell.column, point.x, point.y)
-                        tableRow.owner.cellContextMenu(tableRow.entry.row, cell.column, tableRow.entry.index)
-                        tableRow.owner.rowContextMenu(tableRow.entry.row, tableRow.entry.index)
+                        tableRow.owner.emitRowEvent("cellContextMenu", [tableRow.entry.row, cell.column, tableRow.entry.index])
+                        tableRow.owner.emitRowEvent("rowContextMenu", [tableRow.entry.row, tableRow.entry.index])
                     } else {
-                        tableRow.owner.cellClicked(tableRow.entry.row, cell.column, tableRow.entry.index)
+                        tableRow.owner.emitRowEvent("cellClicked", [tableRow.entry.row, cell.column, tableRow.entry.index])
                         tableRow.owner.selectRow(tableRow.entry.index)
                     }
                 }
@@ -324,7 +324,7 @@ Item {
 
                     onClicked: {
                         tableRow.owner.toggleRowSelection(tableRow.entry.row, checked)
-                        tableRow.owner.select(tableRow.owner.selectedRows, tableRow.entry.row)
+                        tableRow.owner.emitRowEvent("select", [tableRow.owner.selectedRows, tableRow.entry.row])
                     }
                 }
             }
@@ -332,7 +332,7 @@ Item {
                 width: 26
                 height: 28
                 anchors.verticalCenter: parent.verticalCenter
-                active: !tableRow.entry.group && (cell.column.type === "expand" || cell.treeCell && tableRow.entry.hasChildren)
+                active: !tableRow.entry.group && (cell.column.type === "expand" || cell.treeCell && Boolean(tableRow.entry.hasChildren))
                 x: cell.column.type === "expand" ? (parent.width - width) / 2
                     : 12 + (tableRow.entry.level || 0) * tableRow.owner.indent
                 sourceComponent: ETextButton {
