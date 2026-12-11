@@ -42,7 +42,7 @@ cmake --build build/local --target example --parallel
 & ./bin/Release/example.exe
 ```
 
-The build copies the EUI module beside the executable and into `$qtKit/qml/EUI/`; the Qt import directory must be writable. Other toolchain configurations are covered in the guide.
+The Gallery loads the EUI module beside its executable. For application-local deployment or static linking, see the [integration guide](docs/guide.en.md#3-integrate-a-qt-quick-application).
 
 ## Use in your application
 

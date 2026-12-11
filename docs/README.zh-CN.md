@@ -42,7 +42,7 @@ cmake --build build/local --target example --parallel
 & ./bin/Release/example.exe
 ```
 
-构建会将 EUI 模块复制到可执行文件旁和 `$qtKit/qml/EUI/`，Qt 导入目录需要可写。其他工具链配置见构建指南。
+Gallery 从可执行文件旁加载 EUI 模块。应用内分发和静态链接的接入方式见[使用指南](guide.zh-CN.md#3-接入自己的-qt-quick-应用)。
 
 ## 接入自己的应用
 

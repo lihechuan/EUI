@@ -13,8 +13,14 @@ if (EUI_BUILD_STATIC_LIB)
     add_definitions(-DEUI_BUILD_STATIC_LIB -DQT_STATICPLUGIN)
 endif()
 
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core Quick Qml Widgets Network Concurrent PrintSupport)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core Quick Qml Widgets Network Concurrent PrintSupport)
+set(EUI_QT_COMPONENTS Core Quick Qml Widgets Network PrintSupport)
+if(EMSCRIPTEN)
+    find_package(Qt${QT_VERSION_MAJOR} QUIET COMPONENTS Concurrent)
+endif()
+if(NOT EMSCRIPTEN OR TARGET Qt${QT_VERSION_MAJOR}::Concurrent)
+    list(APPEND EUI_QT_COMPONENTS Concurrent)
+endif()
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS ${EUI_QT_COMPONENTS})
 
 set(EUI_QML_IMPORTS_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/qt5/imports")
 set(EUI_RESOURCE_FILE "${EUI_QML_IMPORTS_DIRECTORY}/eui.qrc")
@@ -36,6 +42,7 @@ if(QT_VERSION_MAJOR EQUAL 6)
 endif()
 
 file(GLOB_RECURSE CPP_FILES CONFIGURE_DEPENDS *.cpp *.h)
+list(REMOVE_ITEM CPP_FILES "${CMAKE_CURRENT_SOURCE_DIR}/static/EUIPluginImport.cpp")
 foreach(filepath ${CPP_FILES})
     string(REPLACE "${CMAKE_CURRENT_SOURCE_DIR}/" "" filename ${filepath})
     list(APPEND sources_files ${filename})
@@ -67,8 +74,23 @@ add_qmlplugin(${PROJECT_NAME}
     LIBTYPE ${LIB_TYPE}
 )
 
+if(EUI_BUILD_STATIC_LIB)
+    include(GNUInstallDirs)
+    set(EUI_CMAKE_DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/EUI")
+    add_library(EUI::Plugin ALIAS ${PROJECT_NAME})
+    set_target_properties(${PROJECT_NAME} PROPERTIES EXPORT_NAME Plugin)
+    set_property(TARGET ${PROJECT_NAME} APPEND PROPERTY AUTOMOC_MOC_OPTIONS "-Muri=EUI")
+    target_sources(${PROJECT_NAME}
+        PRIVATE static/EUIStaticModule.qrc
+        INTERFACE
+            "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/static/EUIPluginImport.cpp>"
+            "$<INSTALL_INTERFACE:${EUI_CMAKE_DESTINATION}/EUIPluginImport.cpp>"
+    )
+endif()
+
 if(QT_VERSION_MAJOR EQUAL 6)
     qt_add_shaders(${PROJECT_NAME} eui_shaders
+        OUTPUT_TARGETS EUI_SHADER_TARGETS
         PREFIX "/qt/qml/EUI/Shaders"
         BASE "${EUI_QT6_DIRECTORY}/shaders"
         FILES
@@ -82,7 +104,7 @@ if(MINGW)
     set_target_properties(${PROJECT_NAME} PROPERTIES PREFIX "")
 endif()
 
-if(MSVC)
+if(MSVC OR MINGW OR EUI_BUILD_STATIC_LIB)
     set_target_properties(${PROJECT_NAME} PROPERTIES DEBUG_POSTFIX "d")
 endif()
 
@@ -91,17 +113,19 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
     Qt${QT_VERSION_MAJOR}::Quick
     Qt${QT_VERSION_MAJOR}::Qml
     Qt${QT_VERSION_MAJOR}::Network
-    Qt${QT_VERSION_MAJOR}::Concurrent
     Qt${QT_VERSION_MAJOR}::Widgets
     Qt${QT_VERSION_MAJOR}::PrintSupport
 )
+if(TARGET Qt${QT_VERSION_MAJOR}::Concurrent)
+    target_link_libraries(${PROJECT_NAME} PUBLIC Qt${QT_VERSION_MAJOR}::Concurrent)
+endif()
 
 target_link_libraries(${PROJECT_NAME} PRIVATE Qt${QT_VERSION_MAJOR}::GuiPrivate Qt${QT_VERSION_MAJOR}::QmlPrivate)
 
-find_program(QML_PLUGIN_DUMP NAMES qmlplugindump)
+find_program(QML_PLUGIN_DUMP NAMES qmlplugindump HINTS "${QT_SDK_DIR}/bin" NO_DEFAULT_PATH)
 if(QML_PLUGIN_DUMP AND QT_VERSION_MAJOR EQUAL 5 AND NOT EUI_BUILD_STATIC_LIB)
     set(EUI_QMLTYPES_FILE ${CMAKE_CURRENT_SOURCE_DIR}/qt5/imports/eui/plugins.qmltypes)
-    add_custom_target(Script-Generate-QmlTypes ALL
+    add_custom_target(Script-Generate-QmlTypes
         COMMAND ${CMAKE_COMMAND}
             -DQML_PLUGIN_DUMP=${QML_PLUGIN_DUMP}
             -DQML_IMPORT_PATH=$<TARGET_FILE_DIR:${PROJECT_NAME}>
@@ -116,12 +140,23 @@ if(QML_PLUGIN_DUMP AND QT_VERSION_MAJOR EQUAL 5 AND NOT EUI_BUILD_STATIC_LIB)
     )
 endif()
 
-# CMake install 与日常构建解耦；安装时再将库和公开 QML 文件写入前缀目录。
-install(TARGETS ${PROJECT_NAME}
-    RUNTIME DESTINATION imports/EUI
-    LIBRARY DESTINATION imports/EUI
-    ARCHIVE DESTINATION lib
-)
-install(DIRECTORY ${EUI_QML_IMPORTS_DIRECTORY}/eui/
-    DESTINATION imports/EUI
-)
+if(EUI_BUILD_STATIC_LIB)
+    include(CMakePackageConfigHelpers)
+    configure_package_config_file(.cmake/EUIConfig.cmake.in "${CMAKE_CURRENT_BINARY_DIR}/EUIConfig.cmake"
+        INSTALL_DESTINATION "${EUI_CMAKE_DESTINATION}")
+    write_basic_package_version_file("${CMAKE_CURRENT_BINARY_DIR}/EUIConfigVersion.cmake"
+        VERSION "${EUI_VERSION}" COMPATIBILITY SameMajorVersion)
+    install(TARGETS ${PROJECT_NAME} ${EUI_SHADER_TARGETS} EXPORT EUITargets
+        ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+        OBJECTS DESTINATION "${CMAKE_INSTALL_LIBDIR}/EUI")
+    install(EXPORT EUITargets NAMESPACE EUI:: DESTINATION "${EUI_CMAKE_DESTINATION}")
+    install(FILES static/EUIPluginImport.cpp "${CMAKE_CURRENT_BINARY_DIR}/EUIConfig.cmake"
+        "${CMAKE_CURRENT_BINARY_DIR}/EUIConfigVersion.cmake" DESTINATION "${EUI_CMAKE_DESTINATION}")
+else()
+    install(TARGETS ${PROJECT_NAME}
+        RUNTIME DESTINATION imports/EUI
+        LIBRARY DESTINATION imports/EUI
+        ARCHIVE DESTINATION lib
+    )
+    install(DIRECTORY ${EUI_QML_IMPORTS_DIRECTORY}/eui/ DESTINATION imports/EUI)
+endif()

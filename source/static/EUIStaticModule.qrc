@@ -1,0 +1,6 @@
+<RCC>
+    <!-- The versioned directory keeps Qt 6.8 from reusing a dynamic plugin entry for subsequent engines. -->
+    <qresource prefix="/qt-project.org/imports/EUI.1">
+        <file alias="qmldir">qmldir</file>
+    </qresource>
+</RCC>

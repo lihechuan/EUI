@@ -279,16 +279,22 @@ void EUI::registerTypes(const char *uri) const
 
 void EUI::initializeEngine(QQmlEngine *engine, [[maybe_unused]] const char *uri)
 {
-    EDefaultConfig *defaultConfig = EDefaultConfig::getInstance();
-    QFont font                    = QFontDatabase::systemFont(QFontDatabase::GeneralFont);
-    font.setFamily(defaultConfig->primaryFontFamily());
-    font.setPixelSize(defaultConfig->fontPixelSize());
-    QGuiApplication::setFont(font);
+    EDefaultConfig *defs = EDefaultConfig::getInstance();
+    if (!qGuiApp->property("_euiFontInitialized").toBool())
+    {
+        qGuiApp->setProperty("_euiFontInitialized", true);
+        QFont font = QFontDatabase::systemFont(QFontDatabase::GeneralFont);
+        if (QGuiApplication::font() == font)
+        {
+            font.setFamily(defs->primaryFontFamily());
+            font.setPixelSize(defs->fontPixelSize());
+            QGuiApplication::setFont(font);
+        }
+    }
 
     ETheme *theme                   = ETheme::getInstance();
     ELayout *layout                 = ELayout::getInstance();
     RandomUtils *random             = RandomUtils::getInstance();
-    EDefaultConfig *defs            = EDefaultConfig::getInstance();
     EPaletteManager *paletteManager = EPaletteManager::getInstance();
     EDataUtils *dataUtils           = new EDataUtils(engine);
 

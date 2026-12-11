@@ -1,0 +1,3 @@
+module EUI
+plugin euiplugin
+classname EUIPlugin

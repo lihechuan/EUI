@@ -1,0 +1,16 @@
+@PACKAGE_INIT@
+include(CMakeFindDependencyMacro)
+find_dependency(Qt@QT_VERSION_MAJOR@ COMPONENTS @EUI_QT_COMPONENTS@)
+include("${CMAKE_CURRENT_LIST_DIR}/EUITargets.cmake")
+
+# Prefer Release when the SDK has no exact match for the consumer configuration.
+foreach(_eui_target IN ITEMS Plugin @EUI_SHADER_TARGETS@)
+    get_target_property(_eui_configs EUI::${_eui_target} IMPORTED_CONFIGURATIONS)
+    if("RELEASE" IN_LIST _eui_configs)
+        list(REMOVE_ITEM _eui_configs RELEASE)
+        list(PREPEND _eui_configs RELEASE)
+        set_property(TARGET EUI::${_eui_target} PROPERTY IMPORTED_CONFIGURATIONS "${_eui_configs}")
+    endif()
+endforeach()
+unset(_eui_configs)
+unset(_eui_target)

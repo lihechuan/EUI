@@ -9,7 +9,11 @@ set(CMAKE_INCLUDE_CURRENT_DIR ON)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 if(NOT CMAKE_RUNTIME_OUTPUT_DIRECTORY)
-    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/bin/${CMAKE_BUILD_TYPE})
+    if(EUI_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
+        set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${EUI_SOURCE_DIR}/bin/${CMAKE_BUILD_TYPE}")
+    else()
+        set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${EUI_BINARY_DIR}/bin/${CMAKE_BUILD_TYPE}")
+    endif()
 endif()
 
 set(APPLICATION_DIR_PATH ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
@@ -65,22 +69,22 @@ target_include_directories(example PRIVATE
 target_compile_definitions(example PRIVATE
     EUI_GALLERY_VERSION="${EUI_GALLERY_VERSION}"
     EUI_GALLERY_REVISION="${EUI_GALLERY_REVISION}"
-    EUI_QUICK3D_PAYLOAD_DIR="${CMAKE_SOURCE_DIR}/build/quick3d-runtime"
+    EUI_QUICK3D_PAYLOAD_DIR="${EUI_SOURCE_DIR}/build/quick3d-runtime"
 )
 if(APPLE AND QT_VERSION_MAJOR EQUAL 5)
     target_compile_definitions(example PRIVATE
-        EUI_QUICK3D_PREPARE_SCRIPT="${CMAKE_SOURCE_DIR}/packaging/prepare-quick3d-runtime.py"
+        EUI_QUICK3D_PREPARE_SCRIPT="${EUI_SOURCE_DIR}/packaging/prepare-quick3d-runtime.py"
     )
 endif()
 
-target_sources(example PRIVATE example.qrc "${EUI_QUICK3D_SOURCE_RESOURCE}" ../source/utils/ECodeTools.cpp)
+target_sources(example PRIVATE example.qrc "${EUI_QUICK3D_SOURCE_RESOURCE}")
 if(EUI_QUICK3D_AVAILABLE)
     target_sources(example PRIVATE quick3d/littlest-tokyo/littlest-tokyo.qrc)
     target_compile_definitions(example PRIVATE EUI_HAS_QUICK3D)
     target_link_libraries(example PRIVATE Qt6::Quick3D Qt6::QuickTimeline)
 endif()
 if(NOT EUI_BUILD_STATIC_LIB)
-    target_sources(example PRIVATE ../source/enum/EIcons.h)
+    target_sources(example PRIVATE ../source/enum/EIcons.h ../source/utils/ECodeTools.cpp)
 endif()
 
 target_link_libraries(example PRIVATE
@@ -98,32 +102,32 @@ else()
     target_link_libraries(example PRIVATE Qt6::WebEngineQuick)
 endif()
 
-add_custom_target(deploy_eui_to_example ALL
-    COMMAND ${CMAKE_COMMAND} -E copy_directory
-        $<TARGET_FILE_DIR:euiplugin>/EUI
-        $<TARGET_FILE_DIR:example>/EUI
-    DEPENDS euiplugin
-    COMMENT "Deploying the current EUI QML module beside the example executable"
-)
+if(NOT EUI_BUILD_STATIC_LIB)
+    add_custom_target(deploy_eui_to_example
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "$<TARGET_FILE_DIR:euiplugin>/EUI"
+            "$<TARGET_FILE_DIR:example>/EUI"
+        DEPENDS euiplugin
+        COMMENT "Deploying the current EUI QML module beside the example executable"
+        VERBATIM
+    )
 
-add_custom_target(deploy_eui_to_qt ALL
-    COMMAND ${CMAKE_COMMAND} -E copy_directory
-        $<TARGET_FILE_DIR:euiplugin>/EUI
-        ${QT_SDK_DIR}/qml/EUI
-    DEPENDS euiplugin
-    COMMENT "Deploying the current EUI QML module to ${QT_SDK_DIR}/qml/EUI"
-)
-
-if (TARGET Script-Generate-QmlTypes)
-    add_dependencies(deploy_eui_to_qt Script-Generate-QmlTypes)
-    add_dependencies(deploy_eui_to_example Script-Generate-QmlTypes)
+    add_custom_target(deploy_eui_to_qt
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "$<TARGET_FILE_DIR:euiplugin>/EUI"
+            "${QT_SDK_DIR}/qml/EUI"
+        DEPENDS euiplugin
+        COMMENT "Deploying the current EUI QML module to ${QT_SDK_DIR}/qml/EUI"
+        VERBATIM
+    )
+    add_dependencies(example deploy_eui_to_example)
 endif()
 
-add_dependencies(example eui_quick3d_sources deploy_eui_to_qt deploy_eui_to_example)
+add_dependencies(example eui_quick3d_sources)
 
 if(WIN32 AND QT_VERSION_MAJOR EQUAL 5 AND CMAKE_SIZEOF_VOID_P EQUAL 8)
-    set(EUI_QUICK3D_BUILD_DIRECTORY "${CMAKE_SOURCE_DIR}/build/quick3d-gallery-runtime")
-    set(EUI_QUICK3D_RUNTIME_DIRECTORY "${CMAKE_SOURCE_DIR}/build/quick3d-runtime")
+    set(EUI_QUICK3D_BUILD_DIRECTORY "${EUI_SOURCE_DIR}/build/quick3d-gallery-runtime")
+    set(EUI_QUICK3D_RUNTIME_DIRECTORY "${EUI_SOURCE_DIR}/build/quick3d-runtime")
     if(EXISTS "${EUI_QUICK3D_BUILD_DIRECTORY}/CMakeCache.txt"
         AND EXISTS "${EUI_QUICK3D_RUNTIME_DIRECTORY}/manifest.json")
         file(STRINGS "${EUI_QUICK3D_BUILD_DIRECTORY}/CMakeCache.txt" EUI_QUICK3D_QT_DIRECTORY
@@ -135,10 +139,10 @@ if(WIN32 AND QT_VERSION_MAJOR EQUAL 5 AND CMAKE_SIZEOF_VOID_P EQUAL 8)
         if(EXISTS "${EUI_QUICK3D_QT_DIRECTORY}/bin/windeployqt.exe")
             add_custom_target(sync_quick3d_runtime
                 COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass
-                    -File "${CMAKE_SOURCE_DIR}/packaging/prepare-quick3d-runtime.ps1"
+                    -File "${EUI_SOURCE_DIR}/packaging/prepare-quick3d-runtime.ps1"
                     -QtDir "${EUI_QUICK3D_QT_DIRECTORY}" -BuildDir "${EUI_QUICK3D_BUILD_DIRECTORY}"
                     -OutputDir "${EUI_QUICK3D_RUNTIME_DIRECTORY}" -Refresh
-                    -GalleryBuildFile "${CMAKE_BINARY_DIR}/gallery-build.json" -CMakeProgram "${CMAKE_COMMAND}"
+                    -GalleryBuildFile "${EUI_BINARY_DIR}/gallery-build.json" -CMakeProgram "${CMAKE_COMMAND}"
                 COMMENT "Synchronizing the prepared Qt 6 runtime with the current Gallery sources"
                 VERBATIM
             )

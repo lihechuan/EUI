@@ -4,7 +4,6 @@ if(NOT TARGET eui_gallery_tests)
         gallery_main.cpp
         ../../example/example.qrc
         "${EUI_QUICK3D_SOURCE_RESOURCE}"
-        ../../source/utils/ECodeTools.cpp
         ../../example/src/ExampleData.cpp
         ../../example/src/ExampleData.h
         ../../example/src/ExampleCatalog.cpp
@@ -21,7 +20,7 @@ if(NOT TARGET eui_gallery_tests)
     target_compile_definitions(eui_gallery_tests PRIVATE
         EUI_GALLERY_VERSION="${EUI_GALLERY_VERSION}"
         EUI_GALLERY_REVISION="${EUI_GALLERY_REVISION}"
-        EUI_QUICK3D_PAYLOAD_DIR="${CMAKE_SOURCE_DIR}/build/quick3d-runtime"
+        EUI_QUICK3D_PAYLOAD_DIR="${EUI_SOURCE_DIR}/build/quick3d-runtime"
     )
     target_link_libraries(eui_gallery_tests PRIVATE
         Qt${QT_VERSION_MAJOR}::Qml
@@ -44,9 +43,22 @@ if(NOT TARGET eui_gallery_tests)
     if(EUI_BUILD_STATIC_LIB)
         target_link_libraries(eui_gallery_tests PRIVATE euiplugin)
     else()
-        target_sources(eui_gallery_tests PRIVATE ../../source/enum/EIcons.h)
+        target_sources(eui_gallery_tests PRIVATE ../../source/enum/EIcons.h ../../source/utils/ECodeTools.cpp)
     endif()
     add_dependencies(eui_gallery_tests euiplugin eui_quick3d_sources)
+endif()
+
+if(APPLE)
+    find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Test)
+    add_executable(eui_macos_runtime_test tst_macos_runtime.cpp
+        ../../example/src/Example3DRuntime.cpp ../../example/src/Example3DRuntime.h)
+    set_target_properties(eui_macos_runtime_test PROPERTIES AUTOMOC ON)
+    target_include_directories(eui_macos_runtime_test PRIVATE ../../example/src)
+    target_compile_definitions(eui_macos_runtime_test PRIVATE
+        EUI_GALLERY_VERSION="${EUI_GALLERY_VERSION}" EUI_GALLERY_REVISION="${EUI_GALLERY_REVISION}")
+    target_link_libraries(eui_macos_runtime_test PRIVATE Qt${QT_VERSION_MAJOR}::Test)
+    add_test(NAME EUI.MacRuntimeInstallation COMMAND eui_macos_runtime_test)
+    set_tests_properties(EUI.MacRuntimeInstallation PROPERTIES TIMEOUT 30)
 endif()
 
 find_package(Python3 QUIET COMPONENTS Interpreter)
@@ -56,7 +68,7 @@ if(Python3_Interpreter_FOUND)
         --runner "${EUI_LIBRARY_QML_RUNNER}"
         --qt-bin "${QT_SDK_DIR}/bin"
         --imports "$<TARGET_FILE_DIR:euiplugin>"
-        --output "${CMAKE_BINARY_DIR}/library-validation"
+        --output "${EUI_BINARY_DIR}/library-validation"
     )
     if(TARGET eui_gallery_tests)
         list(APPEND EUI_LIBRARY_ARGUMENTS --gallery-runner "$<TARGET_FILE:eui_gallery_tests>")
@@ -68,4 +80,19 @@ if(Python3_Interpreter_FOUND)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/run.py" ${EUI_LIBRARY_ARGUMENTS}
     )
     set_tests_properties(EUI.LibraryRegression PROPERTIES TIMEOUT 900 RUN_SERIAL TRUE)
+    if(WIN32)
+        add_test(NAME EUI.WindowsNativeResize
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/run_isolated_qml.py"
+                "${EUI_LIBRARY_QML_RUNNER}" "${CMAKE_CURRENT_SOURCE_DIR}/tst_windows_resize.qml"
+                "$<TARGET_FILE_DIR:euiplugin>"
+        )
+        set_tests_properties(EUI.WindowsNativeResize PROPERTIES
+            TIMEOUT 30 RUN_SERIAL TRUE
+            ENVIRONMENT "EUI_QML_TIMEOUT=20;QT_QUICK_CONTROLS_STYLE=Basic"
+            FAIL_REGULAR_EXPRESSION "Injection of parameters into signal handlers"
+        )
+        if("--qt5-interpreter" IN_LIST EUI_LIBRARY_ARGUMENTS)
+            set_property(TEST EUI.WindowsNativeResize APPEND PROPERTY ENVIRONMENT "QV4_FORCE_INTERPRETER=1")
+        endif()
+    endif()
 endif()

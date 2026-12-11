@@ -29,6 +29,11 @@ else()
     endif()
 endif()
 
+if(NOT CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    set(EUI_BUILD_TESTS_DEFAULT OFF)
+    set(EUI_BUILD_EXAMPLES_DEFAULT OFF)
+endif()
+
 option(EUI_BUILD_TESTS "Build and register EUI tests." ${EUI_BUILD_TESTS_DEFAULT})
 option(EUI_BUILD_STATIC_LIB "Build static library." ${EUI_BUILD_STATIC_LIB_DEFAULT})
 option(EUI_BUILD_EXAMPLES "Build EUI demo applications." ${EUI_BUILD_EXAMPLES_DEFAULT})
@@ -41,7 +46,8 @@ find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core)
 find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core)
 
 set(EUI_QUICK3D_AVAILABLE OFF)
-if(QT_VERSION_MAJOR EQUAL 6 AND Qt6_VERSION VERSION_GREATER_EQUAL 6.8)
+if((EUI_BUILD_EXAMPLES OR EUI_BUILD_TESTS)
+    AND QT_VERSION_MAJOR EQUAL 6 AND Qt6_VERSION VERSION_GREATER_EQUAL 6.8)
     find_package(Qt6 QUIET COMPONENTS Quick3D QuickTimeline)
     if(TARGET Qt6::Quick3D AND TARGET Qt6::QuickTimeline)
         set(EUI_QUICK3D_AVAILABLE ON)
@@ -49,18 +55,18 @@ if(QT_VERSION_MAJOR EQUAL 6 AND Qt6_VERSION VERSION_GREATER_EQUAL 6.8)
 endif()
 
 if(EUI_BUILD_TESTS OR EUI_BUILD_EXAMPLES)
-    file(GLOB_RECURSE EUI_GALLERY_SOURCES CONFIGURE_DEPENDS RELATIVE "${CMAKE_SOURCE_DIR}"
+    file(GLOB_RECURSE EUI_GALLERY_SOURCES CONFIGURE_DEPENDS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}"
         example/*.h example/*.cpp example/*.qml example/*.js example/*.json example/*.qrc
         source/*.h source/*.cpp source/*.qml source/*.js source/*.json source/*.qrc
     )
     set(EUI_GALLERY_SIGNATURE "${EUI_GALLERY_VERSION}\n")
     foreach(file IN LISTS EUI_GALLERY_SOURCES)
-        file(SHA256 "${CMAKE_SOURCE_DIR}/${file}" digest)
+        file(SHA256 "${CMAKE_CURRENT_SOURCE_DIR}/${file}" digest)
         string(APPEND EUI_GALLERY_SIGNATURE "${file}:${digest}\n")
     endforeach()
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${EUI_GALLERY_SOURCES})
     string(SHA256 EUI_GALLERY_REVISION "${EUI_GALLERY_SIGNATURE}")
-    file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/gallery-build.json"
+    file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/gallery-build.json"
         CONTENT "{\"galleryVersion\":\"${EUI_GALLERY_VERSION}\",\"galleryRevision\":\"${EUI_GALLERY_REVISION}\"}\n"
     )
     set(EUI_QUICK3D_SOURCE_RESOURCE "${CMAKE_CURRENT_BINARY_DIR}/quick3d-source/quick3d-source.qrc")
@@ -92,6 +98,11 @@ add_subdirectory(source)
 
 if(EUI_BUILD_TESTS)
     enable_testing()
+    if(EUI_BUILD_STATIC_LIB)
+        add_subdirectory(validation/static)
+        set(EUI_QML_TEST_RUNNER "$<TARGET_FILE:eui_static_qml_tests>")
+        set(EUI_LIBRARY_QML_RUNNER "${EUI_QML_TEST_RUNNER}")
+    endif()
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/CMakeLists.txt")
         add_subdirectory(tests)
     endif()
