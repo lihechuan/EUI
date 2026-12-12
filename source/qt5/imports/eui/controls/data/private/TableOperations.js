@@ -46,7 +46,7 @@ function apply(owner, rows, action, record) {
     owner.internalMutation = true
     owner.model = rows
     owner.internalMutation = false
-    owner.dataChange(rows, action)
+    owner.emitRowEvent("dataChange", [rows, action])
     owner.setScrollTop(position)
 }
 
@@ -424,7 +424,7 @@ function validate(owner, records) {
         if (revision !== owner.modelRevision)
             return false
         owner.validationErrors = results.filter(function(error) { return error !== null })
-        owner.validationFinished(owner.validationErrors.length === 0, owner.validationErrors)
+        owner.emitRowEvent("validationFinished", [owner.validationErrors.length === 0, owner.validationErrors])
         return owner.validationErrors.length === 0
     }, function(error) {
         owner.validating = false
@@ -612,7 +612,7 @@ function query(owner, params) {
         owner.undoStack = []
         owner.redoStack = []
         owner.total = EDataUtils.isArray(result) || result.total === undefined ? records.length : Math.max(0, Number(result.total) || 0)
-        owner.queryCompleted(result)
+        owner.emitRowEvent("queryCompleted", [result])
         return true
     }).catch(function(error) {
         if (generation === owner.queryRevision) {
@@ -652,7 +652,7 @@ function mutateCells(owner, changes, validate, action) {
             return message ? {row: prepared[index].row, column: prepared[index].column, message: message} : null
         }).filter(function(error) { return error !== null })
         owner.validationErrors = errors
-        owner.validationFinished(errors.length === 0, errors)
+        owner.emitRowEvent("validationFinished", [errors.length === 0, errors])
         if (errors.length)
             return false
         const byKey = new Map()
@@ -675,7 +675,7 @@ function mutateCells(owner, changes, validate, action) {
         })
         apply(owner, rows, action || "edit")
         prepared.forEach(function(change) {
-            owner.cellValueChanged(change.row, change.column, change.value)
+            owner.emitRowEvent("cellValueChanged", [change.row, change.column, change.value])
         })
         return true
     }, function(error) {
@@ -689,9 +689,9 @@ function mutateCells(owner, changes, validate, action) {
     })
 }
 
-function importText(owner, text, options) {
+function importText(owner, text, options, workbook) {
     options = options || {}
-    const type = options.type || "csv"
+    const type = workbook ? "matrix" : options.type || "csv"
     let records
     try {
         if (["csv", "tsv", "txt", "json", "html", "xml", "matrix"].indexOf(type) < 0)
@@ -724,6 +724,10 @@ function importText(owner, text, options) {
             if (mapped.some(function(column) { return !column }))
                 throw new Error("The import header contains unknown fields")
             records = matrix.map(function(values) {
+                if (workbook && values.length) {
+                    while (values.length < mapped.length)
+                        values.push("")
+                }
                 if (values.length !== mapped.length)
                     throw new Error("The import row has an incorrect column count")
                 const row = {}

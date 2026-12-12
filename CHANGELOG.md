@@ -4,6 +4,13 @@
 
 Features, fixes, and compatibility changes for each version.
 
+## 2026-12-12
+
+1. XLSX 导入保留合法的空单元格、布尔值和换行，跳过排在数据表之前的图表页。
+2. 拒绝重复坐标、行号不匹配和无效数字等异常数据。导入失败后保留原表格，修正文件后可以重试。
+
+English: Preserves blank cells, booleans and line breaks when importing XLSX files and skips leading chart sheets. Rejects duplicate cells, inconsistent row numbers and invalid numbers without replacing the current rows, so a corrected file can be imported again.
+
 ## 2026-12-11
 
 1. 新增可安装和迁移的静态 QML 插件，外部工程可通过 `find_package(EUI)` 链接 `EUI::Plugin`。Gallery 默认从应用目录加载动态插件，初始化引擎时保留宿主字体。
