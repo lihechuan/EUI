@@ -80,6 +80,11 @@ if(EUI_BUILD_STATIC_LIB)
     add_library(EUI::Plugin ALIAS ${PROJECT_NAME})
     set_target_properties(${PROJECT_NAME} PROPERTIES EXPORT_NAME Plugin)
     set_property(TARGET ${PROJECT_NAME} APPEND PROPERTY AUTOMOC_MOC_OPTIONS "-Muri=EUI")
+    if(EMSCRIPTEN AND QT_VERSION_MAJOR EQUAL 5)
+        target_link_options(${PROJECT_NAME} INTERFACE
+            --bind "SHELL:-s FETCH=1" "SHELL:-s EXTRA_EXPORTED_RUNTIME_METHODS=[UTF16ToString,stringToUTF16]"
+        )
+    endif()
     target_sources(${PROJECT_NAME}
         PRIVATE static/EUIStaticModule.qrc
         INTERFACE
@@ -106,6 +111,11 @@ endif()
 
 if(MSVC OR MINGW OR EUI_BUILD_STATIC_LIB)
     set_target_properties(${PROJECT_NAME} PROPERTIES DEBUG_POSTFIX "d")
+endif()
+if(EUI_BUILD_STATIC_LIB)
+    set_target_properties(${PROJECT_NAME} PROPERTIES
+        MINSIZEREL_POSTFIX "-minsizerel"
+        RELWITHDEBINFO_POSTFIX "-relwithdebinfo")
 endif()
 
 target_link_libraries(${PROJECT_NAME} PUBLIC
