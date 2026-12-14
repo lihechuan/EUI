@@ -24,7 +24,7 @@ signals:
     void progress(qint64 received, qint64 total);
 
 private:
-    bool write(const QByteArray &data, const QUrl &destination);
+    bool complete(const QUrl &destination, const QByteArray &data, QString error = {});
 
     bool busy_ = false;
     QNetworkAccessManager *network_;

@@ -4,6 +4,7 @@
 #include <QSettings>
 #include <QClipboard>
 #include <QPdfWriter>
+#include <QMetaMethod>
 #include <QPrinterInfo>
 #include <QTextDocument>
 #include <QGuiApplication>
@@ -19,12 +20,58 @@ QVariantMap result(bool ok, const QString &message = {}, const QString &text = {
 
 QString localPath(const QUrl &url)
 {
-    return url.isLocalFile() ? url.toLocalFile() : url.scheme().isEmpty() ? url.toString() : QString();
+    if (url.isLocalFile())
+        return url.hasQuery() || url.hasFragment() ? QString() : url.toLocalFile();
+    return url.scheme().isEmpty() ? url.toString() : QString();
 }
 }
 
 ETableIO::ETableIO(QObject *parent) : QObject(parent)
 {
+}
+
+void ETableIO::emitTreeSignal(QObject *table, const QString &name, const QJSValue &arguments) const
+{
+    if (!table || !arguments.isArray())
+        return;
+    const auto count = arguments.property(QStringLiteral("length")).toUInt();
+    if (count < 1 || count > 3)
+        return;
+    const auto *meta = table->metaObject();
+    const auto signalName = name.toLatin1();
+    for (int index = meta->methodCount() - 1; index >= QObject::staticMetaObject.methodCount(); --index)
+    {
+        const auto method = meta->method(index);
+        if (method.methodType() != QMetaMethod::Signal || method.name() != signalName || method.parameterCount() != int(count))
+            continue;
+        QVariant values[3];
+        QGenericArgument parameters[3];
+        for (uint i = 0; i < count; ++i)
+        {
+            const auto js = arguments.property(i);
+            const int type = method.parameterType(int(i));
+            if (type == QMetaType::QVariant)
+            {
+                // Keep JS objects intact when Qt delivers a tree row to a QML or native listener.
+                values[i] = js.isObject() || js.isUndefined() ? QVariant::fromValue(js) : js.toVariant();
+                parameters[i] = QGenericArgument("QVariant", &values[i]);
+            }
+            else
+            {
+                if (type == QMetaType::Bool)
+                    values[i] = js.toBool();
+                else if (type == QMetaType::Int)
+                    values[i] = js.toInt();
+                else if (type == QMetaType::QString)
+                    values[i] = js.toString();
+                else
+                    return;
+                parameters[i] = QGenericArgument(values[i].typeName(), values[i].constData());
+            }
+        }
+        method.invoke(table, Qt::DirectConnection, parameters[0], parameters[1], parameters[2]);
+        return;
+    }
 }
 
 QString ETableIO::clipboardText() const
@@ -71,7 +118,7 @@ QVariantMap ETableIO::writeText(const QUrl &url, const QString &text) const
 QVariantMap ETableIO::printHtml(const QString &html, const QUrl &url, const QString &printerName) const
 {
     const QString path = localPath(url);
-    if (path.isEmpty() && printerName.isEmpty())
+    if (path.isEmpty() && (!url.isEmpty() || printerName.isEmpty()))
         return result(false, QStringLiteral("Specify a PDF file or a printer"));
     QTextDocument document;
     document.setHtml(html);

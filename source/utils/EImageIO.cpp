@@ -1,5 +1,6 @@
 #include <QFile>
 #include <QTimer>
+#include <QPointer>
 #include <QFileInfo>
 #include <QSaveFile>
 #include <QNetworkReply>
@@ -17,12 +18,25 @@ bool EImageIO::busy() const
     return busy_;
 }
 
-bool EImageIO::write(const QByteArray &data, const QUrl &destination)
+bool EImageIO::complete(const QUrl &destination, const QByteArray &data, QString error)
 {
-    QSaveFile file(destination.toLocalFile());
-    if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size() || !file.commit())
+    if (error.isEmpty())
     {
-        emit failed(file.errorString());
+        QSaveFile file(destination.toLocalFile());
+        if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size() || !file.commit())
+            error = file.errorString();
+    }
+    if (busy_)
+    {
+        busy_ = false;
+        QPointer<EImageIO> guard(this);
+        emit busyChanged();
+        if (!guard)
+            return false;
+    }
+    if (!error.isEmpty())
+    {
+        emit failed(error);
         return false;
     }
     emit saved(destination);
@@ -45,28 +59,31 @@ bool EImageIO::save(const QUrl &source, const QUrl &destination)
             emit failed(file.errorString());
             return false;
         }
-        return write(file.readAll(), destination);
+        return complete(destination, file.readAll());
     }
     if (source.scheme() == QStringLiteral("data"))
     {
-        const QByteArray encoded = source.toEncoded();
-        const int comma = encoded.indexOf(',');
-        if (comma < 0)
+        const QByteArray encoded = source.toEncoded(QUrl::RemoveFragment);
+        const auto comma = encoded.indexOf(',');
+        if (comma >= 0)
         {
-            emit failed(QStringLiteral("invalid-data-url"));
-            return false;
+            auto payload = QByteArray::fromPercentEncoding(encoded.mid(comma + 1));
+            if (!encoded.left(comma).toLower().endsWith(";base64"))
+                return complete(destination, payload);
+            for (char space : QByteArrayLiteral(" \t\n\f\r"))
+                payload.replace(space, "");
+            const auto decoded = QByteArray::fromBase64Encoding(payload, QByteArray::AbortOnBase64DecodingErrors);
+            if (decoded && payload.size() % 4 != 1)
+                return complete(destination, decoded.decoded);
         }
-        return write(encoded.left(comma).endsWith(";base64") ? QByteArray::fromBase64(encoded.mid(comma + 1))
-                                                            : QByteArray::fromPercentEncoding(encoded.mid(comma + 1)),
-                     destination);
+        emit failed(QStringLiteral("invalid-data-url"));
+        return false;
     }
     if (source.scheme() != QStringLiteral("http") && source.scheme() != QStringLiteral("https"))
     {
         emit failed(QStringLiteral("unsupported-source-scheme"));
         return false;
     }
-    busy_ = true;
-    emit busyChanged();
     QNetworkRequest request(source);
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     auto *reply = network_->get(request);
@@ -76,13 +93,13 @@ bool EImageIO::save(const QUrl &source, const QUrl &destination)
     connect(timeout, &QTimer::timeout, reply, &QNetworkReply::abort);
     connect(reply, &QNetworkReply::downloadProgress, this, &EImageIO::progress);
     connect(reply, &QNetworkReply::finished, this, [this, reply, destination]() {
-        busy_ = false;
-        emit busyChanged();
-        if (reply->error() == QNetworkReply::NoError)
-            write(reply->readAll(), destination);
-        else
-            emit failed(reply->errorString());
         reply->deleteLater();
+        if (reply->error() == QNetworkReply::NoError)
+            complete(destination, reply->readAll());
+        else
+            complete(destination, {}, reply->errorString());
     });
+    busy_ = true;
+    emit busyChanged();
     return true;
 }

@@ -1,4 +1,5 @@
 #include <QFile>
+#include <QHash>
 #include <QBuffer>
 #include <QSaveFile>
 #include <QXmlStreamReader>
@@ -26,18 +27,20 @@ QString columnName(int index)
     return result;
 }
 
-int columnIndex(const QString &reference)
+int columnIndex(const QString &reference, int row)
 {
     int result = 0;
+    int length = 0;
     for (const QChar character : reference)
     {
         if (character < 'A' || character > 'Z')
             break;
+        ++length;
         result = result * 26 + character.unicode() - 'A' + 1;
         if (result > 16384)
             return -1;
     }
-    return result - 1;
+    return reference.mid(length) == QString::number(row) ? result - 1 : -1;
 }
 
 QVariantMap failure(const QString &message)
@@ -48,7 +51,7 @@ QVariantMap failure(const QString &message)
 
 QVariantMap ETableIO::writeWorkbook(const QUrl &url, const QVariantList &matrix) const
 {
-    if (!url.isLocalFile() || matrix.size() > 1048576)
+    if (!url.isLocalFile() || url.hasQuery() || url.hasFragment() || matrix.size() > 1048576)
         return failure(QStringLiteral("Specify a local XLSX file within worksheet limits"));
     QByteArray worksheet;
     QXmlStreamWriter xml(&worksheet);
@@ -85,7 +88,10 @@ QVariantMap ETableIO::writeWorkbook(const QUrl &url, const QVariantList &matrix)
                 xml.writeStartElement("is");
                 xml.writeStartElement("t");
                 xml.writeAttribute("xml:space", "preserve");
-                xml.writeCharacters(value.toString());
+                const QString text = value.toString();
+                if (!text.isValidUtf16())
+                    return failure(QStringLiteral("Invalid Unicode in worksheet text"));
+                xml.writeCharacters(text);
                 xml.writeEndElement();
                 xml.writeEndElement();
             }
@@ -98,6 +104,12 @@ QVariantMap ETableIO::writeWorkbook(const QUrl &url, const QVariantList &matrix)
     xml.writeEndElement();
     xml.writeEndElement();
     xml.writeEndDocument();
+    if (xml.hasError())
+        return failure(QStringLiteral("Invalid XML character in worksheet text"));
+    // XML parsers normalize literal carriage returns to line feeds.
+    worksheet.replace("\r", "&#13;");
+    if (worksheet.size() > 64 * 1024 * 1024)
+        return failure(QStringLiteral("The worksheet exceeds 64 MiB"));
     QBuffer buffer;
     buffer.open(QIODevice::WriteOnly);
     QZipWriter zip(&buffer);
@@ -117,7 +129,7 @@ QVariantMap ETableIO::writeWorkbook(const QUrl &url, const QVariantList &matrix)
 
 QVariantMap ETableIO::readWorkbook(const QUrl &url) const
 {
-    if (!url.isLocalFile())
+    if (!url.isLocalFile() || url.hasQuery() || url.hasFragment())
         return failure(QStringLiteral("A local XLSX file is required"));
     QFile file(url.toLocalFile());
     if (!file.open(QIODevice::ReadOnly))
@@ -139,34 +151,48 @@ QVariantMap ETableIO::readWorkbook(const QUrl &url) const
     }
     if (total > 64 * 1024 * 1024)
         return failure(QStringLiteral("The decompressed workbook exceeds 64 MiB"));
-    QString relation;
-    QXmlStreamReader workbook(zip.fileData("xl/workbook.xml"));
-    while (!workbook.atEnd())
-    {
-        workbook.readNext();
-        if (workbook.isStartElement() && workbook.name() == QStringLiteral("sheet"))
-        {
-            relation = workbook.attributes().value("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id").toString();
-            break;
-        }
-    }
-    QString sheet;
+    const QString relationNamespace = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships");
+    QHash<QString, QXmlStreamAttributes> relationships;
     QXmlStreamReader relations(zip.fileData("xl/_rels/workbook.xml.rels"));
     while (!relations.atEnd())
     {
         relations.readNext();
-        if (relations.isStartElement() && relations.name() == QStringLiteral("Relationship")
-            && relations.attributes().value("Id") == relation && relations.attributes().value("TargetMode") != QStringLiteral("External"))
+        if (relations.isStartElement() && relations.name() == QStringLiteral("Relationship"))
         {
-            sheet = relations.attributes().value("Target").toString();
-            sheet = sheet.startsWith('/') ? sheet.mid(1) : "xl/" + sheet;
-            break;
+            const auto attributes = relations.attributes();
+            const auto id = attributes.value("Id").toString();
+            if (id.isEmpty() || relationships.contains(id))
+                return failure(QStringLiteral("Invalid workbook relationships"));
+            relationships.insert(id, attributes);
         }
     }
+    if (relations.hasError())
+        return failure(relations.errorString());
+    QString sheet;
+    QXmlStreamReader workbook(zip.fileData("xl/workbook.xml"));
+    while (!workbook.atEnd())
+    {
+        workbook.readNext();
+        if (!sheet.isEmpty() || !workbook.isStartElement() || workbook.name() != QStringLiteral("sheet"))
+            continue;
+        const auto id = workbook.attributes().value(relationNamespace, QStringLiteral("id")).toString();
+        const auto found = relationships.constFind(id);
+        if (id.isEmpty() || found == relationships.cend() || found->value("Type").isEmpty())
+            return failure(QStringLiteral("Invalid worksheet relationship"));
+        if (found->value("Type") != relationNamespace + QStringLiteral("/worksheet"))
+            continue;
+        sheet = found->value("Target").toString();
+        if (sheet.isEmpty() || (found->hasAttribute("TargetMode") && found->value("TargetMode") != QStringLiteral("Internal")))
+            return failure(QStringLiteral("No local worksheet found"));
+        sheet = sheet.startsWith('/') ? sheet.mid(1) : "xl/" + sheet;
+    }
+    if (workbook.hasError())
+        return failure(workbook.errorString());
     if (sheet.isEmpty() || sheet.contains(".."))
         return failure(QStringLiteral("No local worksheet found"));
     QStringList strings;
-    QXmlStreamReader shared(zip.fileData("xl/sharedStrings.xml"));
+    const auto sharedBytes = zip.fileData("xl/sharedStrings.xml");
+    QXmlStreamReader shared(sharedBytes);
     QString string;
     while (!shared.atEnd())
     {
@@ -178,6 +204,8 @@ QVariantMap ETableIO::readWorkbook(const QUrl &url) const
         else if (shared.isEndElement() && shared.name() == QStringLiteral("si"))
             strings.append(string);
     }
+    if (!sharedBytes.isEmpty() && shared.hasError())
+        return failure(shared.errorString());
     const QByteArray bytes = zip.fileData(sheet);
     if (bytes.isEmpty() || zip.status() != QZipReader::NoError)
         return failure(QStringLiteral("The worksheet is unavailable"));
@@ -187,24 +215,48 @@ QVariantMap ETableIO::readWorkbook(const QUrl &url) const
     QString type;
     QString content;
     int column = -1;
+    bool worksheet = false;
+    bool sheetData = false;
+    bool inSheetData = false;
+    bool inRow = false;
     while (!xml.atEnd())
     {
         xml.readNext();
         if (xml.tokenType() == QXmlStreamReader::DTD)
             return failure(QStringLiteral("DTD content is unsupported"));
-        if (xml.isStartElement() && xml.name() == QStringLiteral("row"))
+        if (!worksheet && xml.isStartElement())
         {
-            row.clear();
-            const int index = xml.attributes().value("r").toInt();
-            if (index > 1048576 || index < 0)
+            if (xml.name() != QStringLiteral("worksheet"))
+                return failure(QStringLiteral("The selected part is not a worksheet"));
+            worksheet = true;
+        }
+        else if (xml.isStartElement() && xml.name() == QStringLiteral("sheetData"))
+        {
+            if (sheetData)
+                return failure(QStringLiteral("Duplicate worksheet data"));
+            sheetData = inSheetData = true;
+        }
+        else if (xml.isEndElement() && xml.name() == QStringLiteral("sheetData"))
+            inSheetData = false;
+        else if (xml.isStartElement() && xml.name() == QStringLiteral("row"))
+        {
+            const auto reference = xml.attributes().value("r");
+            const int index = reference.isNull() ? matrix.size() + 1 : reference.toInt();
+            if (!inSheetData || inRow || index > 1048576 || index <= matrix.size()
+                || (!reference.isNull() && reference != QString::number(index)))
                 return failure(QStringLiteral("Invalid worksheet row"));
+            row.clear();
+            inRow = true;
             while (matrix.size() < index - 1)
                 matrix.append(QVariant(QVariantList()));
         }
         else if (xml.isStartElement() && xml.name() == QStringLiteral("c"))
         {
-            column = xml.attributes().hasAttribute("r") ? columnIndex(xml.attributes().value("r").toString()) : row.size();
-            if (column < 0 || column >= 16384)
+            if (!inRow || column != -1)
+                return failure(QStringLiteral("Invalid worksheet cell"));
+            column = xml.attributes().hasAttribute("r")
+                ? columnIndex(xml.attributes().value("r").toString(), matrix.size() + 1) : row.size();
+            if (column < row.size() || column >= 16384)
                 return failure(QStringLiteral("Invalid worksheet column"));
             type = xml.attributes().value("t").toString();
             content.clear();
@@ -222,24 +274,34 @@ QVariantMap ETableIO::readWorkbook(const QUrl &url) const
                     return failure(QStringLiteral("Invalid shared string index"));
                 value = strings[index];
             }
-            else if (type == "b")
-                value = content == "1";
-            else if (type.isEmpty() || type == "n")
+            else if (type == "b" && !content.isEmpty())
+            {
+                if (content != "0" && content != "1" && content != "true" && content != "false")
+                    return failure(QStringLiteral("Invalid boolean cell"));
+                value = content == "1" || content == "true";
+            }
+            else if ((type.isEmpty() || type == "n") && !content.isEmpty())
             {
                 bool valid = false;
                 const double number = content.toDouble(&valid);
-                value = valid ? QVariant(number) : QVariant(content);
+                if (!valid || !qIsFinite(number))
+                    return failure(QStringLiteral("Invalid numeric cell"));
+                value = number;
             }
             while (row.size() <= column)
                 row.append(QVariant());
             row[column] = value;
+            column = -1;
         }
         else if (xml.isEndElement() && xml.name() == QStringLiteral("row"))
+        {
             matrix.append(QVariant(row));
-        if (matrix.size() > 1048576)
-            return failure(QStringLiteral("The worksheet exceeds row limits"));
+            inRow = false;
+        }
     }
     if (xml.hasError())
         return failure(xml.errorString());
+    if (!sheetData)
+        return failure(QStringLiteral("The worksheet is missing its sheet data"));
     return {{QStringLiteral("ok"), true}, {QStringLiteral("matrix"), matrix}};
 }

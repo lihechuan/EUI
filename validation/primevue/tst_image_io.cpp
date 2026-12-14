@@ -11,7 +11,9 @@ class ImageIOTest : public QObject
     Q_OBJECT
 
 private slots:
+    void dataUrls();
     void dataAndLocal();
+    void dataUrls_data();
     void httpAndFailure();
     void invalidDestinations();
 };
@@ -36,6 +38,52 @@ void ImageIOTest::dataAndLocal()
     QCOMPARE(copy.readAll(), bytes);
     QCOMPARE(saved.count(), 2);
     QVERIFY(!io.busy());
+}
+
+void ImageIOTest::dataUrls_data()
+{
+    QTest::addColumn<QByteArray>("source");
+    QTest::addColumn<QByteArray>("expected");
+    QTest::addColumn<bool>("valid");
+
+    QTest::newRow("escaped-base64") << QByteArray("data:image/png;BASE64,%2B%2F8%3D#section")
+                                    << QByteArray::fromHex("fbff") << true;
+    QTest::newRow("plain-binary") << QByteArray("data:application/octet-stream,%00%FF+,%23#section")
+                                  << QByteArray::fromHex("00ff2b2c23") << true;
+    QTest::newRow("empty") << QByteArray("data:;base64,") << QByteArray() << true;
+    QTest::newRow("unpadded-one") << QByteArray("data:;base64,YQ") << QByteArray("a") << true;
+    QTest::newRow("unpadded-two") << QByteArray("data:;base64,YWI") << QByteArray("ab") << true;
+    QTest::newRow("whitespace") << QByteArray("data:;base64,Y%20%09%0A%0C%0DQ==") << QByteArray("a") << true;
+    QTest::newRow("one-character") << QByteArray("data:;base64,Y") << QByteArray() << false;
+    QTest::newRow("extra-padding") << QByteArray("data:;base64,YQ===") << QByteArray() << false;
+    QTest::newRow("mid-padding") << QByteArray("data:;base64,AA==AAAA") << QByteArray() << false;
+    QTest::newRow("vertical-tab") << QByteArray("data:;base64,Y%0BQ==") << QByteArray() << false;
+    QTest::newRow("invalid-base64") << QByteArray("data:image/png;base64,invalid!") << QByteArray() << false;
+    QTest::newRow("invalid-padding") << QByteArray("data:image/png;base64,YQ=") << QByteArray() << false;
+    QTest::newRow("missing-comma") << QByteArray("data:image/png;base64") << QByteArray() << false;
+}
+
+void ImageIOTest::dataUrls()
+{
+    QFETCH(QByteArray, source);
+    QFETCH(QByteArray, expected);
+    QFETCH(bool, valid);
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    QFile file(directory.filePath("saved.bin"));
+    const QByteArray original("existing contents");
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    QCOMPARE(file.write(original), qint64(original.size()));
+    file.close();
+    EImageIO io;
+    QSignalSpy saved(&io, &EImageIO::saved);
+    QSignalSpy failed(&io, &EImageIO::failed);
+    QCOMPARE(io.save(QUrl::fromEncoded(source), QUrl::fromLocalFile(file.fileName())), valid);
+    QCOMPARE(saved.count(), valid ? 1 : 0);
+    QCOMPARE(failed.count(), valid ? 0 : 1);
+    QVERIFY(!io.busy());
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    QCOMPARE(file.readAll(), valid ? expected : original);
 }
 
 void ImageIOTest::invalidDestinations()
@@ -73,10 +121,19 @@ void ImageIOTest::httpAndFailure()
     QSignalSpy failed(&io, &EImageIO::failed);
     const QUrl source(QString("http://127.0.0.1:%1/image").arg(server.serverPort()));
     const QUrl destination = QUrl::fromLocalFile(directory.filePath("image.svg"));
+    QByteArray completed;
+    connect(&io, &EImageIO::busyChanged, &io, [&]() {
+        if (io.busy())
+            return;
+        QFile file(destination.toLocalFile());
+        if (file.open(QIODevice::ReadOnly))
+            completed = file.readAll();
+    });
     QVERIFY(io.save(source, destination));
     QVERIFY(io.busy());
     QVERIFY(!io.save(source, destination));
     QTRY_COMPARE(saved.count(), 1);
+    QCOMPARE(completed, QByteArray("image"));
     QVERIFY(!io.busy());
     QFile file(destination.toLocalFile());
     QVERIFY(file.open(QIODevice::ReadOnly));
