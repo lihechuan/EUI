@@ -22,8 +22,11 @@ public:
     Q_INVOKABLE QVariantMap dateParts(const QJSValue &date) const;
     Q_INVOKABLE QString shortcutText(int key, int modifiers) const;
     Q_INVOKABLE bool validTime(const QString &text, bool seconds) const;
+    Q_INVOKABLE void setSwitchLoading(QObject *control, bool loading) const;
     Q_INVOKABLE QVariantMap shiftMonth(int year, int month, int offset) const;
     Q_INVOKABLE QVariantMap parseTime(const QString &text, bool seconds) const;
+    Q_INVOKABLE void setTransferData(QObject *control, const QJSValue &data) const;
+    Q_INVOKABLE void setControlValue(QObject *control, const QJSValue &value) const;
     Q_INVOKABLE QString formatTime(int hour, int minute, int second, bool seconds) const;
     Q_INVOKABLE QJSValue selectTreeOptions(const QJSValue &nodes, const QString &childrenRole, bool leavesOnly) const;
     Q_INVOKABLE bool dateAllowed(const QJSValue &date,

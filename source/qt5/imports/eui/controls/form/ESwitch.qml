@@ -31,37 +31,42 @@ Switch {
         if (!enabled || loading)
             return false
         const revision = ++guardState.revision
-        const previous = previousChecked === undefined ? checked : previousChecked
-        function apply(allowed) {
-            if (revision !== guardState.revision || !control.enabled)
-                return false
-            loading = false
-            if (allowed === false)
-                return false
-            checked = nextChecked
-            value = checked ? activeValue : inactiveValue
-            return true
+        const previous = previousChecked === undefined ? checked : Boolean(previousChecked)
+        function reject(error) {
+            return finish(false, String(error))
         }
+
+        function finish(allowed, message) {
+            if (!control || revision !== guardState.revision || !guardState.invalidate())
+                return false
+            const accepted = control.enabled && allowed !== false
+            if (control.checked !== (accepted ? Boolean(nextChecked) : previous))
+                control.toggle()
+            if (accepted)
+                guardState.syncValue()
+            if (message !== undefined)
+                control.changeRejected(message)
+            return accepted
+        }
+
         try {
-            const result = typeof beforeChange === "function" ? beforeChange() : true
+            const guard = beforeChange
+            const result = typeof guard === "function" ? guard() : true
+            if (!control || revision !== guardState.revision)
+                return false
+            if (guard !== beforeChange || !enabled)
+                return finish(false)
             if (result && typeof result.then === "function") {
-                checked = previous
-                loading = true
-                result.then(apply, function(error) {
-                    if (revision !== guardState.revision)
-                        return
-                    loading = false
-                    changeRejected(String(error))
-                })
+                if (checked !== previous)
+                    toggle()
+                guardState.pending = true
+                EValueUtils.setSwitchLoading(control, true)
+                result.then(function(allowed) { return finish(allowed) }, reject)
                 return true
             }
-            if (result === false)
-                checked = previous
-            return apply(result)
+            return finish(result)
         } catch (error) {
-            checked = previous
-            changeRejected(String(error))
-            return false
+            return reject(error)
         }
     }
 
@@ -158,28 +163,38 @@ Switch {
         }
     }
 
-    onValueChanged: if (value !== undefined)
-        checked = value === activeValue
+    onCanceled: guardState.pressRevision = null
+    onReleased: guardState.pressRevision = null
+    onActiveValueChanged: guardState.syncFromChecked()
+    onInactiveValueChanged: guardState.syncFromChecked()
+    onPressed: guardState.pressRevision = guardState.revision
+    onBeforeChangeChanged: if (guardState.pending)
+        guardState.invalidate()
+    onLoadingChanged: if (!loading && guardState.pending)
+        guardState.invalidate()
+    onEnabledChanged: if (!enabled && loading)
+        EValueUtils.setSwitchLoading(control, false)
+    onCheckedChanged: if (pressed || guardState.pressRevision === null)
+        guardState.syncFromChecked()
+    Component.onCompleted: {
+        if (value === undefined)
+            guardState.syncValue()
+        else if (checked !== (value === activeValue))
+            toggle()
+        guardState.ready = true
+    }
     onToggled: {
-        if (loading)
-            checked = !checked
+        if (loading || (guardState.pressRevision !== null && guardState.pressRevision !== guardState.revision))
+            toggle()
         else
             requestChange(checked, !checked)
     }
-    onEnabledChanged: if (!enabled && loading) {
-        ++guardState.revision
-        loading = false
+    onValueChanged: if (guardState.ready) {
+        if (!guardState.invalidate() || value === undefined)
+            return
+        if (value !== (checked ? activeValue : inactiveValue) && checked !== (value === activeValue))
+            toggle()
     }
-    Component.onCompleted: {
-        if (value !== undefined)
-            checked = value === activeValue
-        else
-            value = checked ? activeValue : inactiveValue
-    }
-    onCheckedChanged: Qt.callLater(function() {
-        if (control && !control.loading)
-            control.value = control.checked ? control.activeValue : control.inactiveValue
-    })
 
     QtObject {
         id: inside
@@ -195,5 +210,29 @@ Switch {
         id: guardState
 
         property int revision: 0
+        property bool ready: false
+        property bool pending: false
+        property var pressRevision: null
+
+        function syncFromChecked() {
+            if (ready && invalidate())
+                syncValue()
+        }
+
+        function syncValue() {
+            const next = control.checked ? control.activeValue : control.inactiveValue
+            if (control.value !== next)
+                EValueUtils.setControlValue(control, next)
+        }
+
+        function invalidate() {
+            const current = ++revision
+            if (pending) {
+                pending = false
+                if (control.loading)
+                    EValueUtils.setSwitchLoading(control, false)
+            }
+            return current === revision
+        }
     }
 }

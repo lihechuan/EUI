@@ -7,6 +7,7 @@ import QtQuick 2.15
 
 FormControls.ESelect {
     id: control
+    default property alias content: control.resources
 
     property var data: []
     property var load: null

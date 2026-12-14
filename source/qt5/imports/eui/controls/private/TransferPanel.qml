@@ -28,9 +28,13 @@ Control {
             return item.key
         })
     readonly property var filteredItems: model.filter(function(item) {
-        return typeof control.filterMethod === "function"
-            ? control.filterMethod(filter.text, item.raw || item)
-            : String(item.label).toLowerCase().indexOf(filter.text.toLowerCase()) >= 0
+        if (typeof control.filterMethod !== "function")
+            return String(item.label).toLowerCase().indexOf(filter.text.toLowerCase()) >= 0
+        try {
+            return control.filterMethod(filter.text, item.raw || item)
+        } catch (error) {
+            return false
+        }
     })
 
     signal moveSelection(int delta)

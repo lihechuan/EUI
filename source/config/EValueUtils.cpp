@@ -26,6 +26,25 @@ EValueUtils::EValueUtils(QObject *parent) : QObject(parent)
 {
 }
 
+// Native property writes preserve the host's QML bindings after a user interaction.
+void EValueUtils::setSwitchLoading(QObject *control, bool loading) const
+{
+    if (control)
+        control->setProperty("loading", loading);
+}
+
+void EValueUtils::setControlValue(QObject *control, const QJSValue &value) const
+{
+    if (control)
+        control->setProperty("value", QVariant::fromValue(value));
+}
+
+void EValueUtils::setTransferData(QObject *control, const QJSValue &data) const
+{
+    if (control)
+        control->setProperty("data", QVariant::fromValue(data));
+}
+
 QString EValueUtils::shortcutText(int key, int modifiers) const
 {
     if (key <= 0 || key == Qt::Key_unknown || key == Qt::Key_Shift || key == Qt::Key_Control || key == Qt::Key_Alt ||

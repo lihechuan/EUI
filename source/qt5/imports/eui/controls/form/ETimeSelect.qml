@@ -45,8 +45,9 @@ FormControls.ESelect {
             editText = value ? optionLabel(value) : ""
             return false
         }
-        value = key
         currentIndex = indexOfValue(key)
+        if (value !== key)
+            value = key
         editText = optionLabel(key)
         changed(key)
         return true
@@ -87,6 +88,10 @@ FormControls.ESelect {
         ELocale.language
     ))
     contentItem: TextField {
+        id: editor
+
+        property bool pendingEdit: false
+
         padding: 0
         background: null
         font: control.font
@@ -99,8 +104,12 @@ FormControls.ESelect {
         color: control.enabled ? EPaletteManager.ThemePalette.textRegular(ETheme.dark)
             : EPaletteManager.ThemePalette.textDisabled(ETheme.dark)
 
+        onTextEdited: pendingEdit = true
         onEditingFinished: if (control.editable) {
-            control.commitInput(text)
+            if (pendingEdit) {
+                pendingEdit = false
+                control.commitInput(text)
+            }
             text = Qt.binding(function() {
                 return control.value ? control.optionLabel(control.value) : ""
             })
@@ -116,4 +125,7 @@ FormControls.ESelect {
             y: (parent.height - height) / 2
         }
     }
+
+    onActivated: if (editor)
+        editor.pendingEdit = false
 }
