@@ -49,6 +49,22 @@ TestCase {
         compare(item.clickedIndex, 1)
     }
 
+    function test_schedulerKeepsActiveView() {
+        const item = createTemporaryQmlObject("import EUI 1.0\nEScheduler {width: 600; height: 360}", testCase)
+        const week = findChild(item, "schedulerView-week")
+        const month = findChild(item, "schedulerView-month")
+        verify(week !== null && month !== null)
+        verify(month.checked)
+        mouseClick(week)
+        compare(item.view, "week")
+        verify(week.checked)
+        mouseClick(week)
+        verify(week.checked)
+        verify(!month.checked)
+        item.view = "month"
+        verify(month.checked && !week.checked)
+    }
+
     function test_loadingBlocksWheel() {
         const view = createTemporaryQmlObject("import QtQuick 2.15\nFlickable { width: 240; height: 160; contentHeight: 1000 }", testCase)
         const loading = createTemporaryQmlObject("import EUI 1.0\nELoading {}", view)
@@ -170,6 +186,49 @@ TestCase {
         }
         compare(rows.length, 64)
         return rows
+    }
+
+    function test_treeRowSignalPayloads() {
+        const item = createTemporaryQmlObject("import EUI 1.0\nETable { width: 400; height: 240; rowKey: 'id' }", testCase)
+        item.editable = true
+        item.columns = [{prop: "name", label: "Name", editable: true}]
+        let root = {id: 9, name: "Leaf"}
+        for (let level = 8; level > 0; --level)
+            root = {id: level, name: "Branch", children: [root]}
+        item.model = [root]
+        let clicked = 0
+        let expanded = 0
+        let closed = 0
+        item.rowClicked.connect(function(row, index) {
+            verify(row === root)
+            compare(index, 0)
+            ++clicked
+        })
+        item.expandChange.connect(function(row, opened) {
+            verify(row === root)
+            compare(opened, true)
+            ++expanded
+        })
+        item.editClosed.connect(function(row, column, committed) {
+            verify(row === root)
+            verify(column === item.columnModel[0])
+            compare(committed, false)
+            ++closed
+        })
+        let releasedRoot = false
+        item.currentChange.connect(function(current, previous) {
+            if (previous === root)
+                releasedRoot = true
+        })
+        verify(item.selectRow(0))
+        verify(item.toggleRowExpansion(root, true))
+        verify(item.editCell(root, "name"))
+        verify(item.cancelEdit())
+        compare(closed, 1)
+        compare(clicked, 1)
+        compare(expanded, 1)
+        item.model = [{id: 10, name: "Flat"}]
+        verify(releasedRoot)
     }
 
     function test_intrinsicSlots(data) {

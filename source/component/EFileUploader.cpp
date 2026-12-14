@@ -4,11 +4,21 @@
 #include <QJsonDocument>
 #include <QMimeDatabase>
 #include <QNetworkReply>
+#if QT_CONFIG(http)
 #include <QHttpMultiPart>
+#endif
 #include <QNetworkRequest>
 #include <QNetworkAccessManager>
 
 #include "component/EFileUploader.h"
+
+namespace
+{
+bool isLocalFileUrl(const QUrl &url)
+{
+    return url.isValid() && url.isLocalFile() && !url.path().isEmpty() && !url.hasQuery() && !url.hasFragment();
+}
+}
 
 EFileUploader::EFileUploader(QObject *parent) : QObject(parent), network_(new QNetworkAccessManager(this))
 {
@@ -55,17 +65,21 @@ void EFileUploader::cancel()
 
 QVariantMap EFileUploader::fileInfo(const QUrl &url) const
 {
-    const QFileInfo info(url.isLocalFile() ? url.toLocalFile() : QString());
+    const QFileInfo info(isLocalFileUrl(url) ? url.toLocalFile() : QString());
+    const QString mimeType = info.filePath().isEmpty() ? QStringLiteral("application/octet-stream")
+                                                       : QMimeDatabase().mimeTypeForFile(info).name();
     return {{QStringLiteral("name"), info.fileName()},
             {QStringLiteral("size"), info.size()},
-            {QStringLiteral("mimeType"), QMimeDatabase().mimeTypeForFile(info).name()},
-            {QStringLiteral("readable"), url.isLocalFile() && info.isFile() && info.isReadable()}};
+            {QStringLiteral("mimeType"), mimeType},
+            {QStringLiteral("readable"), info.isFile() && info.isReadable()}};
 }
 
 QVariantList EFileUploader::directoryFiles(const QUrl &url) const
 {
-    const QFileInfo root(url.isLocalFile() ? url.toLocalFile() : QString());
-    if (!url.isLocalFile() || !root.isDir() || !root.isReadable() || root.isSymLink())
+    if (!isLocalFileUrl(url))
+        return {};
+    const QFileInfo root(url.toLocalFile());
+    if (!root.isDir() || !root.isReadable() || root.isSymLink())
         return {};
     const QDir directory(root.absoluteFilePath());
     QDirIterator iterator(
@@ -104,8 +118,8 @@ bool EFileUploader::submit(const QUrl &file,
         return reject(errorText(QStringLiteral("A valid HTTP or HTTPS upload URL is required"),
                                 QStringLiteral("请设置有效的 HTTP 或 HTTPS 上传地址")));
     }
-    if (!file.isLocalFile() || fieldName.isEmpty() || fieldName.contains('\r') || fieldName.contains('\n') ||
-        fieldName.contains('"'))
+    if (!isLocalFileUrl(file) || fieldName.isEmpty() || fieldName.contains('\r') || fieldName.contains('\n') ||
+        fieldName.contains('"') || fieldName.contains(QChar(0)))
     {
         return reject(errorText(QStringLiteral("Invalid local file or multipart field name"),
                                 QStringLiteral("本地文件或上传字段名无效")));
@@ -123,6 +137,16 @@ bool EFileUploader::submit(const QUrl &file,
                 errorText(QStringLiteral("Invalid multipart data field name"), QStringLiteral("上传附加字段名无效")));
     }
 
+    for (auto iterator = headers.cbegin(); iterator != headers.cend(); ++iterator)
+    {
+        const QString &name = iterator.key();
+        const QString value = iterator.value().toString();
+        if (name.isEmpty() || name.contains('\r') || name.contains('\n') || name.contains(QChar(0)) ||
+            value.contains('\r') || value.contains('\n') || value.contains(QChar(0)))
+            return reject(errorText(QStringLiteral("Invalid HTTP header"), QStringLiteral("HTTP 请求头无效")));
+    }
+
+#if QT_CONFIG(http)
     auto *body = new QFile(file.toLocalFile());
     if (!body->open(QIODevice::ReadOnly))
     {
@@ -156,6 +180,7 @@ bool EFileUploader::submit(const QUrl &file,
     }
 
     QNetworkRequest request(endpoint);
+    request.setTransferTimeout(60000);
     if (!withCredentials)
     {
         request.setAttribute(QNetworkRequest::CookieLoadControlAttribute, QNetworkRequest::Manual);
@@ -163,12 +188,7 @@ bool EFileUploader::submit(const QUrl &file,
     }
     for (auto iterator = headers.cbegin(); iterator != headers.cend(); ++iterator)
     {
-        const QByteArray name  = iterator.key().toUtf8();
-        const QByteArray value = iterator.value().toString().toUtf8();
-        if (!name.contains('\r') && !name.contains('\n') && !value.contains('\r') && !value.contains('\n'))
-        {
-            request.setRawHeader(name, value);
-        }
+        request.setRawHeader(iterator.key().toUtf8(), iterator.value().toString().toUtf8());
     }
     currentFile_ = file;
     progress_    = 0;
@@ -190,8 +210,9 @@ bool EFileUploader::submit(const QUrl &file,
     connect(activeReply,
             &QNetworkReply::finished,
             this,
-            [this, activeReply]
+            [this, activeReply, body]
             {
+                body->close();
                 QNetworkReply *completedReply = activeReply;
                 const QUrl file               = currentFile_;
                 const int status   = completedReply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
@@ -220,4 +241,9 @@ bool EFileUploader::submit(const QUrl &file,
         emit started(file);
     }
     return true;
+#else
+    Q_UNUSED(withCredentials)
+    return reject(errorText(QStringLiteral("This Qt build requires a custom httpRequest for uploads"),
+                            QStringLiteral("当前 Qt 构建需要通过自定义 httpRequest 上传文件")));
+#endif
 }

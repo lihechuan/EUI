@@ -324,7 +324,8 @@ TestCase {
             for (const component of ["EInput", "EButton", data.component]) {
                 window.showComponent(exampleCatalog.find(component))
                 tryCompare(loader, "status", Loader.Ready)
-                wait(160)
+                tryCompare(loader.item, "previewsReady", true)
+                verify(waitForItemPolished(loader.item))
             }
             const navigation = findChild(window, "galleryNavigation")
             const entry = descendants(navigation).filter(function(item) {
@@ -333,10 +334,13 @@ TestCase {
             verify(entry !== undefined)
             verify(waitForItemPolished(entry))
             navigation.contentY = Math.max(0, entry.mapToItem(navigation.contentItem, 0, 0).y - 120)
-            const buttons = descendants(loader.item).filter(function(item) {
-                return item.hovered !== undefined && item.text !== undefined && item.width > 20 && item.visible
+            let buttons = []
+            tryVerify(function() {
+                buttons = descendants(loader.item).filter(function(item) {
+                    return item.hovered !== undefined && item.text !== undefined && item.width > 20 && item.visible
+                })
+                return buttons.length > 0
             })
-            verify(buttons.length > 0)
             for (let cycle = 0; cycle < 24; ++cycle) {
                 navigation.contentY = Math.max(0, navigation.contentY + (cycle % 2 ? -0.5 : 0.5))
                 const position = entry.mapToItem(navigation, 0, 0)
