@@ -5,7 +5,7 @@ const signals = {
   canceled: ['取消当前操作时触发。', 'Emitted when the current operation is cancelled.'],
   captured: ['录入快捷键后触发，sequence 为快捷键组合。', 'Emitted after capturing a shortcut; sequence contains the key combination.'],
   changed: ['所选值变化时触发，value 为新的值。', 'Emitted when the selection changes; value is the new value.'],
-  changeRejected: ['状态切换被拒绝时触发，message 说明拒绝原因。', 'Emitted when a state change is rejected; message explains why.'],
+  changeRejected: ['切换前的回调抛出异常或异步检查被拒绝时触发，message 为错误信息。返回 false 不触发此信号。', 'Emitted with an error message when the callback throws or its Promise rejects. Returning false does not emit this signal.'],
   cleared: ['使用清空操作清除内容后触发。', 'Emitted after the contents are cleared with the clear action.'],
   clicked: ['点击内容时触发。', 'Emitted when the content is clicked.'],
   closeAutoFocused: ['弹窗关闭并完成焦点恢复时触发。', 'Emitted after the popup closes and restores focus.'],
@@ -175,10 +175,10 @@ const overrides = {
   'EUpload.selected': ['选择文件后触发，files 为本次选择的文件集合。', 'Emitted after selecting files; files contains the newly selected files.'],
   'EUpload.rejected': ['文件未通过接收限制时触发，message 为拒绝原因。', 'Emitted when files are rejected by the acceptance rules; message explains why.'],
   'EUpload.changed': ['文件状态或文件列表变化时触发，file 为当前文件，files 为完整列表。', 'Emitted when a file status or the file list changes; file is the current file and files is the full list.'],
-  'EUpload.failed': ['上传失败时触发，file 为失败文件，message 为错误信息。', 'Emitted when an upload fails; file is the failed file and message describes the error.'],
+  'EUpload.failed': ['上传失败时触发，file 为文件 URL，message 为错误信息。', 'Emitted when an upload fails. file is the file URL and message describes the error.'],
   'EUpload.exceeded': ['选择文件超出数量限制时触发，files 为本次选择，fileList 为已有文件列表。', 'Emitted when selection exceeds the file limit; files is the new selection and fileList is the existing list.'],
   'EUpload.progress': ['上传进度更新时触发，file 为上传文件，percentage 为当前进度百分比。', 'Emitted on upload progress; file is the uploading file and percentage is its progress percentage.'],
-  'EUpload.succeeded': ['上传成功时触发，file 为上传文件，response 为服务端响应。', 'Emitted when an upload succeeds; file is the uploaded file and response is the server response.'],
+  'EUpload.succeeded': ['上传成功时触发，file 为文件 URL，response 为服务端响应。', 'Emitted when an upload succeeds. file is the file URL and response is the server response.'],
   'EWizard.completed': ['向导完成时触发，可在此保存数据或结束流程。', 'Emitted when the wizard completes; save data or finish the workflow here.'],
 }
 

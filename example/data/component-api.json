@@ -44921,8 +44921,8 @@
         "owner": "ESwitch",
         "source": "source/qt5/imports/eui/controls/form/ESwitch.qml",
         "description": {
-          "zh": "开关状态改变前的校验函数，可返回布尔值或 Promise。",
-          "en": "Guard before changing switch state, returning a boolean or Promise."
+          "zh": "切换前返回布尔值或 Promise。返回 false 可取消切换。抛出异常或拒绝 Promise 时触发 changeRejected。",
+          "en": "Return a boolean or a Promise before switching. A false result cancels the change. A thrown error or rejected Promise emits changeRejected."
         },
         "default": {
           "zh": "null",
@@ -45097,8 +45097,8 @@
         "owner": "ESwitch",
         "source": "source/qt5/imports/eui/controls/form/ESwitch.qml",
         "description": {
-          "zh": "是否处于加载状态。",
-          "en": "Whether the component is loading."
+          "zh": "加载期间暂停切换。设为 false 可取消当前异步校验，之后返回的结果将被忽略。",
+          "en": "Blocks toggles while loading. Set to false to cancel a pending guard and ignore its eventual result."
         },
         "default": {
           "zh": "false",
@@ -45173,8 +45173,8 @@
         "owner": "ESwitch",
         "source": "source/qt5/imports/eui/controls/form/ESwitch.qml",
         "description": {
-          "zh": "当前值；通过属性绑定读写，数组形式用于多选或范围选择。",
-          "en": "Current value; read or write through property bindings, with arrays for multiple or range selection."
+          "zh": "开关对应的业务值。开启时为 activeValue，关闭时为 inactiveValue。",
+          "en": "The mapped switch value. It is activeValue when on and inactiveValue when off."
         },
         "default": {
           "zh": "undefined",
@@ -54477,6 +54477,22 @@
     "base": "Control",
     "properties": [
       {
+        "name": "content",
+        "type": "alias",
+        "binding": "control.resources",
+        "readonly": false,
+        "owner": "ETransfer",
+        "source": "source/qt5/imports/eui/controls/form/ETransfer.qml",
+        "description": {
+          "zh": "默认子对象作为控件资源保存，数据项由 data 单独提供。",
+          "en": "Default child objects are stored as control resources. Set data separately for the items."
+        },
+        "default": {
+          "zh": "control.resources",
+          "en": "control.resources"
+        }
+      },
+      {
         "name": "data",
         "type": "var",
         "binding": "[]",
@@ -54524,8 +54540,8 @@
         "owner": "ETransfer",
         "source": "source/qt5/imports/eui/controls/form/ETransfer.qml",
         "description": {
-          "zh": "自定义过滤函数；参数和返回值遵循当前组件的过滤调用。",
-          "en": "Custom filter callback using the current component's filtering arguments and result."
+          "zh": "接收搜索文字和原始行数据，返回 true 时显示该行。回调抛出异常时只隐藏当前行。",
+          "en": "Receives the query and the original row. Return true to show the row. An exception hides only that row."
         },
         "default": {
           "zh": "null",
@@ -54716,8 +54732,8 @@
         "owner": "ETransfer",
         "source": "source/qt5/imports/eui/controls/form/ETransfer.qml",
         "description": {
-          "zh": "当前值；通过属性绑定读写，数组形式用于多选或范围选择。",
-          "en": "Current value; read or write through property bindings, with arrays for multiple or range selection."
+          "zh": "右侧已选条目的键数组。排序时保留暂未加载的键及其位置。",
+          "en": "Array of keys selected on the right. Reordering preserves the positions of keys that have yet to load."
         },
         "default": {
           "zh": "[]",
@@ -54763,13 +54779,13 @@
       {
         "name": "effectiveData",
         "type": "var",
-        "binding": "Array.isArray(data) ? data.filter(function(item) { return item && typeof item === \"object\" }).map(function(item) { return { key: item[props.key || \"key\"], label: item[props.label || \"label\"], disabled: Boolean(item[props.disabled || \"disabled\"]), raw: item } }) : []",
+        "binding": "{ const rows = [] if (!Array.isArray(data)) return rows const roles = props || {} const seen = Object.create(null) for (let index = 0; index < data.length; ++index) { const item = data[index] if (!item || typeof item !== \"object\") continue const key = item[roles.key || \"key\"] if (key === undefined || seen[keyId(key)]) continue seen[keyId(key)] = true rows.push({key: key, label: item[roles.label || \"label\"], disabled: Boolean(item[roles.disabled || \"disabled\"]), raw: item}) } return rows }",
         "readonly": true,
         "owner": "ETransfer",
         "source": "source/qt5/imports/eui/controls/form/ETransfer.qml",
         "description": {
-          "zh": "按字段映射处理后的穿梭框数据。",
-          "en": "Transfer data after field mapping."
+          "zh": "按 props 映射后的行。忽略缺少键的行，重复键只保留首行。",
+          "en": "Rows mapped by props. Rows without a key are skipped. Only the first row for each key is kept."
         },
         "default": {
           "zh": "由运行时计算",
@@ -54784,8 +54800,8 @@
         "owner": "ETransfer",
         "source": "source/qt5/imports/eui/controls/form/ETransfer.qml",
         "description": {
-          "zh": "穿梭框当前已选项目的键数组。",
-          "en": "Keys of currently selected transfer items."
+          "zh": "按键的类型和值建立的选中索引。使用 value 读取已选键数组。",
+          "en": "Lookup of selected keys by type and value. Read value for the array of selected keys."
         },
         "default": {
           "zh": "由运行时计算",
@@ -55672,6 +55688,22 @@
         "details": {
           "zh": "true / false",
           "en": "true / false"
+        }
+      },
+      {
+        "name": "content",
+        "type": "alias",
+        "binding": "control.resources",
+        "readonly": false,
+        "owner": "ETreeSelect",
+        "source": "source/qt5/imports/eui/controls/form/ETreeSelect.qml",
+        "description": {
+          "zh": "默认子对象作为控件资源保存，数据项由 data 单独提供。",
+          "en": "Default child objects are stored as control resources. Set data separately for the items."
+        },
+        "default": {
+          "zh": "control.resources",
+          "en": "control.resources"
         }
       },
       {
@@ -56993,6 +57025,22 @@
         }
       },
       {
+        "name": "content",
+        "type": "alias",
+        "binding": "uploadColumn.data",
+        "readonly": false,
+        "owner": "EUpload",
+        "source": "source/qt5/imports/eui/controls/form/EUpload.qml",
+        "description": {
+          "zh": "默认子对象放入上传栏，附加表单字段由 data 单独提供。",
+          "en": "Default child objects go in the upload column. Set data separately for additional form fields."
+        },
+        "default": {
+          "zh": "uploadColumn.data",
+          "en": "uploadColumn.data"
+        }
+      },
+      {
         "name": "data",
         "type": "var",
         "binding": "({})",
@@ -57470,8 +57518,8 @@
       },
       {
         "name": "uploading",
-        "type": "bool",
-        "binding": "uploader.busy || internal.customBusy || internal.preparing",
+        "type": "alias",
+        "binding": "internal.busy",
         "readonly": true,
         "owner": "EUpload",
         "source": "source/qt5/imports/eui/controls/form/EUpload.qml",

@@ -4,6 +4,15 @@
 
 Features, fixes, and compatibility changes for each version.
 
+## 2026-12-14
+
+1. 静态 SDK 支持在同一目录安装多种构建配置，并适配单线程 WebAssembly 工程。
+2. 上传在异步校验和发送前均可取消。取消、移除和重试时保留队列中的其他文件，旧请求的回调不会覆盖新状态。
+3. 修复开关异步校验过期后覆盖新值、时间输入失焦后重复提交以及穿梭框单行筛选异常影响整栏的问题。
+4. 表格导出、打印和图片保存失败时保留原文件。同步修订开关和上传组件的 API 与官网信号说明。
+
+English: Supports multiple static SDK configurations in one prefix and single-threaded WebAssembly consumers. Keeps upload queues intact across asynchronous validation, cancellation, removal and retry. Rejects stale switch callbacks, prevents duplicate time submissions and isolates transfer filter errors to one row. Preserves existing files when exports, printing or image saves fail. Updates the switch and upload API references.
+
 ## 2026-12-12
 
 1. XLSX 导入保留合法的空单元格、布尔值和换行，跳过排在数据表之前的图表页。
