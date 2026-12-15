@@ -6,8 +6,8 @@
 #include <QGuiApplication>
 
 #include "enum/EStyle.h"
-#include "config/ELocale.h"
 #include "EEChartsBridge.h"
+#include "config/ELocale.h"
 #include "style/palettes/EPaletteManager.h"
 
 namespace

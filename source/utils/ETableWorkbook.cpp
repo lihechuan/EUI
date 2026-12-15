@@ -113,10 +113,46 @@ QVariantMap ETableIO::writeWorkbook(const QUrl &url, const QVariantList &matrix)
     QBuffer buffer;
     buffer.open(QIODevice::WriteOnly);
     QZipWriter zip(&buffer);
-    zip.addFile("[Content_Types].xml", QByteArrayLiteral("<?xml version=\"1.0\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/><Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/></Types>"));
-    zip.addFile("_rels/.rels", QByteArrayLiteral("<?xml version=\"1.0\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>"));
-    zip.addFile("xl/workbook.xml", QByteArrayLiteral("<?xml version=\"1.0\"?><workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><sheets><sheet name=\"Table\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>"));
-    zip.addFile("xl/_rels/workbook.xml.rels", QByteArrayLiteral("<?xml version=\"1.0\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/></Relationships>"));
+    zip.addFile(
+        "[Content_Types].xml",
+        QByteArrayLiteral(
+            "<?xml version=\"1.0\"?>"
+            "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">"
+            "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>"
+            "<Default Extension=\"xml\" ContentType=\"application/xml\"/>"
+            "<Override PartName=\"/xl/workbook.xml\" "
+            "ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>"
+            "<Override PartName=\"/xl/worksheets/sheet1.xml\" "
+            "ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>"
+            "</Types>"));
+    zip.addFile(
+        "_rels/.rels",
+        QByteArrayLiteral(
+            "<?xml version=\"1.0\"?>"
+            "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+            "<Relationship Id=\"rId1\" "
+            "Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" "
+            "Target=\"xl/workbook.xml\"/>"
+            "</Relationships>"));
+    zip.addFile(
+        "xl/workbook.xml",
+        QByteArrayLiteral(
+            "<?xml version=\"1.0\"?>"
+            "<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" "
+            "xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">"
+            "<sheets>"
+            "<sheet name=\"Table\" sheetId=\"1\" r:id=\"rId1\"/>"
+            "</sheets>"
+            "</workbook>"));
+    zip.addFile(
+        "xl/_rels/workbook.xml.rels",
+        QByteArrayLiteral(
+            "<?xml version=\"1.0\"?>"
+            "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+            "<Relationship Id=\"rId1\" "
+            "Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" "
+            "Target=\"worksheets/sheet1.xml\"/>"
+            "</Relationships>"));
     zip.addFile("xl/worksheets/sheet1.xml", worksheet);
     zip.close();
     if (zip.status() != QZipWriter::NoError)
@@ -151,7 +187,8 @@ QVariantMap ETableIO::readWorkbook(const QUrl &url) const
     }
     if (total > 64 * 1024 * 1024)
         return failure(QStringLiteral("The decompressed workbook exceeds 64 MiB"));
-    const QString relationNamespace = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships");
+    const QString relationNamespace =
+        QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships");
     QHash<QString, QXmlStreamAttributes> relationships;
     QXmlStreamReader relations(zip.fileData("xl/_rels/workbook.xml.rels"));
     while (!relations.atEnd())
@@ -160,7 +197,7 @@ QVariantMap ETableIO::readWorkbook(const QUrl &url) const
         if (relations.isStartElement() && relations.name() == QStringLiteral("Relationship"))
         {
             const auto attributes = relations.attributes();
-            const auto id = attributes.value("Id").toString();
+            const auto id         = attributes.value("Id").toString();
             if (id.isEmpty() || relationships.contains(id))
                 return failure(QStringLiteral("Invalid workbook relationships"));
             relationships.insert(id, attributes);
@@ -175,14 +212,15 @@ QVariantMap ETableIO::readWorkbook(const QUrl &url) const
         workbook.readNext();
         if (!sheet.isEmpty() || !workbook.isStartElement() || workbook.name() != QStringLiteral("sheet"))
             continue;
-        const auto id = workbook.attributes().value(relationNamespace, QStringLiteral("id")).toString();
+        const auto id    = workbook.attributes().value(relationNamespace, QStringLiteral("id")).toString();
         const auto found = relationships.constFind(id);
         if (id.isEmpty() || found == relationships.cend() || found->value("Type").isEmpty())
             return failure(QStringLiteral("Invalid worksheet relationship"));
         if (found->value("Type") != relationNamespace + QStringLiteral("/worksheet"))
             continue;
         sheet = found->value("Target").toString();
-        if (sheet.isEmpty() || (found->hasAttribute("TargetMode") && found->value("TargetMode") != QStringLiteral("Internal")))
+        if (sheet.isEmpty() ||
+            (found->hasAttribute("TargetMode") && found->value("TargetMode") != QStringLiteral("Internal")))
             return failure(QStringLiteral("No local worksheet found"));
         sheet = sheet.startsWith('/') ? sheet.mid(1) : "xl/" + sheet;
     }
@@ -215,10 +253,10 @@ QVariantMap ETableIO::readWorkbook(const QUrl &url) const
     QString type;
     QString content;
     int column = -1;
-    bool worksheet = false;
-    bool sheetData = false;
+    bool worksheet   = false;
+    bool sheetData   = false;
     bool inSheetData = false;
-    bool inRow = false;
+    bool inRow       = false;
     while (!xml.atEnd())
     {
         xml.readNext();
@@ -241,9 +279,9 @@ QVariantMap ETableIO::readWorkbook(const QUrl &url) const
         else if (xml.isStartElement() && xml.name() == QStringLiteral("row"))
         {
             const auto reference = xml.attributes().value("r");
-            const int index = reference.isNull() ? matrix.size() + 1 : reference.toInt();
-            if (!inSheetData || inRow || index > 1048576 || index <= matrix.size()
-                || (!reference.isNull() && reference != QString::number(index)))
+            const int index      = reference.isNull() ? matrix.size() + 1 : reference.toInt();
+            if (!inSheetData || inRow || index > 1048576 || index <= matrix.size() ||
+                (!reference.isNull() && reference != QString::number(index)))
                 return failure(QStringLiteral("Invalid worksheet row"));
             row.clear();
             inRow = true;
@@ -255,7 +293,8 @@ QVariantMap ETableIO::readWorkbook(const QUrl &url) const
             if (!inRow || column != -1)
                 return failure(QStringLiteral("Invalid worksheet cell"));
             column = xml.attributes().hasAttribute("r")
-                ? columnIndex(xml.attributes().value("r").toString(), matrix.size() + 1) : row.size();
+                         ? columnIndex(xml.attributes().value("r").toString(), matrix.size() + 1)
+                         : row.size();
             if (column < row.size() || column >= 16384)
                 return failure(QStringLiteral("Invalid worksheet column"));
             type = xml.attributes().value("t").toString();
@@ -291,7 +330,7 @@ QVariantMap ETableIO::readWorkbook(const QUrl &url) const
             while (row.size() <= column)
                 row.append(QVariant());
             row[column] = value;
-            column = -1;
+            column      = -1;
         }
         else if (xml.isEndElement() && xml.name() == QStringLiteral("row"))
         {

@@ -189,7 +189,8 @@ TestCase {
     }
 
     function test_treeRowSignalPayloads() {
-        const item = createTemporaryQmlObject("import EUI 1.0\nETable { width: 400; height: 240; rowKey: 'id' }", testCase)
+        const source = "import EUI 1.0\nETable { width: 400; height: 240; rowKey: 'id' }"
+        const item = createTemporaryQmlObject(source, testCase)
         item.editable = true
         item.columns = [{prop: "name", label: "Name", editable: true}]
         let root = {id: 9, name: "Leaf"}

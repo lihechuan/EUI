@@ -37,23 +37,24 @@ void ETableIO::emitTreeSignal(QObject *table, const QString &name, const QJSValu
     const auto count = arguments.property(QStringLiteral("length")).toUInt();
     if (count < 1 || count > 3)
         return;
-    const auto *meta = table->metaObject();
+    const auto *meta      = table->metaObject();
     const auto signalName = name.toLatin1();
     for (int index = meta->methodCount() - 1; index >= QObject::staticMetaObject.methodCount(); --index)
     {
         const auto method = meta->method(index);
-        if (method.methodType() != QMetaMethod::Signal || method.name() != signalName || method.parameterCount() != int(count))
+        if (method.methodType() != QMetaMethod::Signal || method.name() != signalName ||
+            method.parameterCount() != int(count))
             continue;
         QVariant values[3];
         QGenericArgument parameters[3];
         for (uint i = 0; i < count; ++i)
         {
-            const auto js = arguments.property(i);
+            const auto js  = arguments.property(i);
             const int type = method.parameterType(int(i));
             if (type == QMetaType::QVariant)
             {
                 // Keep JS objects intact when Qt delivers a tree row to a QML or native listener.
-                values[i] = js.isObject() || js.isUndefined() ? QVariant::fromValue(js) : js.toVariant();
+                values[i]     = js.isObject() || js.isUndefined() ? QVariant::fromValue(js) : js.toVariant();
                 parameters[i] = QGenericArgument("QVariant", &values[i]);
             }
             else

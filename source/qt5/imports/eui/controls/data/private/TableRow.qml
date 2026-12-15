@@ -20,15 +20,23 @@ Item {
     readonly property var rowAppearance: owner.styleFor(owner.rowStyle, entry, null, displayIndex, -1)
     readonly property bool selected: owner.highlightCurrentRow && owner.currentRowIndex === entry.index
     readonly property bool itemEnabled: owner.enabled && !entry.disabled && !(entry.row && entry.row.disabled)
-    readonly property Component expansionComponent: owner.expandDelegate
-        || (owner.columnModel.filter(function(column) {
-        return column.type === "expand"
-    })[0] || {}).cellDelegate || null
-    readonly property color backgroundColor: rowAppearance.backgroundColor
-        || (selected && itemEnabled ? owner.selectedColor
-        : itemEnabled && (rowHover.hovered || hoveredCells.length > 0 || activeFocus) ? owner.hoverColor
-            : striped ? owner.stripeColor
-            : owner.surfaceColor)
+    readonly property Component expansionComponent: {
+        if (owner.expandDelegate)
+            return owner.expandDelegate
+        const column = owner.columnModel.filter(function(column) {
+            return column.type === "expand"
+        })[0]
+        return column && column.cellDelegate || null
+    }
+    readonly property color backgroundColor: {
+        if (rowAppearance.backgroundColor)
+            return rowAppearance.backgroundColor
+        if (selected && itemEnabled)
+            return owner.selectedColor
+        if (itemEnabled && (rowHover.hovered || hoveredCells.length > 0 || activeFocus))
+            return owner.hoverColor
+        return striped ? owner.stripeColor : owner.surfaceColor
+    }
 
     function attachRetainedContent() {
         if (retainedContent) {
@@ -148,77 +156,101 @@ Item {
             )
             readonly property bool treeCell: tableRow.owner.hasTree
                 && columnIndex === tableRow.owner.columnModel.findIndex(function(column) {
-                return column.type !== "selection" && column.type !== "index" && column.type !== "expand"
-            })
+                    return column.type !== "selection" && column.type !== "index" && column.type !== "expand"
+                })
 
             objectName: "tableCellHost"
             x: tableRow.owner.columnX(columnIndex)
             z: tableRow.owner.columnFixed(column) ? 3 : span.rowspan > 1 ? 2 : 0
             height: tableRow.owner.spanHeight(tableRow.displayIndex, span.rowspan)
             visible: span.rowspan > 0 && span.colspan > 0 && (!tableRow.spanOverlay || span.rowspan > 1)
-            width: tableRow.owner.columnWidth(columnIndex)
-                + (span.colspan > 1 ? tableRow.owner.columnModel.slice(columnIndex + 1, columnIndex + span.colspan)
-                .reduce(function(sum, column, offset) {
-                    return sum + tableRow.owner.columnWidth(columnIndex + offset + 1)
-                }, 0) : 0)
+            width: {
+                const baseWidth = tableRow.owner.columnWidth(columnIndex)
+                if (span.colspan > 1) {
+                    const start = columnIndex + 1
+                    const extra = tableRow.owner.columnModel.slice(start, columnIndex + span.colspan)
+                    return baseWidth + extra.reduce(function(sum, column, offset) {
+                        return sum + tableRow.owner.columnWidth(start + offset)
+                    }, 0)
+                }
+                return baseWidth
+            }
 
             ERectangle {
                 anchors.fill: parent
-                color: cell.appearance.backgroundColor || (tableRow.owner.isCellSelected(tableRow.displayIndex, cell.columnIndex)
-                    || tableRow.owner.highlightCurrentColumn && tableRow.owner.currentColumnIndex === cell.columnIndex
-                    || tableRow.owner.highlightHoverColumn && tableRow.owner.hoveredColumnIndex === cell.columnIndex
-                    ? tableRow.owner.selectedColor : tableRow.backgroundColor)
+                color: {
+                    if (cell.appearance.backgroundColor)
+                        return cell.appearance.backgroundColor
+                    const owner = tableRow.owner
+                    const selected = owner.isCellSelected(tableRow.displayIndex, cell.columnIndex)
+                        || (owner.highlightCurrentColumn && owner.currentColumnIndex === cell.columnIndex)
+                        || (owner.highlightHoverColumn && owner.hoveredColumnIndex === cell.columnIndex)
+                    return selected ? owner.selectedColor : tableRow.backgroundColor
+                }
             }
             MouseArea {
                 id: cellPointer
+
+                function emitCellEvent(name) {
+                    tableRow.owner.emitRowEvent(name, [tableRow.entry.row, cell.column, tableRow.entry.index])
+                }
+
+                function selectCell(mouse) {
+                    const extend = Boolean(mouse.modifiers & Qt.ShiftModifier)
+                    const append = Boolean(mouse.modifiers & Qt.ControlModifier)
+                    tableRow.owner.selectCell(tableRow.displayIndex, cell.columnIndex, extend, append)
+                }
 
                 hoverEnabled: true
                 anchors.fill: parent
                 enabled: tableRow.itemEnabled
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
 
-                onPositionChanged: {
-                    if (pressed && tableRow.owner.rangeSelection) {
-                        const point = mapToItem(tableRow.owner, mouse.x, mouse.y)
-                        tableRow.owner.extendSelection(point.x, point.y)
-                    }
+                onPressed: function(mouse) {
+                    if (mouse.button === Qt.LeftButton && tableRow.owner.rangeSelection)
+                        cellPointer.selectCell(mouse)
                 }
                 onEntered: {
                     tableRow.owner.hoveredColumnIndex = cell.columnIndex
                     tableRow.hoveredCells = tableRow.hoveredCells.concat([cell])
-                    tableRow.owner.emitRowEvent("cellMouseEntered", [tableRow.entry.row, cell.column, tableRow.entry.index])
+                    cellPointer.emitCellEvent("cellMouseEntered")
                 }
                 onExited: {
                     tableRow.owner.hoveredColumnIndex = -1
                     tableRow.hoveredCells = tableRow.hoveredCells.filter(function(item) {
                         return item !== cell
                     })
-                    tableRow.owner.emitRowEvent("cellMouseLeft", [tableRow.entry.row, cell.column, tableRow.entry.index])
+                    cellPointer.emitCellEvent("cellMouseLeft")
                 }
-                onPressed: function(mouse) {
-                    if (mouse.button === Qt.LeftButton && tableRow.owner.rangeSelection)
-                        tableRow.owner.selectCell(tableRow.displayIndex, cell.columnIndex, Boolean(mouse.modifiers & Qt.ShiftModifier), Boolean(mouse.modifiers & Qt.ControlModifier))
+                onPositionChanged: function(mouse) {
+                    if (pressed && tableRow.owner.rangeSelection) {
+                        const point = mapToItem(tableRow.owner, mouse.x, mouse.y)
+                        tableRow.owner.extendSelection(point.x, point.y)
+                    }
                 }
                 onDoubleClicked: {
                     if (tableRow.owner.editConfig.trigger === "dblclick")
                         tableRow.owner.editCell(tableRow.entry.row, cell.column)
-                    tableRow.owner.emitRowEvent("cellDoubleClicked", [tableRow.entry.row, cell.column, tableRow.entry.index])
+                    cellPointer.emitCellEvent("cellDoubleClicked")
                     tableRow.owner.emitRowEvent("rowDoubleClicked", [tableRow.entry.row, tableRow.entry.index])
                 }
                 onClicked: function(mouse) {
                     tableRow.forceActiveFocus()
-                    if (tableRow.entry.group) { tableRow.owner.toggleGroup(tableRow.entry.key)
-                     return }
+                    if (tableRow.entry.group) {
+                        tableRow.owner.toggleGroup(tableRow.entry.key)
+                        return
+                    }
                     if (!tableRow.owner.rangeSelection || mouse.button === Qt.RightButton)
-                        tableRow.owner.selectCell(tableRow.displayIndex, cell.columnIndex, Boolean(mouse.modifiers & Qt.ShiftModifier), Boolean(mouse.modifiers & Qt.ControlModifier))
-                    if (tableRow.owner.editConfig.trigger === "click") tableRow.owner.editCell(tableRow.entry.row, cell.column)
+                        cellPointer.selectCell(mouse)
+                    if (tableRow.owner.editConfig.trigger === "click")
+                        tableRow.owner.editCell(tableRow.entry.row, cell.column)
                     if (mouse.button === Qt.RightButton) {
                         const point = mapToItem(tableRow.owner, mouse.x, mouse.y)
                         tableRow.owner.openContextMenu(tableRow.entry.row, cell.column, point.x, point.y)
-                        tableRow.owner.emitRowEvent("cellContextMenu", [tableRow.entry.row, cell.column, tableRow.entry.index])
+                        cellPointer.emitCellEvent("cellContextMenu")
                         tableRow.owner.emitRowEvent("rowContextMenu", [tableRow.entry.row, tableRow.entry.index])
                     } else {
-                        tableRow.owner.emitRowEvent("cellClicked", [tableRow.entry.row, cell.column, tableRow.entry.index])
+                        cellPointer.emitCellEvent("cellClicked")
                         tableRow.owner.selectRow(tableRow.entry.index)
                     }
                 }
@@ -242,9 +274,14 @@ Item {
                     : cell.appearance.color
                         || tableRow.rowAppearance.color
                         || EPaletteManager.ThemePalette.textRegular(ETheme.dark)
-                text: tableRow.entry.group && cell.columnIndex === 0 ? tableRow.entry.label
-                    : cell.column.type === "selection" || cell.column.type === "expand" || cell.column.type === "radio" ? ""
-                    : tableRow.owner.cellText(tableRow.entry.row, cell.column, tableRow.displayIndex)
+                text: {
+                    if (tableRow.entry.group && cell.columnIndex === 0)
+                        return tableRow.entry.label
+                    const type = cell.column.type
+                    if (type === "selection" || type === "expand" || type === "radio")
+                        return ""
+                    return tableRow.owner.cellText(tableRow.entry.row, cell.column, tableRow.displayIndex)
+                }
             }
             ERectangle {
                 z: 5
@@ -262,7 +299,8 @@ Item {
                 color: tableRow.owner.accentColor
                 objectName: "tableAreaFillHandle"
                 visible: tableRow.owner.rangeSelection && tableRow.owner.editable && tableRow.owner.cellArea !== null
-                    && tableRow.owner.cellArea.endRow === tableRow.displayIndex && tableRow.owner.cellArea.endColumn === cell.columnIndex
+                    && tableRow.owner.cellArea.endRow === tableRow.displayIndex
+                    && tableRow.owner.cellArea.endColumn === cell.columnIndex
 
                 MouseArea {
                     property var originalArea: null
@@ -272,7 +310,9 @@ Item {
 
                     onReleased: tableRow.owner.fillCellArea(originalArea)
                     onPressed: originalArea = Object.assign({}, tableRow.owner.cellArea)
-                    onPositionChanged: if (pressed) {
+                    onPositionChanged: function(mouse) {
+                        if (!pressed)
+                            return
                         const point = mapToItem(tableRow.owner, mouse.x, mouse.y)
                         tableRow.owner.extendSelection(point.x, point.y)
                     }
@@ -298,9 +338,14 @@ Item {
                         row: tableRow.entry.row
                     }
                 }
-                active: tableRow.owner.editingCell !== null && tableRow.owner.editingCell.key === tableRow.owner.entryKey(tableRow.entry)
-                    && (tableRow.owner.editConfig.mode === "row" && Operations.canEdit(tableRow.owner, tableRow.entry.row, cell.column)
-                        || Operations.field(tableRow.owner.editingCell.column) === Operations.field(cell.column))
+                active: {
+                    const owner = tableRow.owner
+                    const editing = owner.editingCell
+                    if (editing === null || editing.key !== owner.entryKey(tableRow.entry))
+                        return false
+                    return owner.editConfig.mode === "row" && Operations.canEdit(owner, tableRow.entry.row, cell.column)
+                        || Operations.field(editing.column) === Operations.field(cell.column)
+                }
             }
             Loader {
                 anchors.centerIn: parent
@@ -332,7 +377,8 @@ Item {
                 width: 26
                 height: 28
                 anchors.verticalCenter: parent.verticalCenter
-                active: !tableRow.entry.group && (cell.column.type === "expand" || cell.treeCell && Boolean(tableRow.entry.hasChildren))
+                active: !tableRow.entry.group
+                    && (cell.column.type === "expand" || cell.treeCell && Boolean(tableRow.entry.hasChildren))
                 x: cell.column.type === "expand" ? (parent.width - width) / 2
                     : 12 + (tableRow.entry.level || 0) * tableRow.owner.indent
                 sourceComponent: ETextButton {
@@ -379,7 +425,8 @@ Item {
                 anchors.right: parent.right
                 color: tableRow.owner.borderColor
                 visible: tableRow.owner.borderMode === "full" || tableRow.owner.borderMode === "inner"
-                    || tableRow.owner.borderMode === "default" && tableRow.owner.border || tableRow.owner.columnFixed(cell.column)
+                    || tableRow.owner.borderMode === "default" && tableRow.owner.border
+                    || tableRow.owner.columnFixed(cell.column)
             }
             Loader {
                 id: cellTooltip

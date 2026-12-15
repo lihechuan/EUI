@@ -122,13 +122,17 @@ void ImageIOTest::httpAndFailure()
     const QUrl source(QString("http://127.0.0.1:%1/image").arg(server.serverPort()));
     const QUrl destination = QUrl::fromLocalFile(directory.filePath("image.svg"));
     QByteArray completed;
-    connect(&io, &EImageIO::busyChanged, &io, [&]() {
-        if (io.busy())
-            return;
-        QFile file(destination.toLocalFile());
-        if (file.open(QIODevice::ReadOnly))
-            completed = file.readAll();
-    });
+    connect(&io,
+            &EImageIO::busyChanged,
+            &io,
+            [&]()
+            {
+                if (io.busy())
+                    return;
+                QFile file(destination.toLocalFile());
+                if (file.open(QIODevice::ReadOnly))
+                    completed = file.readAll();
+            });
     QVERIFY(io.save(source, destination));
     QVERIFY(io.busy());
     QVERIFY(!io.save(source, destination));

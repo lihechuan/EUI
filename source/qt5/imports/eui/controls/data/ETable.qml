@@ -170,19 +170,28 @@ Control {
     readonly property var sortColumn: allColumns.filter(function(column) {
         return (column.prop || column.property) === sortProp
     })[0] || null
-    readonly property color selectedColor: Qt.tint(surfaceColor, Qt.rgba(accentColor.r, accentColor.g, accentColor.b, ETheme.dark
-        ? 0.2
-        : 0.1))
+    readonly property color selectedColor: Qt.tint(surfaceColor,
+        Qt.rgba(accentColor.r, accentColor.g, accentColor.b, ETheme.dark ? 0.2 : 0.1))
     readonly property var currentEntry: currentRowIndex < 0 ? null : allRows.filter(function(entry) {
         return entry.index === currentRowIndex
     })[0] || null
     readonly property var radioRow: radioKey === undefined ? null
         : (allRows.filter(function(entry) { return entryKey(entry) === radioKey })[0] || {}).row || null
-    readonly property var selectableRows: selectionColumn
-        ? (hasTree ? Logic.filteredRows(control, allRows) : displayRows)
-        .filter(function(entry) {
+    readonly property var selectableRows: {
+        if (!selectionColumn)
+            return []
+        const entries = hasTree ? Logic.filteredRows(control, allRows) : displayRows
+        return entries.filter(function(entry) {
             return isSelectable(entry)
-        }) : []
+        })
+    }
+    readonly property var footerRows: {
+        if (footerData.length)
+            return footerData
+        if (typeof footerMethod === "function")
+            return footerMethod({columns: columnModel, data: Operations.visibleRecords(control)}) || []
+        return showSummary ? [summaryValues] : []
+    }
     readonly property bool hasTree: EDataUtils.isArray(model) && model.some(function(row) {
         return row
             && (EDataUtils.isArray(row[treeProps.children || "children"])
@@ -204,13 +213,6 @@ Control {
     }).filter(function(row) {
         return row !== null
     })
-    readonly property var footerRows: {
-        if (footerData.length)
-            return footerData
-        if (typeof footerMethod === "function")
-            return footerMethod({columns: columnModel, data: displayRows.filter(function(entry) { return !entry.group }).map(function(entry) { return entry.row })}) || []
-        return showSummary ? [summaryValues] : []
-    }
     readonly property var renderColumnIndexes: {
         const indices = []
         for (let index = 0; index < columnModel.length; ++index)
@@ -264,7 +266,9 @@ Control {
     signal columnVisibilityChanged(string key, bool visible)
     signal headerDragend(real newWidth, real oldWidth, var column)
 
-    function clearValidate() { validationErrors = [] }
+    function clearValidate() {
+        validationErrors = []
+    }
 
     function setScrollTop(top) {
         scrollTo(undefined, top)
@@ -278,54 +282,86 @@ Control {
         return selectedRows.slice()
     }
 
-    function redo() { return Operations.history(control, true) }
+    function redo() {
+        return Operations.history(control, true)
+    }
 
-    function removeSelectedRows() { return remove(selectedRows) }
+    function removeSelectedRows() {
+        return remove(selectedRows)
+    }
 
-    function undo() { return Operations.history(control, false) }
+    function undo() {
+        return Operations.history(control, false)
+    }
+
+    function getRecordset() {
+        return Operations.recordset(control)
+    }
 
     function doLayout() {
         rowsView.forceLayout()
         return columnLayout
     }
 
-    function getRecordset() { return Operations.recordset(control) }
+    function remove(records) {
+        return Operations.remove(control, records)
+    }
 
-    function remove(records) { return Operations.remove(control, records) }
+    function insert(records) {
+        return Operations.insert(control, records, 0)
+    }
 
-    function insert(records) { return Operations.insert(control, records, 0) }
+    function moveRow(from, to) {
+        return Operations.moveRow(control, from, to)
+    }
 
-    function moveRow(from, to) { return Operations.moveRow(control, from, to) }
+    function pasteCellArea(text) {
+        return Operations.pasteArea(control, text)
+    }
 
-    function pasteCellArea(text) { return Operations.pasteArea(control, text) }
+    function validate(records) {
+        return Operations.validate(control, records)
+    }
 
-    function validate(records) { return Operations.validate(control, records) }
+    function exportText(options) {
+        return Operations.exportText(control, options)
+    }
 
-    function exportText(options) { return Operations.exportText(control, options) }
+    function copyCellArea(cut) {
+        return Operations.copyArea(control, Boolean(cut))
+    }
 
-    function copyCellArea(cut) { return Operations.copyArea(control, Boolean(cut)) }
+    function moveColumn(from, to) {
+        return Operations.moveColumn(control, from, to)
+    }
 
-    function moveColumn(from, to) { return Operations.moveColumn(control, from, to) }
+    function insertAt(records, row) {
+        return Operations.insert(control, records, row)
+    }
 
     function isRowSelected(entry) {
         return selectionKeys.indexOf(entryKey(entry)) >= 0
     }
 
-    function insertAt(records, row) { return Operations.insert(control, records, row) }
+    function fillCellArea(sourceArea) {
+        return Operations.fillArea(control, sourceArea)
+    }
 
-    function fillCellArea(sourceArea) { return Operations.fillArea(control, sourceArea) }
+    function findCells(query, options) {
+        return Operations.find(control, query, options)
+    }
 
     function isExpanded(key) {
         return defaultExpandAll || expandRowKeys.indexOf(key) >= 0
     }
 
-    function findCells(query, options) { return Operations.find(control, query, options) }
-
     function nativeRows(rows, prop, order) {
         return EDataUtils.tableRows(rows, prop, order)
     }
 
-    function importText(text, options) { return Operations.importText(control, text, options) }
+    function importText(text, options) {
+        return Operations.importText(control, text, options)
+    }
 
     function openContextMenu(row, column, x, y) {
         if (enabled)
@@ -344,7 +380,9 @@ Control {
         return column.fixed === true || column.fixed === "left" || column.fixed === "right"
     }
 
-    function replaceCells(query, replacement, options) { return Operations.replace(control, query, replacement, options) }
+    function replaceCells(query, replacement, options) {
+        return Operations.replace(control, query, replacement, options)
+    }
 
     function columnWidth(index) {
         return index >= 0 && index < columnLayout.widths.length ? columnLayout.widths[index] : 100
@@ -383,13 +421,15 @@ Control {
         preservedExpansions = new Map()
     }
 
-    function clearSelection() {
-        currentRowIndex = -1
-        if (selectionKeys.length) {
-            selectionKeys = []
-            selectionCache = []
-            selectionChange([])
-        }
+    function emitRowEvent(name, args) {
+        if (hasTree)
+            ETableIO.emitTreeSignal(control, name, args)
+        else
+            control[name].apply(control, args)
+    }
+
+    function aggregate(prop, method, records) {
+        return Operations.aggregate(records || Operations.visibleRecords(control), prop, method)
     }
 
     function pivot(rowFields, columnField, valueField, method) {
@@ -403,12 +443,18 @@ Control {
         return position
     }
 
-    function cancelEdit() {
-        const current = editingCell
-        editingCell = null
-        if (current)
-            editClosed(current.row, current.column, false)
-        return Boolean(current)
+    function clearSelection() {
+        currentRowIndex = -1
+        if (selectionKeys.length) {
+            selectionKeys = []
+            selectionCache = []
+            emitRowEvent("selectionChange", [[]])
+        }
+    }
+
+    function readClipboard() {
+        return clipboardProvider && typeof clipboardProvider.text === "function"
+            ? clipboardProvider.text() : ETableIO.clipboardText()
     }
 
     function revertData() {
@@ -417,10 +463,6 @@ Control {
         cancelEdit()
         Operations.apply(control, Operations.clone(sourceRows), "revert")
         return true
-    }
-
-    function readClipboard() {
-        return clipboardProvider && typeof clipboardProvider.text === "function" ? clipboardProvider.text() : ETableIO.clipboardText()
     }
 
     function setCellValue(row, prop, value, validateValue) {
@@ -432,16 +474,23 @@ Control {
         return Math.max(1, Number(appearance.height) || effectiveRowHeight)
     }
 
+    function cancelEdit() {
+        const current = editingCell
+        editingCell = null
+        if (current)
+            emitRowEvent("editClosed", [current.row, current.column, false])
+        return Boolean(current)
+    }
+
     function writeClipboard(text) {
-        return clipboardProvider && typeof clipboardProvider.setText === "function" ? clipboardProvider.setText(text) !== false : ETableIO.setClipboardText(text)
+        return clipboardProvider && typeof clipboardProvider.setText === "function"
+            ? clipboardProvider.setText(text) !== false : ETableIO.setClipboardText(text)
     }
 
     function toggleGroup(key) {
-        collapsedGroupKeys = collapsedGroupKeys.indexOf(key) >= 0 ? collapsedGroupKeys.filter(function(value) { return value !== key }) : collapsedGroupKeys.concat([key])
-    }
-
-    function aggregate(prop, method, records) {
-        return Operations.aggregate(records || displayRows.filter(function(entry) { return !entry.group }).map(function(entry) { return entry.row }), prop, method)
+        collapsedGroupKeys = collapsedGroupKeys.indexOf(key) >= 0
+            ? collapsedGroupKeys.filter(function(value) { return value !== key })
+            : collapsedGroupKeys.concat([key])
     }
 
     function recordExpansionHeight(entry, height) {
@@ -475,6 +524,12 @@ Control {
         return true
     }
 
+    function chartData(labelField, valueField, records) {
+        return (records || Operations.visibleRecords(control)).map(function(row) {
+            return {label: String(Logic.valueAt(row, labelField)), value: Number(Logic.valueAt(row, valueField)) || 0}
+        })
+    }
+
     function setCurrentRow(row) {
         if (row === null || row === undefined) {
             currentRowIndex = -1
@@ -493,18 +548,20 @@ Control {
                 || selectionColumn.selectable(entry.row, entry.index))
     }
 
-    function printData(url, options) {
-        options = options || {}
-        const result = ETableIO.printHtml(exportText(Object.assign({}, options, {type: "html"})), url || "", options.printerName || "")
-        if (!result.ok) operationFailed("print", result.message)
-        return result.ok
-    }
-
     function valuesForFilter(column) {
         const key = Logic.columnKey(column, allColumns.indexOf(column))
         const configured = Logic.ownValue(filterValues, key)
         const values = configured === undefined ? column.filteredValue : configured
         return EDataUtils.isArray(values) ? values : []
+    }
+
+    function printData(url, options) {
+        options = options || {}
+        const html = exportText(Object.assign({}, options, {type: "html"}))
+        const result = ETableIO.printHtml(html, url || "", options.printerName || "")
+        if (!result.ok)
+            operationFailed("print", result.message)
+        return result.ok
     }
 
     function rowEntry(rowOrKey) {
@@ -519,12 +576,6 @@ Control {
         const context = { row: entry.row, column: column, rowIndex: rowIndex, columnIndex: columnIndex }
         const result = typeof callback === "function" ? callback(context) : callback
         return result && typeof result === "object" ? result : ({})
-    }
-
-    function chartData(labelField, valueField, records) {
-        return (records || displayRows.filter(function(entry) { return !entry.group }).map(function(entry) { return entry.row })).map(function(row) {
-            return {label: String(Logic.valueAt(row, labelField)), value: Number(Logic.valueAt(row, valueField)) || 0}
-        })
     }
 
     function cacheSelection(keys) {
@@ -542,19 +593,6 @@ Control {
         selectionCache = cache
     }
 
-    function selectRow(index) {
-        if (!enabled || !isFinite(index) || Math.floor(index) !== index)
-            return false
-        const entry = allRows.filter(function(row) {
-            return row.index === index
-        })[0]
-        if (!entry || entry.disabled || !entry.row || entry.row.disabled)
-            return false
-        currentRowIndex = index
-        rowClicked(entry.row, index)
-        return true
-    }
-
     function scrollTo(left, top) {
         if (left && typeof left === "object") {
             top = left.top
@@ -564,6 +602,19 @@ Control {
             contentItem.contentX = Math.max(0, Math.min(contentItem.contentWidth - contentItem.width, left))
         if (isFinite(top))
             rowsView.contentY = Math.max(0, Math.min(rowsView.contentHeight - rowsView.height, top))
+    }
+
+    function selectRow(index) {
+        if (!enabled || !isFinite(index) || Math.floor(index) !== index)
+            return false
+        const entry = allRows.filter(function(row) {
+            return row.index === index
+        })[0]
+        if (!entry || entry.disabled || !entry.row || entry.row.disabled)
+            return false
+        currentRowIndex = index
+        emitRowEvent("rowClicked", [entry.row, index])
+        return true
     }
 
     function spanHeight(index, count) {
@@ -600,22 +651,29 @@ Control {
             selectCell(row, column, true)
     }
 
-    function isCellSelected(row, column) {
-        return (rangeSelection || keyboardNavigation) && cellAreas.concat(cellArea ? [cellArea] : []).some(function(area) {
-            return row >= Math.min(area.startRow, area.endRow) && row <= Math.max(area.startRow, area.endRow)
-                && column >= Math.min(area.startColumn, area.endColumn) && column <= Math.max(area.startColumn, area.endColumn)
-        })
-    }
-
     function exportData(url, options) {
         try {
             const result = options && options.type === "xlsx"
                 ? ETableIO.writeWorkbook(url, JSON.parse(exportText(Object.assign({}, options, {type: "matrix"}))))
                 : ETableIO.writeText(url, exportText(options))
-            if (!result.ok) operationFailed("export", result.message)
+            if (!result.ok)
+                operationFailed("export", result.message)
             return result.ok
-        } catch (error) { operationFailed("export", String(error))
-         return false }
+        } catch (error) {
+            operationFailed("export", String(error))
+            return false
+        }
+    }
+
+    function importData(url, options) {
+        const workbook = options && options.type === "xlsx"
+        const result = workbook ? ETableIO.readWorkbook(url) : ETableIO.readText(url)
+        if (!result.ok) {
+            operationFailed("import", result.message)
+            return Promise.resolve(false)
+        }
+        return workbook ? Operations.importText(control, JSON.stringify(result.matrix), options, true)
+            : importText(result.text, options)
     }
 
     function sortIndicator(column) {
@@ -641,12 +699,16 @@ Control {
         filterChange(values)
     }
 
-    function importData(url, options) {
-        const workbook = options && options.type === "xlsx"
-        const result = workbook ? ETableIO.readWorkbook(url) : ETableIO.readText(url)
-        if (!result.ok) { operationFailed("import", result.message)
-         return Promise.resolve(false) }
-        return importText(workbook ? JSON.stringify(result.matrix) : result.text, workbook ? Object.assign({}, options, {type: "matrix"}) : options)
+    function isCellSelected(row, column) {
+        if (!rangeSelection && !keyboardNavigation)
+            return false
+        const areas = cellAreas.concat(cellArea ? [cellArea] : [])
+        return areas.some(function(area) {
+            return row >= Math.min(area.startRow, area.endRow)
+                && row <= Math.max(area.startRow, area.endRow)
+                && column >= Math.min(area.startColumn, area.endColumn)
+                && column <= Math.max(area.startColumn, area.endColumn)
+        })
     }
 
     function cellText(row, column, index) {
@@ -661,7 +723,12 @@ Control {
 
     function runCellValidation(row, column, value, rules) {
         return new Promise(function(resolve) {
-            const runner = validationFactory.createObject(control, {rules: rules, label: column.label || Operations.field(column), prop: Operations.field(column)})
+            const prop = Operations.field(column)
+            const runner = validationFactory.createObject(control, {
+                rules: rules,
+                label: column.label || prop,
+                prop: prop
+            })
             runner.field.modelValue = value
             runner.validate("submit", function(valid, message) {
                 resolve(valid ? "" : message)
@@ -677,7 +744,8 @@ Control {
         const key = entry ? entryKey(entry) : keyForRow(row, -1)
         const error = validationErrors.filter(function(error) {
             const item = rowEntry(error.row)
-            return (item ? entryKey(item) : keyForRow(error.row, -1)) === key && Operations.field(error.column) === Operations.field(column)
+            return (item ? entryKey(item) : keyForRow(error.row, -1)) === key
+                && Operations.field(error.column) === Operations.field(column)
         })[0]
         return error ? error.message : ""
     }
@@ -722,21 +790,6 @@ Control {
         return index >= 0 ? placements[index] : EPlacement.Top
     }
 
-    function setRadioRow(row) {
-        const entry = rowEntry(row)
-        if (row === null) {
-            radioKey = undefined
-            radioChange(null)
-            return true
-        }
-        const column = allColumns.filter(function(column) { return column.type === "radio" })[0]
-        if (!enabled || !entry || entry.disabled || entry.row.disabled || column && typeof column.selectable === "function" && !column.selectable(entry.row, entry.index))
-            return false
-        radioKey = entryKey(entry)
-        radioChange(entry.row)
-        return true
-    }
-
     function retainedExpansion(entry, index, component) {
         const key = entryKey(entry)
         let loader = preservedExpansions.get(key)
@@ -755,6 +808,34 @@ Control {
         return loader
     }
 
+    function setRadioRow(row) {
+        const entry = rowEntry(row)
+        if (row === null) {
+            radioKey = undefined
+            emitRowEvent("radioChange", [null])
+            return true
+        }
+        const column = allColumns.filter(function(column) { return column.type === "radio" })[0]
+        if (!enabled || !entry || entry.disabled || entry.row.disabled
+            || (column && typeof column.selectable === "function" && !column.selectable(entry.row, entry.index)))
+            return false
+        radioKey = entryKey(entry)
+        emitRowEvent("radioChange", [entry.row])
+        return true
+    }
+
+    function nextSortOrder(prop) {
+        const column = allColumns.filter(function(entry) {
+            return (entry.prop || entry.property) === prop
+        })[0]
+        const orders = column && EDataUtils.isArray(column.sortOrders) && column.sortOrders.length
+            ? column.sortOrders : ["ascending", "descending", ""]
+        const order = column ? columnSortOrder(column) : ""
+        const current = orders.indexOf(order || null)
+        const position = current < 0 ? orders.indexOf(order) : current
+        return orders[(position + 1) % orders.length] || ""
+    }
+
     function toggleAllSelection() {
         if (!enabled || !selectionColumn)
             return false
@@ -770,21 +851,9 @@ Control {
         }
         cacheSelection(keys)
         selectionKeys = keys
-        selectionChange(selectedRows)
-        selectAll(selectedRows)
+        emitRowEvent("selectionChange", [selectedRows])
+        emitRowEvent("selectAll", [selectedRows])
         return true
-    }
-
-    function nextSortOrder(prop) {
-        const column = allColumns.filter(function(entry) {
-            return (entry.prop || entry.property) === prop
-        })[0]
-        const orders = column && EDataUtils.isArray(column.sortOrders) && column.sortOrders.length
-            ? column.sortOrders : ["ascending", "descending", ""]
-        const order = column ? columnSortOrder(column) : ""
-        const current = orders.indexOf(order || null)
-        const position = current < 0 ? orders.indexOf(order) : current
-        return orders[(position + 1) % orders.length] || ""
     }
 
     function columnX(index) {
@@ -824,46 +893,26 @@ Control {
 
     function restoreLayout() {
         const layout = ETableIO.loadLayout(layoutKey)
-        const keys = allColumns.map(function(column, index) { return Logic.columnKey(column, index) })
-        columnOrder = (EDataUtils.isArray(layout.order) ? layout.order : []).filter(function(key) { return keys.indexOf(key) >= 0 })
-        hiddenColumns = (EDataUtils.isArray(layout.hidden) ? layout.hidden : []).filter(function(key) { return keys.indexOf(key) >= 0 })
+        const keys = allColumns.map(function(column, index) {
+            return Logic.columnKey(column, index)
+        })
+
+        function knownColumns(values) {
+            if (!EDataUtils.isArray(values))
+                return []
+            return values.filter(function(key) {
+                return keys.indexOf(key) >= 0
+            })
+        }
+
+        columnOrder = knownColumns(layout.order)
+        hiddenColumns = knownColumns(layout.hidden)
         const widths = {}
         keys.forEach(function(key) {
             if (layout.widths && isFinite(layout.widths[key]) && layout.widths[key] > 0)
                 widths[key] = layout.widths[key]
         })
         columnWidths = widths
-    }
-
-    function editCell(row, prop, initialValue) {
-        const entry = rowEntry(row)
-        const column = Operations.columnFor(control, prop)
-        if (!entry || !Operations.canEdit(control, entry.row, column) || validating)
-            return false
-        const values = {}
-        allColumns.forEach(function(definition) { values[Operations.field(definition)] = cellValue(entry.row, definition) })
-        editValues = values
-        typingEdit = arguments.length > 2
-        editValue = typingEdit ? initialValue : cellValue(entry.row, column)
-        if (typingEdit)
-            setEditValue(column, initialValue)
-        editingCell = {row: entry.row, key: entryKey(entry), column: column}
-        editStarted(entry.row, column)
-        return true
-    }
-
-    function setSorts(values) {
-        if (!enabled || !EDataUtils.isArray(values) || values.some(function(value) {
-            if (!value || typeof value !== "object")
-                return true
-            const column = Operations.columnFor(control, value.prop)
-            return !column || !column.sortable || ["ascending", "descending"].indexOf(value.order) < 0
-        }) || new Set(values.map(function(value) { return value.prop })).size !== values.length) return false
-        sorts = values.slice()
-        sortProp = values.length ? values[values.length - 1].prop : ""
-        sortOrder = values.length ? values[values.length - 1].order : ""
-        sortChange({prop: sortProp, order: sortOrder, sorts: sorts})
-        return true
     }
 
     function sort(prop, order) {
@@ -874,7 +923,8 @@ Control {
             return false
         if (multiSort) {
             const remaining = sorts.filter(function(value) { return value.prop !== prop })
-            if (order === "ascending" || order === "descending") remaining.push({prop: prop, order: order})
+            if (order === "ascending" || order === "descending")
+                remaining.push({prop: prop, order: order})
             return setSorts(remaining)
         }
         sorts = []
@@ -885,16 +935,55 @@ Control {
         return true
     }
 
+    function editCell(row, prop, initialValue) {
+        const entry = rowEntry(row)
+        const column = Operations.columnFor(control, prop)
+        if (!entry || !Operations.canEdit(control, entry.row, column) || validating)
+            return false
+        const values = {}
+        allColumns.forEach(function(definition) {
+            values[Operations.field(definition)] = cellValue(entry.row, definition)
+        })
+        editValues = values
+        typingEdit = arguments.length > 2
+        editValue = typingEdit ? initialValue : cellValue(entry.row, column)
+        if (typingEdit)
+            setEditValue(column, initialValue)
+        editingCell = {row: entry.row, key: entryKey(entry), column: column}
+        emitRowEvent("editStarted", [entry.row, column])
+        return true
+    }
+
     function cellSpan(entry, column, rowIndex, columnIndex) {
         if (typeof spanMethod !== "function")
             return Operations.mergeSpan(mergeCells, rowIndex, columnIndex, displayRows.length, columnModel.length)
         const result = spanMethod({ row: entry.row, column: column, rowIndex: rowIndex, columnIndex: columnIndex })
         const rows = EDataUtils.isArray(result) ? result[0] : result && result.rowspan
         const columns = EDataUtils.isArray(result) ? result[1] : result && result.colspan
-        return { rowspan: isFinite(rows) ? Math.max(0, Math.floor(rows)) : 1,
+        return {
+            rowspan: isFinite(rows) ? Math.max(0, Math.floor(rows)) : 1,
             colspan: isFinite(columns)
                 ? Math.max(0, Math.min(columnModel.length - columnIndex, Math.floor(columns)))
-                : 1 }
+                : 1
+        }
+    }
+
+    function setSorts(values) {
+        if (!enabled || !EDataUtils.isArray(values))
+            return false
+        const invalid = values.some(function(value) {
+            if (!value || typeof value !== "object")
+                return true
+            const column = Operations.columnFor(control, value.prop)
+            return !column || !column.sortable || ["ascending", "descending"].indexOf(value.order) < 0
+        })
+        if (invalid || new Set(values.map(function(value) { return value.prop })).size !== values.length)
+            return false
+        sorts = values.slice()
+        sortProp = values.length ? values[values.length - 1].prop : ""
+        sortOrder = values.length ? values[values.length - 1].order : ""
+        sortChange({prop: sortProp, order: sortOrder, sorts: sorts})
+        return true
     }
 
     function commitEdit() {
@@ -905,12 +994,13 @@ Control {
             return Operations.canEdit(control, current.row, column)
         }).map(function(column) {
             const prop = Operations.field(column)
-            return {row: current.row, column: column, value: prop === Operations.field(current.column) ? editValue : editValues[prop]}
+            const value = prop === Operations.field(current.column) ? editValue : editValues[prop]
+            return {row: current.row, column: column, value: value}
         }) : [{row: current.row, column: current.column, value: editValue}]
         return Operations.mutateCells(control, changes, true, "edit").then(function(ok) {
             if (ok && editingCell === current) {
                 editingCell = null
-                editClosed(current.row, current.column, true)
+                emitRowEvent("editClosed", [current.row, current.column, true])
                 control.forceActiveFocus()
             }
             return ok
@@ -929,7 +1019,12 @@ Control {
         else if (!extend)
             cellAreas = []
         const origin = extend && cellArea ? cellArea : {startRow: rowIndex, startColumn: columnIndex}
-        cellArea = {startRow: origin.startRow, startColumn: origin.startColumn, endRow: rowIndex, endColumn: columnIndex}
+        cellArea = {
+            startRow: origin.startRow,
+            startColumn: origin.startColumn,
+            endRow: rowIndex,
+            endColumn: columnIndex
+        }
         currentColumnIndex = columnIndex
         currentRowIndex = entry.index
         cellAreaChangedByUser(cellArea)
@@ -997,20 +1092,27 @@ Control {
         let row = cellArea ? cellArea.endRow : 0
         let column = cellArea ? cellArea.endColumn : 0
         column += columns
-        if (column >= columnModel.length) { column = 0
-         ++row }
-        if (column < 0) { column = columnModel.length - 1
-         --row }
+        if (column >= columnModel.length) {
+            column = 0
+            ++row
+        }
+        if (column < 0) {
+            column = columnModel.length - 1
+            --row
+        }
         row = Math.max(0, Math.min(displayRows.length - 1, row + rows))
-        while (displayRows[row].group && row + (rows < 0 ? -1 : 1) >= 0 && row + (rows < 0 ? -1 : 1) < displayRows.length)
-            row += rows < 0 ? -1 : 1
+        const step = rows < 0 ? -1 : 1
+        while (displayRows[row].group && row + step >= 0 && row + step < displayRows.length)
+            row += step
         if (!selectCell(row, column, extend))
             return false
         rowsView.positionViewAtIndex(row, ListView.Contain)
         if (!columnFixed(columnModel[column])) {
             const left = columnLeft(column)
-            if (left < scrollLeft) setScrollLeft(left)
-            else if (left + columnWidth(column) > scrollLeft + availableWidth) setScrollLeft(left + columnWidth(column) - availableWidth)
+            if (left < scrollLeft)
+                setScrollLeft(left)
+            else if (left + columnWidth(column) > scrollLeft + availableWidth)
+                setScrollLeft(left + columnWidth(column) - availableWidth)
         }
         return true
     }
@@ -1026,14 +1128,23 @@ Control {
             return Operations.query(control, params)
         }
         const callback = proxyConfig[action]
-        if (typeof callback !== "function") return Promise.resolve(false)
+        if (typeof callback !== "function")
+            return Promise.resolve(false)
         const revision = modelRevision
         return validate().then(function(valid) {
-            if (!valid) return false
+            if (!valid)
+                return false
             loading = true
-            return Promise.resolve(callback({table: control, records: getRecordset(), selectedRows: selectedRows, form: queryForm})).then(function(result) {
+            const context = {
+                table: control,
+                records: getRecordset(),
+                selectedRows: selectedRows,
+                form: queryForm
+            }
+            return Promise.resolve(callback(context)).then(function(result) {
                 loading = false
-                if (result === false) return false
+                if (result === false)
+                    return false
                 if (revision === modelRevision)
                     resetSource()
                 return true
@@ -1095,7 +1206,7 @@ Control {
         }
         cacheSelection(keys)
         selectionKeys = keys
-        selectionChange(selectedRows)
+        emitRowEvent("selectionChange", [selectedRows])
         return true
     }
 
@@ -1117,7 +1228,7 @@ Control {
         if (opened)
             keys.push(key)
         expandRowKeys = keys
-        expandChange(entry.row, opened)
+        emitRowEvent("expandChange", [entry.row, opened])
         const declaredChildren = entry.row[treeProps.children || "children"]
         if (opened
             && lazy
@@ -1153,42 +1264,62 @@ Control {
     }
 
     function handleCellKey(event) {
-        if (!keyboardNavigation || editingCell || !enabled) return
+        if (!keyboardNavigation || editingCell || !enabled)
+            return
+        const key = event.key
         const shift = Boolean(event.modifiers & Qt.ShiftModifier)
         const command = Boolean(event.modifiers & Qt.ControlModifier || event.modifiers & Qt.MetaModifier)
-        if (command && event.key === Qt.Key_C) copyCellArea(false)
-        else if (command && event.key === Qt.Key_X) copyCellArea(true)
-        else if (command && event.key === Qt.Key_V) pasteCellArea()
-        else if (command && event.key === Qt.Key_Z) shift ? redo() : undo()
-        else if (command && event.key === Qt.Key_Y) redo()
-        else if (command && event.key === Qt.Key_A && rangeSelection && displayRows.length) {
+
+        if (command && key === Qt.Key_C) {
+            copyCellArea(false)
+        } else if (command && key === Qt.Key_X) {
+            copyCellArea(true)
+        } else if (command && key === Qt.Key_V) {
+            pasteCellArea()
+        } else if (command && key === Qt.Key_Z) {
+            shift ? redo() : undo()
+        } else if (command && key === Qt.Key_Y) {
+            redo()
+        } else if (command && key === Qt.Key_A && rangeSelection && displayRows.length) {
             selectCell(0, 0, false)
             selectCell(displayRows.length - 1, columnModel.length - 1, true)
-        } else if (event.key === Qt.Key_Left) navigateCell(0, -1, shift)
-        else if (event.key === Qt.Key_Right) navigateCell(0, 1, shift)
-        else if (event.key === Qt.Key_Up) navigateCell(-1, 0, shift)
-        else if (event.key === Qt.Key_Down) navigateCell(1, 0, shift)
-        else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) navigateCell(0, shift || event.key === Qt.Key_Backtab ? -1 : 1, false)
-        else if (event.key === Qt.Key_Home && displayRows.length) selectCell(command ? 0 : cellArea ? cellArea.endRow : 0, 0, shift)
-        else if (event.key === Qt.Key_End && displayRows.length) selectCell(command ? displayRows.length - 1 : cellArea ? cellArea.endRow : 0, columnModel.length - 1, shift)
-        else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_F2) {
-            if (cellArea) editCell(displayRows[cellArea.endRow].row, columnModel[cellArea.endColumn])
-        } else if (event.key === Qt.Key_Delete || event.key === Qt.Key_Backspace) {
+        } else if (key === Qt.Key_Left || key === Qt.Key_Right) {
+            navigateCell(0, key === Qt.Key_Left ? -1 : 1, shift)
+        } else if (key === Qt.Key_Up || key === Qt.Key_Down) {
+            navigateCell(key === Qt.Key_Up ? -1 : 1, 0, shift)
+        } else if (key === Qt.Key_Tab || key === Qt.Key_Backtab) {
+            navigateCell(0, shift || key === Qt.Key_Backtab ? -1 : 1, false)
+        } else if (key === Qt.Key_Home && displayRows.length) {
+            selectCell(command ? 0 : cellArea ? cellArea.endRow : 0, 0, shift)
+        } else if (key === Qt.Key_End && displayRows.length) {
+            const row = command ? displayRows.length - 1 : cellArea ? cellArea.endRow : 0
+            selectCell(row, columnModel.length - 1, shift)
+        } else if (key === Qt.Key_Return || key === Qt.Key_Enter || key === Qt.Key_F2) {
+            if (cellArea)
+                editCell(displayRows[cellArea.endRow].row, columnModel[cellArea.endColumn])
+        } else if (key === Qt.Key_Delete || key === Qt.Key_Backspace) {
             const area = Operations.range(control)
             const changes = []
-            if (area) for (let row = area.top; row <= area.bottom; ++row)
-                for (let column = area.left; column <= area.right; ++column)
-                    if (Operations.canEdit(control, displayRows[row].row, columnModel[column]))
-                        changes.push({row: displayRows[row].row, column: columnModel[column], value: ""})
+            if (area) {
+                for (let row = area.top; row <= area.bottom; ++row) {
+                    for (let column = area.left; column <= area.right; ++column) {
+                        if (Operations.canEdit(control, displayRows[row].row, columnModel[column]))
+                            changes.push({row: displayRows[row].row, column: columnModel[column], value: ""})
+                    }
+                }
+            }
             Operations.mutateCells(control, changes, true, "clear")
-        } else if (event.key === Qt.Key_Escape) { cellArea = null
-         cellAreas = []
-         cancelEdit() }
-        else if (!command && !(event.modifiers & Qt.AltModifier) && event.text && event.text.charCodeAt(0) >= 32 && cellArea) {
+        } else if (key === Qt.Key_Escape) {
+            cellArea = null
+            cellAreas = []
+            cancelEdit()
+        } else if (!command && !(event.modifiers & Qt.AltModifier)
+            && event.text && event.text.charCodeAt(0) >= 32 && cellArea) {
             if (!editCell(displayRows[cellArea.endRow].row, columnModel[cellArea.endColumn], event.text))
                 return
+        } else {
+            return
         }
-        else return
         event.accepted = true
     }
 
@@ -1296,6 +1427,7 @@ Control {
                 id: rowsView
 
                 clip: true
+                cacheBuffer: 0
                 width: parent.width
                 objectName: "tableRows"
                 model: control.displayRows.length
@@ -1304,7 +1436,8 @@ Control {
                     width: rowsView.width
                     sourceComponent: control.appendDelegate
                 }
-                height: Math.max(0, parent.height - control.effectiveHeaderHeight - control.footerHeight - control.pagerHeight)
+                height: Math.max(0, parent.height - control.effectiveHeaderHeight
+                    - control.footerHeight - control.pagerHeight)
                 delegate: Private.TableRow {
                     owner: control
                     displayIndex: index
@@ -1368,12 +1501,12 @@ Control {
     }
     onEffectiveTotalChanged: if (currentPage > pageCount)
         currentPage = pageCount
-    onCurrentRowChanged: {
-        currentChange(currentRow, previousCurrentRow)
-        previousCurrentRow = currentRow
-    }
     onSortChange: if (typeof proxyConfig.query === "function" && proxyConfig.remoteSort !== false)
         commitProxy("reload")
+    onCurrentRowChanged: {
+        emitRowEvent("currentChange", [currentRow, previousCurrentRow])
+        previousCurrentRow = currentRow
+    }
     onFilterChange: if (typeof proxyConfig.query === "function" && proxyConfig.remoteFilter !== false)
         commitProxy("reload")
     onPageSizeChanged: {
@@ -1384,21 +1517,26 @@ Control {
     }
     onPreserveExpandedContentChanged: {
         if (!preserveExpandedContent)
-            Qt.callLater(function() { if (!control.preserveExpandedContent)
-                control.clearPreservedExpansions() })
+            Qt.callLater(function() {
+                if (!control.preserveExpandedContent)
+                    control.clearPreservedExpansions()
+            })
+    }
+    Component.onCompleted: {
+        if (layoutKey)
+            restoreLayout()
+        if (proxyConfig.autoLoad)
+            commitProxy("query")
+        if (defaultSort && defaultSort.prop)
+            sort(defaultSort.prop, defaultSort.order)
     }
     onCurrentPageChanged: {
         cellArea = null
         cellAreas = []
         cancelEdit()
         setScrollTop(0)
-        if (!resettingPage && pagination && typeof proxyConfig.query === "function") commitProxy("query")
-    }
-    Component.onCompleted: {
-        if (layoutKey) restoreLayout()
-        if (proxyConfig.autoLoad) commitProxy("query")
-        if (defaultSort && defaultSort.prop)
-            sort(defaultSort.prop, defaultSort.order)
+        if (!resettingPage && pagination && typeof proxyConfig.query === "function")
+            commitProxy("query")
     }
     onModelChanged: {
         ++modelRevision
@@ -1463,8 +1601,9 @@ Control {
             x: 16
             height: parent.height
             verticalAlignment: Text.AlignVCenter
-            text: EControlConfig.textFor(control, "RowCount", control.localizedTexts).arg(control.pagination ? control.effectiveTotal
-                : control.displayRows.filter(function(entry) { return !entry.group }).length)
+            text: EControlConfig.textFor(control, "RowCount", control.localizedTexts)
+                    .arg(control.pagination ? control.effectiveTotal
+                        : control.displayRows.filter(function(entry) { return !entry.group }).length)
         }
         ETextButton {
             id: settingsButton

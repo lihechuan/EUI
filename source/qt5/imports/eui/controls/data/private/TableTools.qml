@@ -77,7 +77,8 @@ Item {
                 text: tools.localizedTexts.Delete
                 enabled: tools.owner.selectedRows.length > 0 || tools.owner.currentRow !== null
 
-                onClicked: tools.owner.remove(tools.owner.selectedRows.length ? tools.owner.selectedRows : tools.owner.currentRow)
+                onClicked: tools.owner.remove(tools.owner.selectedRows.length
+                    ? tools.owner.selectedRows : tools.owner.currentRow)
             }
             ETextButton {
                 visible: tools.owner.editable
@@ -158,7 +159,8 @@ Item {
                 objectName: "tableOperationError"
                 width: Math.min(implicitWidth, parent.width)
                 color: EPaletteManager.ThemePalette.fetchColorForStyle(EStyle.Danger)
-                text: tools.owner.validationErrors.length ? tools.owner.validationErrors[0].message : tools.operationError || tools.owner.queryError
+                text: tools.owner.validationErrors.length ? tools.owner.validationErrors[0].message
+                    : tools.operationError || tools.owner.queryError
             }
         }
     }
@@ -173,11 +175,17 @@ Item {
             item.table = tools.owner
     }
     Connections {
-        function onDataChange() { tools.operationError = "" }
+        function onDataChange() {
+            tools.operationError = ""
+        }
 
-        function onQueryCompleted() { tools.operationError = "" }
+        function onQueryCompleted() {
+            tools.operationError = ""
+        }
 
-        function onOperationFailed(action, message) { tools.operationError = message }
+        function onOperationFailed(action, message) {
+            tools.operationError = message
+        }
 
         target: tools.owner
     }
@@ -197,11 +205,32 @@ Item {
         contentItem: Column {
             Repeater {
                 model: !contextMenu.visible ? [] : tools.owner.menuItems.length ? tools.owner.menuItems : [
-                    {command: "copy", label: tools.localizedTexts.TableCopy, disabled: !tools.owner.cellArea},
-                    {command: "paste", label: tools.localizedTexts.TablePaste, disabled: !tools.owner.editable || !tools.owner.cellArea},
-                    {command: "edit", label: tools.localizedTexts.Edit, disabled: !Operations.canEdit(tools.owner, tools.menuContext.row, tools.menuContext.column)},
-                    {command: "remove", label: tools.localizedTexts.Delete, disabled: !tools.owner.editable || !tools.menuContext.row},
-                    {command: "undo", label: tools.localizedTexts.TableUndo, disabled: !tools.owner.canUndo}]
+                    {
+                        command: "copy",
+                        label: tools.localizedTexts.TableCopy,
+                        disabled: !tools.owner.cellArea
+                    },
+                    {
+                        command: "paste",
+                        label: tools.localizedTexts.TablePaste,
+                        disabled: !tools.owner.editable || !tools.owner.cellArea
+                    },
+                    {
+                        command: "edit",
+                        label: tools.localizedTexts.Edit,
+                        disabled: !Operations.canEdit(tools.owner, tools.menuContext.row, tools.menuContext.column)
+                    },
+                    {
+                        command: "remove",
+                        label: tools.localizedTexts.Delete,
+                        disabled: !tools.owner.editable || !tools.menuContext.row
+                    },
+                    {
+                        command: "undo",
+                        label: tools.localizedTexts.TableUndo,
+                        disabled: !tools.owner.canUndo
+                    }
+                ]
 
                 ETextButton {
                     width: 168
@@ -260,7 +289,9 @@ Item {
                     enabled: tools.owner.editable
                     text: tools.localizedTexts.TableReplaceAll
 
-                    onClicked: tools.owner.replaceCells(findInput.text, replaceInput.text, {caseSensitive: caseSensitive.checked})
+                    onClicked: tools.owner.replaceCells(findInput.text, replaceInput.text, {
+                        caseSensitive: caseSensitive.checked
+                    })
                 }
             }
             EText {
@@ -274,7 +305,9 @@ Item {
         autofocus: false
         implicitWidth: 500
         objectName: "tableFileDialog"
-        title: tools.fileAction === "import" ? tools.localizedTexts.TableImport : tools.fileAction === "print" ? tools.localizedTexts.TablePrint : tools.localizedTexts.TableExport
+        title: tools.fileAction === "import" ? tools.localizedTexts.TableImport
+            : tools.fileAction === "print" ? tools.localizedTexts.TablePrint
+            : tools.localizedTexts.TableExport
         contentComponent: Column {
             readonly property alias pathText: filePath.text
 
@@ -299,7 +332,8 @@ Item {
             EText {
                 width: parent.width
                 wrapMode: Text.WordWrap
-                text: tools.fileAction === "print" ? tools.localizedTexts.TablePdfHint : tools.localizedTexts.TableFileHint
+                text: tools.fileAction === "print" ? tools.localizedTexts.TablePdfHint
+                    : tools.localizedTexts.TableFileHint
             }
         }
 
@@ -334,7 +368,7 @@ Item {
                     textRole: "label"
                     valueRole: "prop"
                     value: model.length ? model[0].prop : ""
-                    model: tools.owner.columnModel.filter(function(column) { return Operations.field(column) })
+                    model: tools.owner.columnModel.filter(Operations.field)
                 }
                 ESelect {
                     id: chartValues
@@ -342,8 +376,8 @@ Item {
                     width: 180
                     textRole: "label"
                     valueRole: "prop"
+                    model: tools.owner.columnModel.filter(Operations.field)
                     value: model.length ? model[model.length - 1].prop : ""
-                    model: tools.owner.columnModel.filter(function(column) { return Operations.field(column) })
                 }
             }
             EChart {

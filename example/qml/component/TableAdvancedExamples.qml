@@ -39,19 +39,55 @@ ExampleCard {
                         layoutKey: "gallery-business-table"
                         editRules: ({name: [{required: true}], score: [{type: "number", min: 0, max: 100}]})
                         model: {
+                            const texts = ELocale.texts
                             return (exampleData.models.TableAvatars || []).map(function(row, index) {
-                                return {id: index + 1, avatar: row.avatar, name: row.name, department: index % 2 ? ELocale.texts.Design : ELocale.texts.DemoDevelopment,
-                                    score: 60 + index % 41, joined: "2026-10-01", active: index % 3 !== 0}
+                                return {
+                                    id: index + 1,
+                                    avatar: row.avatar,
+                                    name: row.name,
+                                    department: index % 2 ? texts.Design : texts.DemoDevelopment,
+                                    score: 60 + index % 41,
+                                    joined: "2026-10-01",
+                                    active: index % 3 !== 0
+                                }
                             })
                         }
-                        columns: [{type: "selection", width: 48}, {prop: "id", label: ELocale.texts.RecordId, width: 100, sortable: true},
+                        columns: [
+                            {type: "selection", width: 48},
+                            {prop: "id", label: ELocale.texts.RecordId, width: 100, sortable: true},
                             {prop: "avatar", label: ELocale.texts.Avatar, width: 76, cellDelegate: avatarCell},
                             {prop: "name", label: ELocale.texts.Name2, minWidth: 160, editable: true, sortable: true},
-                            {prop: "department", label: ELocale.texts.TableDepartment, width: 150,
-                                editRender: {type: "select", options: [{label: ELocale.texts.Design, value: ELocale.texts.Design}, {label: ELocale.texts.DemoDevelopment, value: ELocale.texts.DemoDevelopment}]}},
-                            {prop: "score", label: ELocale.texts.TableScore, width: 100, sortable: true, editRender: {type: "number"}},
+                            {
+                                prop: "department",
+                                label: ELocale.texts.TableDepartment,
+                                width: 150,
+                                editRender: {
+                                    type: "select",
+                                    options: [
+                                        {label: ELocale.texts.Design, value: ELocale.texts.Design},
+                                        {
+                                            label: ELocale.texts.DemoDevelopment,
+                                            value: ELocale.texts.DemoDevelopment
+                                        }
+                                    ]
+                                }
+                            },
+                            {
+                                prop: "score",
+                                label: ELocale.texts.TableScore,
+                                width: 100,
+                                sortable: true,
+                                editRender: {type: "number"}
+                            },
                             {prop: "joined", label: ELocale.texts.TableJoined, width: 150, editRender: {type: "date"}},
-                            {prop: "active", label: ELocale.texts.TableActive, width: 90, cellDelegate: activeCell, editRender: {type: "checkbox"}}]
+                            {
+                                prop: "active",
+                                label: ELocale.texts.TableActive,
+                                width: 90,
+                                cellDelegate: activeCell,
+                                editRender: {type: "checkbox"}
+                            }
+                        ]
                     }
                     Row {
                         spacing: 8
@@ -130,19 +166,55 @@ ExampleCard {
                     layoutKey: "gallery-business-table"
                     editRules: ({name: [{required: true}], score: [{type: "number", min: 0, max: 100}]})
                     model: {
+                        const texts = ELocale.texts
                         return (exampleData.models.TableAvatars || []).map(function(row, index) {
-                            return {id: index + 1, avatar: row.avatar, name: row.name, department: index % 2 ? ELocale.texts.Design : ELocale.texts.DemoDevelopment,
-                                score: 60 + index % 41, joined: "2026-10-01", active: index % 3 !== 0}
+                            return {
+                                id: index + 1,
+                                avatar: row.avatar,
+                                name: row.name,
+                                department: index % 2 ? texts.Design : texts.DemoDevelopment,
+                                score: 60 + index % 41,
+                                joined: "2026-10-01",
+                                active: index % 3 !== 0
+                            }
                         })
                     }
-                    columns: [{type: "selection", width: 48}, {prop: "id", label: ELocale.texts.RecordId, width: 100, sortable: true},
+                    columns: [
+                        {type: "selection", width: 48},
+                        {prop: "id", label: ELocale.texts.RecordId, width: 100, sortable: true},
                         {prop: "avatar", label: ELocale.texts.Avatar, width: 76, cellDelegate: avatarCell},
                         {prop: "name", label: ELocale.texts.Name2, minWidth: 160, editable: true, sortable: true},
-                        {prop: "department", label: ELocale.texts.TableDepartment, width: 150,
-                            editRender: {type: "select", options: [{label: ELocale.texts.Design, value: ELocale.texts.Design}, {label: ELocale.texts.DemoDevelopment, value: ELocale.texts.DemoDevelopment}]}},
-                        {prop: "score", label: ELocale.texts.TableScore, width: 100, sortable: true, editRender: {type: "number"}},
+                        {
+                            prop: "department",
+                            label: ELocale.texts.TableDepartment,
+                            width: 150,
+                            editRender: {
+                                type: "select",
+                                options: [
+                                    {label: ELocale.texts.Design, value: ELocale.texts.Design},
+                                    {
+                                        label: ELocale.texts.DemoDevelopment,
+                                        value: ELocale.texts.DemoDevelopment
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            prop: "score",
+                            label: ELocale.texts.TableScore,
+                            width: 100,
+                            sortable: true,
+                            editRender: {type: "number"}
+                        },
                         {prop: "joined", label: ELocale.texts.TableJoined, width: 150, editRender: {type: "date"}},
-                        {prop: "active", label: ELocale.texts.TableActive, width: 90, cellDelegate: activeCell, editRender: {type: "checkbox"}}]
+                        {
+                            prop: "active",
+                            label: ELocale.texts.TableActive,
+                            width: 90,
+                            cellDelegate: activeCell,
+                            editRender: {type: "checkbox"}
+                        }
+                    ]
                 }
                 Row {
                     spacing: 8
@@ -303,8 +375,11 @@ ExampleCard {
                 Column {
                     id: groupingExample
 
-                    readonly property var records: [{department: "Design", name: "Alice", score: 80},
-                        {department: "Development", name: "Bob", score: 90}, {department: "Design", name: "Carol", score: 70}]
+                    readonly property var records: [
+                        {department: "Design", name: "Alice", score: 80},
+                        {department: "Development", name: "Bob", score: 90},
+                        {department: "Design", name: "Carol", score: 70}
+                    ]
 
                     spacing: 12
                     width: parent.width
@@ -319,16 +394,24 @@ ExampleCard {
                         groupFields: ["department"]
                         model: groupingExample.records
                         objectName: "advancedGroupingTable"
-                        mergeFooterCells: [{row: 0, col: 0, rowspan: 1, colspan: 2}, {row: 1, col: 0, rowspan: 1, colspan: 2}]
+                        mergeFooterCells: [
+                            {row: 0, col: 0, rowspan: 1, colspan: 2},
+                            {row: 1, col: 0, rowspan: 1, colspan: 2}
+                        ]
                         footerMethod: function(context) {
-                            return [[ELocale.texts.Total, aggregate("score", "sum", context.data)],
-                                [ELocale.texts.TableAverage, aggregate("score", "avg", context.data)]].map(function(row) { return [row[0], "", row[1]] })
+                            return [
+                                [ELocale.texts.Total, "", aggregate("score", "sum", context.data)],
+                                [ELocale.texts.TableAverage, "", aggregate("score", "avg", context.data)]
+                            ]
                         }
                         columns: [{prop: "department", label: ELocale.texts.TableDepartment, sortable: true},
                             {prop: "name", label: ELocale.texts.Name2, sortable: true},
                             {prop: "score", label: ELocale.texts.TableScore, sortable: true, aggregate: "sum"}]
 
-                        Component.onCompleted: setSorts([{prop: "department", order: "ascending"}, {prop: "score", order: "descending"}])
+                        Component.onCompleted: setSorts([
+                            {prop: "department", order: "ascending"},
+                            {prop: "score", order: "descending"}
+                        ])
                     }
                     EText {
                         text: ELocale.texts.TablePivot
@@ -344,7 +427,9 @@ ExampleCard {
                         type: 1
                         height: 220
                         width: parent.width
-                        model: groupingExample.records.map(function(row) { return {label: row.name, value: row.score} })
+                        model: groupingExample.records.map(function(row) {
+                            return {label: row.name, value: row.score}
+                        })
                     }
                 }
             `)
@@ -352,8 +437,11 @@ ExampleCard {
             Column {
                 id: groupingExample
 
-                readonly property var records: [{department: "Design", name: "Alice", score: 80},
-                    {department: "Development", name: "Bob", score: 90}, {department: "Design", name: "Carol", score: 70}]
+                readonly property var records: [
+                    {department: "Design", name: "Alice", score: 80},
+                    {department: "Development", name: "Bob", score: 90},
+                    {department: "Design", name: "Carol", score: 70}
+                ]
 
                 spacing: 12
                 width: parent.width
@@ -368,16 +456,24 @@ ExampleCard {
                     groupFields: ["department"]
                     model: groupingExample.records
                     objectName: "advancedGroupingTable"
-                    mergeFooterCells: [{row: 0, col: 0, rowspan: 1, colspan: 2}, {row: 1, col: 0, rowspan: 1, colspan: 2}]
+                    mergeFooterCells: [
+                        {row: 0, col: 0, rowspan: 1, colspan: 2},
+                        {row: 1, col: 0, rowspan: 1, colspan: 2}
+                    ]
                     footerMethod: function(context) {
-                        return [[ELocale.texts.Total, aggregate("score", "sum", context.data)],
-                            [ELocale.texts.TableAverage, aggregate("score", "avg", context.data)]].map(function(row) { return [row[0], "", row[1]] })
+                        return [
+                            [ELocale.texts.Total, "", aggregate("score", "sum", context.data)],
+                            [ELocale.texts.TableAverage, "", aggregate("score", "avg", context.data)]
+                        ]
                     }
                     columns: [{prop: "department", label: ELocale.texts.TableDepartment, sortable: true},
                         {prop: "name", label: ELocale.texts.Name2, sortable: true},
                         {prop: "score", label: ELocale.texts.TableScore, sortable: true, aggregate: "sum"}]
 
-                    Component.onCompleted: setSorts([{prop: "department", order: "ascending"}, {prop: "score", order: "descending"}])
+                    Component.onCompleted: setSorts([
+                        {prop: "department", order: "ascending"},
+                        {prop: "score", order: "descending"}
+                    ])
                 }
                 EText {
                     text: ELocale.texts.TablePivot
@@ -393,7 +489,9 @@ ExampleCard {
                     type: 1
                     height: 220
                     width: parent.width
-                    model: groupingExample.records.map(function(row) { return {label: row.name, value: row.score} })
+                    model: groupingExample.records.map(function(row) {
+                        return {label: row.name, value: row.score}
+                    })
                 }
             }
         }
@@ -423,7 +521,12 @@ ExampleCard {
                     function createColumns() {
                         const columns = [{prop: "id", label: ELocale.texts.RecordId, fixed: "left", width: 90}]
                         for (let index = 0; index < 80; ++index)
-                            columns.push({prop: "score", columnKey: "score-" + index, label: "C" + (index + 1), width: 110})
+                            columns.push({
+                                prop: "score",
+                                columnKey: "score-" + index,
+                                label: "C" + (index + 1),
+                                width: 110
+                            })
                         columns.push({prop: "name", label: ELocale.texts.Name2, fixed: "right", width: 150})
                         return columns
                     }
@@ -456,7 +559,12 @@ ExampleCard {
                 function createColumns() {
                     const columns = [{prop: "id", label: ELocale.texts.RecordId, fixed: "left", width: 90}]
                     for (let index = 0; index < 80; ++index)
-                        columns.push({prop: "score", columnKey: "score-" + index, label: "C" + (index + 1), width: 110})
+                        columns.push({
+                            prop: "score",
+                            columnKey: "score-" + index,
+                            label: "C" + (index + 1),
+                            width: 110
+                        })
                     columns.push({prop: "name", label: ELocale.texts.Name2, fixed: "right", width: 150})
                     return columns
                 }
@@ -503,8 +611,12 @@ ExampleCard {
                         highlightCurrentColumn: true
                         layoutKey: "gallery-drag-table"
                         objectName: "advancedDragTable"
-                        model: [{id: 1, name: "Alice", department: "Design"}, {id: 2, name: "Bob", department: "Development"},
-                            {id: 3, name: "Carol", department: "Design"}, {id: 4, name: "Dora", department: "Development"}]
+                        model: [
+                            {id: 1, name: "Alice", department: "Design"},
+                            {id: 2, name: "Bob", department: "Development"},
+                            {id: 3, name: "Carol", department: "Design"},
+                            {id: 4, name: "Dora", department: "Development"}
+                        ]
                         columns: [{type: "radio", label: ELocale.texts.TableRadio, width: 60},
                             {prop: "id", label: ELocale.texts.RecordId, width: 90},
                             {prop: "name", label: ELocale.texts.Name2},
@@ -528,8 +640,12 @@ ExampleCard {
                     highlightCurrentColumn: true
                     layoutKey: "gallery-drag-table"
                     objectName: "advancedDragTable"
-                    model: [{id: 1, name: "Alice", department: "Design"}, {id: 2, name: "Bob", department: "Development"},
-                        {id: 3, name: "Carol", department: "Design"}, {id: 4, name: "Dora", department: "Development"}]
+                    model: [
+                        {id: 1, name: "Alice", department: "Design"},
+                        {id: 2, name: "Bob", department: "Development"},
+                        {id: 3, name: "Carol", department: "Design"},
+                        {id: 4, name: "Dora", department: "Development"}
+                    ]
                     columns: [{type: "radio", label: ELocale.texts.TableRadio, width: 60},
                         {prop: "id", label: ELocale.texts.RecordId, width: 90},
                         {prop: "name", label: ELocale.texts.Name2},
@@ -561,7 +677,8 @@ ExampleCard {
                                     return
                                 }
                                 const records = (exampleData.models.TableAvatars || []).filter(function(row) {
-                                    return !context.form.name || row.name.toLowerCase().indexOf(context.form.name.toLowerCase()) >= 0
+                                    return !context.form.name
+                                        || row.name.toLowerCase().indexOf(context.form.name.toLowerCase()) >= 0
                                 })
                                 const start = (context.page - 1) * context.pageSize
                                 resolve({rows: records.slice(start, start + context.pageSize), total: records.length})
@@ -608,8 +725,11 @@ ExampleCard {
                         width: parent.width
                         objectName: "advancedProxyTable"
                         proxyConfig: ({query: proxyExample.query})
-                        columns: [{prop: "id", label: ELocale.texts.RecordId, width: 90},
-                            {prop: "name", label: ELocale.texts.Name2}, {prop: "category", label: ELocale.texts.AvatarCategory}]
+                        columns: [
+                            {prop: "id", label: ELocale.texts.RecordId, width: 90},
+                            {prop: "name", label: ELocale.texts.Name2},
+                            {prop: "category", label: ELocale.texts.AvatarCategory}
+                        ]
 
                         Component.onCompleted: commitProxy("query")
                     }
@@ -627,7 +747,8 @@ ExampleCard {
                                 return
                             }
                             const records = (exampleData.models.TableAvatars || []).filter(function(row) {
-                                return !context.form.name || row.name.toLowerCase().indexOf(context.form.name.toLowerCase()) >= 0
+                                return !context.form.name
+                                    || row.name.toLowerCase().indexOf(context.form.name.toLowerCase()) >= 0
                             })
                             const start = (context.page - 1) * context.pageSize
                             resolve({rows: records.slice(start, start + context.pageSize), total: records.length})
@@ -674,8 +795,11 @@ ExampleCard {
                     width: parent.width
                     objectName: "advancedProxyTable"
                     proxyConfig: ({query: proxyExample.query})
-                    columns: [{prop: "id", label: ELocale.texts.RecordId, width: 90},
-                        {prop: "name", label: ELocale.texts.Name2}, {prop: "category", label: ELocale.texts.AvatarCategory}]
+                    columns: [
+                        {prop: "id", label: ELocale.texts.RecordId, width: 90},
+                        {prop: "name", label: ELocale.texts.Name2},
+                        {prop: "category", label: ELocale.texts.AvatarCategory}
+                    ]
 
                     Component.onCompleted: commitProxy("query")
                 }

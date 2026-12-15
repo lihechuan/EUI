@@ -5,23 +5,61 @@ function field(column) {
     return String(column.prop || column.property || "")
 }
 
+function visibleRecords(owner) {
+    return owner.displayRows.filter(function(entry) {
+        return !entry.group
+    }).map(function(entry) {
+        return entry.row
+    })
+}
+
 function columnFor(owner, prop) {
-    return typeof prop === "object" ? prop : owner.allColumns.filter(function(column) { return field(column) === prop })[0]
+    if (typeof prop === "object")
+        return prop
+    return owner.allColumns.filter(function(column) {
+        return field(column) === prop
+    })[0]
 }
 
 function htmlEscape(text) {
-    return String(text === undefined || text === null ? "" : text).replace(/&/g, "&amp;").replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;")
+    return String(text === undefined || text === null ? "" : text)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;")
 }
 
 function pageRows(owner, source) {
     return owner.pagination && typeof owner.proxyConfig.query !== "function"
-        ? source.slice((owner.currentPage - 1) * owner.effectivePageSize, owner.currentPage * owner.effectivePageSize) : source
+        ? source.slice((owner.currentPage - 1) * owner.effectivePageSize, owner.currentPage * owner.effectivePageSize)
+        : source
 }
 
 function rowEntries(owner, records, loaded) {
-    return Logic.rows({model: records, rowCount: records.length, treeProps: owner.treeProps,
-        lazyChildren: loaded || {}, lazy: false, keyForRow: function(row, index) { return owner.keyForRow(row, index) }})
+    return Logic.rows({
+        model: records,
+        rowCount: records.length,
+        treeProps: owner.treeProps,
+        lazyChildren: loaded || {},
+        lazy: false,
+        keyForRow: function(row, index) {
+            return owner.keyForRow(row, index)
+        }
+    })
+}
+
+function exportRows(owner, options) {
+    const data = options.data
+    if (data)
+        return data
+    if (options.mode === "selected")
+        return owner.selectedRows
+    if (options.mode === "all")
+        return owner.allRows.map(function(entry) {
+            return entry.row
+        })
+    return visibleRecords(owner)
 }
 
 function quote(value, separator, safe) {
@@ -34,12 +72,39 @@ function quote(value, separator, safe) {
 function canEdit(owner, row, column) {
     return owner.enabled && owner.editable && row && !row.disabled && column && field(column)
         && column.editable !== false && (column.editable === true || column.editRender || column.editDelegate)
-        && (typeof owner.editConfig.activeMethod !== "function" || owner.editConfig.activeMethod({row: row, column: column}))
+        && (typeof owner.editConfig.activeMethod !== "function"
+            || owner.editConfig.activeMethod({row: row, column: column}))
+}
+
+function parseMatrix(text, type) {
+    if (type === "xml" || type === "html")
+        return parseMarkup(text, type)
+    if (type !== "matrix")
+        return parseDelimited(text, type === "tsv" || type === "txt" ? "\t" : ",")
+    const matrix = JSON.parse(text)
+    if (!EDataUtils.isArray(matrix) || matrix.some(function(row) {
+        return !EDataUtils.isArray(row)
+    }))
+        throw new Error("Expected a row matrix")
+    return matrix
+}
+
+function range(owner) {
+    const area = owner.cellArea
+    if (!area || !owner.displayRows.length || !owner.columnModel.length)
+        return null
+    return {
+        top: Math.max(0, Math.min(area.startRow, area.endRow)),
+        bottom: Math.min(owner.displayRows.length - 1, Math.max(area.startRow, area.endRow)),
+        left: Math.max(0, Math.min(area.startColumn, area.endColumn)),
+        right: Math.min(owner.columnModel.length - 1, Math.max(area.startColumn, area.endColumn))
+    }
 }
 
 function apply(owner, rows, action, record) {
     if (record !== false && owner.historyLimit > 0) {
-        owner.undoStack = owner.undoStack.concat([{rows: clone(owner.model), action: action}]).slice(-owner.historyLimit)
+        const entry = {rows: clone(owner.model), action: action}
+        owner.undoStack = owner.undoStack.concat([entry]).slice(-owner.historyLimit)
         owner.redoStack = []
     }
     const position = owner.scrollTop
@@ -48,16 +113,6 @@ function apply(owner, rows, action, record) {
     owner.internalMutation = false
     owner.emitRowEvent("dataChange", [rows, action])
     owner.setScrollTop(position)
-}
-
-function range(owner) {
-    const area = owner.cellArea
-    if (!area || !owner.displayRows.length || !owner.columnModel.length)
-        return null
-    return {top: Math.max(0, Math.min(area.startRow, area.endRow)),
-        bottom: Math.min(owner.displayRows.length - 1, Math.max(area.startRow, area.endRow)),
-        left: Math.max(0, Math.min(area.startColumn, area.endColumn)),
-        right: Math.min(owner.columnModel.length - 1, Math.max(area.startColumn, area.endColumn))}
 }
 
 function moveRow(owner, from, to) {
@@ -91,7 +146,9 @@ function convert(column, value) {
 
 function setValue(row, path, value) {
     const parts = String(path).split(".")
-    if (!path || parts.some(function(part) { return !part || ["__proto__", "constructor", "prototype"].indexOf(part) >= 0 }))
+    if (!path || parts.some(function(part) {
+        return !part || ["__proto__", "constructor", "prototype"].indexOf(part) >= 0
+    }))
         return false
     let target = row
     for (let index = 0; index < parts.length - 1; ++index) {
@@ -138,6 +195,55 @@ function history(owner, redo) {
     return true
 }
 
+function parseMarkup(text, type) {
+    const rowPattern = type === "xml" ? /<Row\b[^>]*>[\s\S]*?<\/Row>/gi : /<tr\b[^>]*>[\s\S]*?<\/tr>/gi
+    const cellPattern = type === "xml"
+        ? /<data\b[^>]*>[\s\S]*?<\/Data>/gi
+        : /<t[dh]\b[^>]*>[\s\S]*?<\/t[dh]>/gi
+    const rows = String(text).match(rowPattern) || []
+    return rows.map(function(row) {
+        const cells = row.match(cellPattern) || []
+        return cells.map(function(cell) {
+            return cell.replace(/<[^>]*>/g, "")
+                    .replace(/&lt;/g, "<")
+                    .replace(/&gt;/g, ">")
+                    .replace(/&quot;/g, '"')
+                    .replace(/&#39;/g, "'")
+                    .replace(/&amp;/g, "&")
+        })
+    })
+}
+
+function exportXml(matrix) {
+    const body = matrix.map(function(values) {
+        const cells = values.map(function(item) {
+            const type = typeof item === "number" ? "Number" : "String"
+            return '<Cell><Data ss:Type="' + type + '">' + htmlEscape(item) + "</Data></Cell>"
+        })
+        return "<Row>" + cells.join("") + "</Row>"
+    }).join("")
+    return '<?xml version="1.0" encoding="UTF-8"?>'
+        + '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"'
+        + ' xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'
+        + '<Worksheet ss:Name="Table"><Table>' + body + "</Table></Worksheet></Workbook>"
+}
+
+function exportHtml(columns, rows, value) {
+    const header = columns.map(function(column) {
+        return "<th>" + htmlEscape(column.label || field(column)) + "</th>"
+    }).join("")
+    const body = rows.map(function(row) {
+        const cells = columns.map(function(column) {
+            return "<td>" + htmlEscape(value(row, column)) + "</td>"
+        })
+        return "<tr>" + cells.join("") + "</tr>"
+    }).join("")
+    return '<!DOCTYPE html><html><head><meta charset="utf-8">'
+        + "<style>table{border-collapse:collapse}th,td{border:1px solid #aaa;padding:6px}</style>"
+        + "</head><body><table><thead><tr>" + header + "</tr></thead><tbody>"
+        + body + "</tbody></table></body></html>"
+}
+
 function moveColumn(owner, from, to) {
     if (!owner.enabled || !Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to < 0
         || from >= owner.columnModel.length || to >= owner.columnModel.length || from === to)
@@ -182,7 +288,9 @@ function aggregate(rows, prop, method) {
         return rows.length
     if (method === "distinct")
         return new Set(values).size
-    const numbers = values.filter(function(value) { return value !== null && value !== "" && value !== undefined && isFinite(Number(value)) }).map(Number)
+    const numbers = values.filter(function(value) {
+        return value !== null && value !== "" && value !== undefined && isFinite(Number(value))
+    }).map(Number)
     if (!numbers.length)
         return null
     if (method === "min")
@@ -223,7 +331,8 @@ function mergeSpan(merges, row, column, rowCount, columnCount) {
         const left = Number(merge.col === undefined ? merge.columnIndex : merge.col)
         const rows = Math.min(rowCount - top, Math.max(1, Math.floor(Number(merge.rowspan) || 1)))
         const columns = Math.min(columnCount - left, Math.max(1, Math.floor(Number(merge.colspan) || 1)))
-        if (!Number.isInteger(top) || !Number.isInteger(left) || top < 0 || left < 0 || top >= rowCount || left >= columnCount)
+        if (!Number.isInteger(top) || !Number.isInteger(left) || top < 0 || left < 0
+            || top >= rowCount || left >= columnCount)
             continue
         if (row === top && column === left)
             return {rowspan: rows, colspan: columns}
@@ -237,8 +346,10 @@ function remove(owner, records) {
     if (!owner.enabled)
         return false
     const requested = EDataUtils.isArray(records) ? records : [records]
-    const keys = new Set(requested.map(function(row) { const entry = owner.rowEntry(row)
-     return entry ? owner.entryKey(entry) : row }))
+    const keys = new Set(requested.map(function(row) {
+        const entry = owner.rowEntry(row)
+        return entry ? owner.entryKey(entry) : row
+    }))
     const removed = []
     const rows = clone(owner.model)
     const entries = rowEntries(owner, rows)
@@ -251,7 +362,8 @@ function remove(owner, records) {
                 return
             parent = entries[parent].parentIndex
         }
-        const siblings = entry.parentIndex < 0 ? rows : entries[entry.parentIndex].row[owner.treeProps.children || "children"]
+        const siblings = entry.parentIndex < 0 ? rows
+            : entries[entry.parentIndex].row[owner.treeProps.children || "children"]
         const original = owner.rowEntry(entry.key)
         removed.push(original ? original.row : entry.row)
         siblings.splice(siblings.indexOf(entry.row), 1)
@@ -259,22 +371,6 @@ function remove(owner, records) {
     if (removed.length)
         apply(owner, rows, "remove")
     return {rows: removed, row: removed[0] || null}
-}
-
-function replace(owner, query, replacement, options) {
-    options = options || {}
-    const found = find(owner, query, options).filter(function(match) { return canEdit(owner, match.row, match.column) })
-    const targets = options.all === false ? found.slice(0, 1) : found
-    let expression
-    try { expression = options.regex ? new RegExp(String(query), options.caseSensitive ? "g" : "gi") : null }
-    catch (error) { return Promise.resolve(false) }
-    const changes = targets.map(function(match) {
-        const value = String(match.value === null || match.value === undefined ? "" : match.value)
-        const replaced = options.wholeCell ? replacement : expression ? value.replace(expression, replacement)
-            : value.replace(new RegExp(String(query).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), options.caseSensitive ? "g" : "gi"), function() { return replacement })
-        return {row: match.row, column: match.column, value: replaced}
-    })
-    return mutateCells(owner, changes, true, "replace")
 }
 
 function parseDelimited(text, separator) {
@@ -353,30 +449,6 @@ function equal(left, right) {
     return true
 }
 
-function find(owner, query, options) {
-    options = options || {}
-    if (query === "" || query === undefined || query === null)
-        return []
-    let expression
-    try { expression = options.regex ? new RegExp(String(query), options.caseSensitive ? "" : "i") : null }
-    catch (error) { owner.operationFailed("find", error.message)
-     return [] }
-    const target = options.caseSensitive ? String(query) : String(query).toLowerCase()
-    const found = []
-    owner.displayRows.forEach(function(entry, rowIndex) {
-        owner.columnModel.forEach(function(column, columnIndex) {
-            if (!field(column))
-                return
-            const value = owner.cellValue(entry.row, column)
-            const text = value === null || value === undefined ? "" : String(value)
-            const candidate = options.caseSensitive ? text : text.toLowerCase()
-            if (expression ? expression.test(text) : options.wholeCell ? candidate === target : candidate.indexOf(target) >= 0)
-                found.push({row: entry.row, column: column, rowIndex: rowIndex, columnIndex: columnIndex, value: value})
-        })
-    })
-    return found
-}
-
 function clone(value) {
     if (value === null || typeof value !== "object")
         return value
@@ -403,6 +475,94 @@ function clone(value) {
         })
     }
     return output
+}
+
+function find(owner, query, options) {
+    options = options || {}
+    if (query === "" || query === undefined || query === null)
+        return []
+    let expression
+    try {
+        expression = options.regex ? new RegExp(String(query), options.caseSensitive ? "" : "i") : null
+    } catch (error) {
+        owner.operationFailed("find", error.message)
+        return []
+    }
+    const target = options.caseSensitive ? String(query) : String(query).toLowerCase()
+    const found = []
+    owner.displayRows.forEach(function(entry, rowIndex) {
+        owner.columnModel.forEach(function(column, columnIndex) {
+            if (!field(column))
+                return
+            const value = owner.cellValue(entry.row, column)
+            const text = value === null || value === undefined ? "" : String(value)
+            const candidate = options.caseSensitive ? text : text.toLowerCase()
+            const matches = expression ? expression.test(text)
+                : options.wholeCell ? candidate === target : candidate.indexOf(target) >= 0
+            if (matches)
+                found.push({row: entry.row, column: column, rowIndex: rowIndex, columnIndex: columnIndex, value: value})
+        })
+    })
+    return found
+}
+
+function replace(owner, query, replacement, options) {
+    options = options || {}
+    const found = find(owner, query, options).filter(function(match) { return canEdit(owner, match.row, match.column) })
+    const targets = options.all === false ? found.slice(0, 1) : found
+    let expression
+    try {
+        expression = options.regex ? new RegExp(String(query), options.caseSensitive ? "g" : "gi") : null
+    } catch (error) {
+        return Promise.resolve(false)
+    }
+    const changes = targets.map(function(match) {
+        const value = String(match.value === null || match.value === undefined ? "" : match.value)
+        let replaced = replacement
+        if (!options.wholeCell) {
+            if (expression) {
+                replaced = value.replace(expression, replacement)
+            } else {
+                const literal = String(query).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+                const pattern = new RegExp(literal, options.caseSensitive ? "g" : "gi")
+                replaced = value.replace(pattern, function() { return replacement })
+            }
+        }
+        return {row: match.row, column: match.column, value: replaced}
+    })
+    return mutateCells(owner, changes, true, "replace")
+}
+
+function matrixRecords(owner, matrix, header, workbook) {
+    if (!matrix.length)
+        throw new Error("No rows found")
+    const columns = owner.allColumns.filter(field)
+    if (typeof owner.rowKey === "string" && owner.rowKey && !columns.some(function(column) {
+        return field(column) === owner.rowKey
+    }))
+        columns.push({prop: owner.rowKey})
+    const headers = header === false ? columns.map(field) : matrix.shift()
+    const mapped = headers.map(function(name) {
+        return columns.filter(function(column) {
+            return field(column) === name || column.label === name
+        })[0]
+    })
+    if (mapped.some(function(column) { return !column }))
+        throw new Error("The import header contains unknown fields")
+    return matrix.map(function(values) {
+        if (workbook && values.length) {
+            while (values.length < mapped.length)
+                values.push("")
+        }
+        if (values.length !== mapped.length)
+            throw new Error("The import row has an incorrect column count")
+        const row = {}
+        mapped.forEach(function(column, index) {
+            if (!setValue(row, field(column), convert(column, values[index])))
+                throw new Error("Invalid field path")
+        })
+        return row
+    })
 }
 
 function validate(owner, records) {
@@ -544,7 +704,8 @@ function insert(owner, records, position) {
     }
     const rows = owner.model.slice()
     const index = position === undefined || position === -1 ? rows.length
-        : typeof position === "number" ? Math.max(0, Math.min(rows.length, Math.floor(position))) : rows.indexOf(position)
+        : typeof position === "number" ? Math.max(0, Math.min(rows.length, Math.floor(position)))
+        : rows.indexOf(position)
     if (index < 0)
         return false
     Array.prototype.splice.apply(rows, [index, 0].concat(additions))
@@ -573,18 +734,67 @@ function groups(owner, source) {
             const identity = prefix + "/" + prop + ":" + key
             const values = {}
             owner.allColumns.forEach(function(column) {
-                if (column.aggregate)
-                    values[field(column)] = aggregate(items.map(function(entry) { return entry.row }), field(column), column.aggregate)
+                if (column.aggregate) {
+                    const records = items.map(function(entry) { return entry.row })
+                    values[field(column)] = aggregate(records, field(column), column.aggregate)
+                }
             })
             const value = Logic.valueAt(items[0].row, prop)
-            result.push({group: true, key: identity, row: values, index: -1, level: level, groupLevel: level,
-                label: prop + ": " + String(value === undefined ? "" : value) + " (" + items.length + ")", count: items.length})
+            result.push({
+                group: true,
+                key: identity,
+                row: values,
+                index: -1,
+                level: level,
+                groupLevel: level,
+                label: prop + ": " + String(value === undefined ? "" : value) + " (" + items.length + ")",
+                count: items.length
+            })
             if (owner.collapsedGroupKeys.indexOf(identity) < 0)
                 visit(items, level + 1, identity)
         })
     }
     visit(source, 0, "group")
     return result
+}
+
+function importText(owner, text, options, workbook) {
+    options = options || {}
+    const type = workbook ? "matrix" : options.type || "csv"
+    let records
+    try {
+        if (["csv", "tsv", "txt", "json", "html", "xml", "matrix"].indexOf(type) < 0)
+            throw new Error("Unsupported import format")
+        records = type === "json" ? JSON.parse(text)
+            : matrixRecords(owner, parseMatrix(text, type), options.header, workbook)
+        if (!EDataUtils.isArray(records) || records.some(function(row) {
+            return !row || typeof row !== "object" || EDataUtils.isArray(row)
+        }))
+            throw new Error("Expected an array of row objects")
+        records = clone(records)
+        const keys = new Set()
+        if (owner.rowKey)
+            rowEntries(owner, records).forEach(function(entry) {
+                const key = entry.key
+                if (key === undefined || keys.has(key))
+                    throw new Error("Missing or duplicate row key")
+                keys.add(key)
+            })
+    } catch (error) {
+        owner.operationFailed("import", error.message)
+        return Promise.resolve(false)
+    }
+    if (!owner.enabled)
+        return Promise.resolve(false)
+    const revision = owner.modelRevision
+    return validate(owner, records).then(function(valid) {
+        if (!valid || revision !== owner.modelRevision)
+            return false
+        if (options.mode === "append")
+            return Boolean(insert(owner, records))
+        apply(owner, records, "import")
+        return true
+    })
 }
 
 function query(owner, params) {
@@ -594,12 +804,21 @@ function query(owner, params) {
     const generation = ++owner.queryRevision
     owner.loading = true
     owner.queryError = ""
-    const context = Object.assign({page: owner.currentPage, pageSize: owner.pageSize,
-        sorts: owner.sorts.length ? owner.sorts : owner.sortOrder ? [{prop: owner.sortProp, order: owner.sortOrder}] : [],
-        filters: owner.filterValues, form: owner.queryForm, table: owner}, params || {})
+    const context = Object.assign({
+        page: owner.currentPage,
+        pageSize: owner.pageSize,
+        sorts: owner.sorts.length ? owner.sorts
+            : owner.sortOrder ? [{prop: owner.sortProp, order: owner.sortOrder}] : [],
+        filters: owner.filterValues,
+        form: owner.queryForm,
+        table: owner
+    }, params || {})
     let pending
-    try { pending = config.query(context) }
-    catch (error) { pending = Promise.reject(error) }
+    try {
+        pending = config.query(context)
+    } catch (error) {
+        pending = Promise.reject(error)
+    }
     return Promise.resolve(pending).then(function(result) {
         if (generation !== owner.queryRevision)
             return false
@@ -611,7 +830,8 @@ function query(owner, params) {
         owner.sourceRows = clone(records)
         owner.undoStack = []
         owner.redoStack = []
-        owner.total = EDataUtils.isArray(result) || result.total === undefined ? records.length : Math.max(0, Number(result.total) || 0)
+        owner.total = EDataUtils.isArray(result) || result.total === undefined
+            ? records.length : Math.max(0, Number(result.total) || 0)
         owner.emitRowEvent("queryCompleted", [result])
         return true
     }).catch(function(error) {
@@ -622,6 +842,64 @@ function query(owner, params) {
         }
         return false
     })
+}
+
+function exportText(owner, options) {
+    options = options || {}
+    const format = options.type || "csv"
+    if (["csv", "tsv", "txt", "json", "html", "xml", "matrix"].indexOf(format) < 0)
+        throw new Error("Unsupported export format")
+
+    const columns = (options.columns || owner.columnModel).filter(function(column) {
+        return field(column) && column.exportable !== false
+    })
+    if (options.includeKey !== false && typeof owner.rowKey === "string" && owner.rowKey
+        && !columns.some(function(column) { return field(column) === owner.rowKey }))
+        columns.push({prop: owner.rowKey, label: owner.rowKey})
+    const rows = exportRows(owner, options)
+
+    function value(row, column) {
+        return options.formatted ? owner.cellText(row, column, 0) : owner.cellValue(row, column)
+    }
+
+    function valuesFor(row) {
+        return columns.map(function(column) {
+            return value(row, column)
+        })
+    }
+
+    if (format === "html")
+        return exportHtml(columns, rows, value)
+    if (format === "xml")
+        return exportXml([columns.map(field)].concat(rows.map(valuesFor)))
+    if (format === "matrix") {
+        const header = options.header === false ? [] : [columns.map(field)]
+        return JSON.stringify(header.concat(rows.map(valuesFor)))
+    }
+    if (format === "json") {
+        const records = rows.map(function(row) {
+            const record = {}
+            columns.forEach(function(column) {
+                setValue(record, field(column), value(row, column))
+            })
+            return record
+        })
+        return JSON.stringify(records, null, 2)
+    }
+
+    const separator = format === "tsv" || format === "txt" ? "\t" : ","
+    const lines = []
+    if (options.header !== false) {
+        lines.push(columns.map(function(column) {
+            return quote(field(column), separator, true)
+        }).join(separator))
+    }
+    rows.forEach(function(row) {
+        lines.push(columns.map(function(column) {
+            return quote(value(row, column), separator, options.safe !== false)
+        }).join(separator))
+    })
+    return lines.join("\r\n")
 }
 
 function mutateCells(owner, changes, validate, action) {
@@ -687,119 +965,4 @@ function mutateCells(owner, changes, validate, action) {
         owner.operationFailed(action, String(error.message || error))
         return false
     })
-}
-
-function importText(owner, text, options, workbook) {
-    options = options || {}
-    const type = workbook ? "matrix" : options.type || "csv"
-    let records
-    try {
-        if (["csv", "tsv", "txt", "json", "html", "xml", "matrix"].indexOf(type) < 0)
-            throw new Error("Unsupported import format")
-        if (type === "json") {
-            records = JSON.parse(text)
-        } else {
-            let matrix
-            if (type === "matrix") {
-                matrix = JSON.parse(text)
-                if (!EDataUtils.isArray(matrix) || matrix.some(function(row) { return !EDataUtils.isArray(row) }))
-                    throw new Error("Expected a row matrix")
-            } else if (type === "xml" || type === "html") {
-                const decode = function(value) { return value.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&") }
-                const rows = String(text).match(type === "xml" ? /<Row\b[^>]*>[\s\S]*?<\/Row>/gi : /<tr\b[^>]*>[\s\S]*?<\/tr>/gi) || []
-                matrix = rows.map(function(row) {
-                    const cells = row.match(type === "xml" ? /<data\b[^>]*>[\s\S]*?<\/Data>/gi : /<t[dh]\b[^>]*>[\s\S]*?<\/t[dh]>/gi) || []
-                    return cells.map(function(cell) { return decode(cell.replace(/<[^>]*>/g, "")) })
-                })
-            } else {
-                matrix = parseDelimited(text, type === "tsv" || type === "txt" ? "\t" : ",")
-            }
-            if (!matrix.length)
-                throw new Error("No rows found")
-            const columns = owner.allColumns.filter(function(column) { return field(column) })
-            if (typeof owner.rowKey === "string" && owner.rowKey && !columns.some(function(column) { return field(column) === owner.rowKey }))
-                columns.push({prop: owner.rowKey})
-            const headers = options.header === false ? columns.map(field) : matrix.shift()
-            const mapped = headers.map(function(header) { return columns.filter(function(column) { return field(column) === header || column.label === header })[0] })
-            if (mapped.some(function(column) { return !column }))
-                throw new Error("The import header contains unknown fields")
-            records = matrix.map(function(values) {
-                if (workbook && values.length) {
-                    while (values.length < mapped.length)
-                        values.push("")
-                }
-                if (values.length !== mapped.length)
-                    throw new Error("The import row has an incorrect column count")
-                const row = {}
-                mapped.forEach(function(column, index) {
-                    if (!setValue(row, field(column), convert(column, values[index])))
-                        throw new Error("Invalid field path")
-                })
-                return row
-            })
-        }
-        if (!EDataUtils.isArray(records) || records.some(function(row) { return !row || typeof row !== "object" || EDataUtils.isArray(row) }))
-            throw new Error("Expected an array of row objects")
-        records = clone(records)
-        const keys = new Set()
-        if (owner.rowKey)
-            rowEntries(owner, records).forEach(function(entry) {
-                const key = entry.key
-                if (key === undefined || keys.has(key))
-                    throw new Error("Missing or duplicate row key")
-                keys.add(key)
-            })
-    } catch (error) {
-        owner.operationFailed("import", error.message)
-        return Promise.resolve(false)
-    }
-    if (!owner.enabled)
-        return Promise.resolve(false)
-    const revision = owner.modelRevision
-    return validate(owner, records).then(function(valid) {
-        if (!valid || revision !== owner.modelRevision)
-            return false
-        if (options.mode === "append")
-            return Boolean(insert(owner, records))
-        apply(owner, records, "import")
-        return true
-    })
-}
-
-function exportText(owner, options) {
-    options = options || {}
-    const format = options.type || "csv"
-    if (["csv", "tsv", "txt", "json", "html", "xml", "matrix"].indexOf(format) < 0)
-        throw new Error("Unsupported export format")
-    const columns = (options.columns || owner.columnModel).filter(function(column) { return field(column) && column.exportable !== false })
-    if (options.includeKey !== false && typeof owner.rowKey === "string" && owner.rowKey
-        && !columns.some(function(column) { return field(column) === owner.rowKey }))
-        columns.push({prop: owner.rowKey, label: owner.rowKey})
-    const rows = options.data || (options.mode === "selected" ? owner.selectedRows
-        : options.mode === "all" ? owner.allRows.map(function(entry) { return entry.row }) : owner.displayRows.filter(function(entry) { return !entry.group }).map(function(entry) { return entry.row }))
-    const value = function(row, column) { return options.formatted ? owner.cellText(row, column, 0) : owner.cellValue(row, column) }
-    if (format === "matrix")
-        return JSON.stringify((options.header === false ? [] : [columns.map(field)]).concat(rows.map(function(row) {
-            return columns.map(function(column) { return value(row, column) })
-        })))
-    if (format === "json")
-        return JSON.stringify(rows.map(function(row) {
-            const record = {}
-            columns.forEach(function(column) { setValue(record, field(column), value(row, column)) })
-            return record
-        }), null, 2)
-    if (format === "html")
-        return '<!DOCTYPE html><html><head><meta charset="utf-8"><style>table{border-collapse:collapse}th,td{border:1px solid #aaa;padding:6px}</style></head><body><table><thead><tr>'
-            + columns.map(function(column) { return "<th>" + htmlEscape(column.label || field(column)) + "</th>" }).join("")
-            + "</tr></thead><tbody>" + rows.map(function(row) { return "<tr>" + columns.map(function(column) { return "<td>" + htmlEscape(value(row, column)) + "</td>" }).join("") + "</tr>" }).join("")
-            + "</tbody></table></body></html>"
-    if (format === "xml")
-        return '<?xml version="1.0" encoding="UTF-8"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="Table"><Table>'
-            + [columns.map(function(column) { return field(column) })].concat(rows.map(function(row) { return columns.map(function(column) { return value(row, column) }) })).map(function(values) {
-                return "<Row>" + values.map(function(item) { return '<Cell><Data ss:Type="' + (typeof item === "number" ? "Number" : "String") + '">' + htmlEscape(item) + "</Data></Cell>" }).join("") + "</Row>"
-            }).join("") + "</Table></Worksheet></Workbook>"
-    const separator = format === "tsv" || format === "txt" ? "\t" : ","
-    const lines = options.header === false ? [] : [columns.map(function(column) { return quote(field(column), separator, true) }).join(separator)]
-    rows.forEach(function(row) { lines.push(columns.map(function(column) { return quote(value(row, column), separator, options.safe !== false) }).join(separator)) })
-    return lines.join("\r\n")
 }

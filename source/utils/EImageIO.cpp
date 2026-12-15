@@ -64,7 +64,7 @@ bool EImageIO::save(const QUrl &source, const QUrl &destination)
     if (source.scheme() == QStringLiteral("data"))
     {
         const QByteArray encoded = source.toEncoded(QUrl::RemoveFragment);
-        const auto comma = encoded.indexOf(',');
+        const auto comma         = encoded.indexOf(',');
         if (comma >= 0)
         {
             auto payload = QByteArray::fromPercentEncoding(encoded.mid(comma + 1));
@@ -92,13 +92,17 @@ bool EImageIO::save(const QUrl &source, const QUrl &destination)
     timeout->start(30000);
     connect(timeout, &QTimer::timeout, reply, &QNetworkReply::abort);
     connect(reply, &QNetworkReply::downloadProgress, this, &EImageIO::progress);
-    connect(reply, &QNetworkReply::finished, this, [this, reply, destination]() {
-        reply->deleteLater();
-        if (reply->error() == QNetworkReply::NoError)
-            complete(destination, reply->readAll());
-        else
-            complete(destination, {}, reply->errorString());
-    });
+    connect(reply,
+            &QNetworkReply::finished,
+            this,
+            [this, reply, destination]()
+            {
+                reply->deleteLater();
+                if (reply->error() == QNetworkReply::NoError)
+                    complete(destination, reply->readAll());
+                else
+                    complete(destination, {}, reply->errorString());
+            });
     busy_ = true;
     emit busyChanged();
     return true;
