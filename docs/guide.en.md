@@ -71,7 +71,9 @@ cmake --build build/local
 
 **Success:** The Gallery opens. Search for `EButton`, try the buttons, and select **Show source** and **Copy source**. The API appears below the examples.
 
-The executable is at `$euiRoot/bin/Release/example.exe`, with the component module in the adjacent `EUI/` directory. Building also copies the module to `$qtKit/qml/EUI/`; this SDK directory must be writable.
+The executable is at `$euiRoot/bin/Release/example.exe`, with the component module in the adjacent `EUI/` directory. To make this module available across a writable Qt Kit, explicitly run `cmake --build build/local --target deploy_eui_to_qt`.
+
+On Windows, a Qt 5.15 kit that uses OpenSSL needs the matching OpenSSL 1.1 runtime for Gallery update checks. If CMake cannot find it, add `"-DEUI_OPENSSL_DIR=C:/path/to/openssl/bin"` to the configure command above. Point it to the directory containing both `libssl-1_1-x64.dll` and `libcrypto-1_1-x64.dll`. For 32-bit builds, omit `-x64` from both filenames. The build copies the DLLs next to the Gallery and test executables. Library-only builds need no such setting.
 
 ### 2.2 Build the library for your application
 
@@ -165,6 +167,10 @@ target_link_libraries(MyEuiApp PRIVATE Qt${QT_VERSION_MAJOR}::Quick Qt${QT_VERSI
 
 int main(int argc, char *argv[])
 {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE"))
+        qputenv("QT_QUICK_CONTROLS_STYLE", "Basic");
+#endif
     QGuiApplication app(argc, argv);
     QQmlApplicationEngine engine;
     engine.addImportPath(QCoreApplication::applicationDirPath());
@@ -225,7 +231,8 @@ EApplicationWindow {
 
                 onClicked: {
                     window.clickCount += 1
-                    app.message.open("Clicked " + window.clickCount + " times")
+                    app.message.open(window.clickCount === 1 ? "Clicked once"
+                        : "Clicked " + window.clickCount + " times")
                 }
             }
         }
@@ -275,8 +282,8 @@ Copy all of `EUI/`, including the plugin DLL. `main.cpp` adds the executable dir
 ```
 
 1. The window is titled `EUI Demo` and displays **Clicks: 0**.
-2. Select **Add one**. The text becomes **Clicks: 1**, and **Clicked 1 times** appears as a message.
-3. Click again. The text becomes **Clicks: 2**.
+2. Click **Add one**. The counter shows **Clicks: 1** and the message reads **Clicked once**.
+3. Click again. The counter shows **Clicks: 2** and the message reads **Clicked 2 times**.
 
 After editing `main.qml`, close the application, run `cmake --build build`, and launch it again. QML is embedded in the executable, so source changes require a rebuild. Qt runtime libraries come from the PATH set in section 1.
 
@@ -292,6 +299,53 @@ Section 4's code blocks are standalone component definitions. To try one in this
 4. Close the application, rebuild, and run it again.
 
 For example, placing the `ETable { ... }` example inside `EApp` displays two rows. Submitting the form example with an empty name shows required-field feedback. Replace the business data and signal handlers with your own logic. Before using `EECharts`, configure the WebEngine host as described in 4.5.
+
+### 3.6 Link EUI statically
+
+**Windows build configurations.** Install Debug and Release builds from the same Qt Kit into one SDK prefix. The dynamic module contains `euiplugind.dll` and `euiplugin.dll`. MSVC's Qt runtime picks the matching DLL. A MinGW Kit that uses the Release Qt runtime for both configurations picks the Release plugin from a combined installation. To test the Debug plugin on such a Kit, point the QML import path to the Debug build directory containing `EUI/`.
+
+To embed EUI in the executable, configure the library with the matching Qt Kit and install it to a dedicated prefix:
+
+```powershell
+cmake -S $euiRoot -B build/eui-static -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$qtKit" -DEUI_BUILD_STATIC_LIB=ON -DEUI_BUILD_EXAMPLES=OFF -DEUI_BUILD_TESTS=OFF
+cmake --build build/eui-static
+cmake --install build/eui-static --prefix build/eui-static-install
+```
+
+Add the absolute installation prefix and the Qt Kit to the application's `CMAKE_PREFIX_PATH`. In its `CMakeLists.txt`, link the installed target after declaring your executable:
+
+```cmake
+find_package(EUI CONFIG REQUIRED)
+target_link_libraries(MyEuiApp PRIVATE EUI::Plugin)
+```
+
+The Debug, Release, RelWithDebInfo, and MinSizeRel static builds from one Qt Kit can share an SDK prefix. The RelWithDebInfo and MinSizeRel archive names end in `-relwithdebinfo` and `-minsizerel` before the file extension. `EUI::Plugin` selects the archive and Qt 6 shader objects matching the application's build type. When the application omits its build type or the SDK lacks that configuration, it prefers the installed Release artifacts.
+
+For a source dependency, use `set(EUI_BUILD_STATIC_LIB ON)` and `add_subdirectory(path/to/EUI eui)` in place of `find_package(EUI CONFIG REQUIRED)`. The target registers the plugin and embeds the EUI controls, fonts, charts, and Qt 6 shaders. Use `import EUI 1.0` in QML. Deploy the Qt runtime and the Qt modules your application uses with the usual Qt deployment tools.
+
+For the single-threaded Qt 5.15.2 WebAssembly Kit, build the SDK and the application with the Kit's Emscripten toolchain. Add both the Qt Kit and the installed SDK to `CMAKE_FIND_ROOT_PATH` and `CMAKE_PREFIX_PATH`. A Qt Quick Controls application also needs its Qt QML plugins linked statically. The following application settings give the linker 32 MiB of initial memory and allow the heap to grow:
+
+```cmake
+find_package(Qt5 REQUIRED COMPONENTS QuickControls2 QmlImportScanner)
+target_link_libraries(MyEuiApp PRIVATE Qt5::QuickControls2)
+target_link_options(MyEuiApp PRIVATE "SHELL:-s TOTAL_MEMORY=33554432" "SHELL:-s ALLOW_MEMORY_GROWTH=1")
+qt5_import_qml_plugins(MyEuiApp PATH_TO_SCAN "${CMAKE_CURRENT_SOURCE_DIR}/qml")
+```
+
+The scanner cannot see QML inside the static archive. List the required Qt modules in the scanned directory and check that the Kit includes their static plugins. The following imports were verified in a browser application using both `EButton` and `EUpload`.
+
+```qml
+import EUI 1.0
+import QtQuick 2.15
+import QtQml 2.15
+import QtQuick.Window 2.15
+import QtQuick.Dialogs 1.3
+import QtQuick.Layouts 1.15
+import Qt.labs.settings 1.1
+import QtQuick.Controls 2.15
+import QtGraphicalEffects 1.15
+import QtQuick.Templates 2.15 as Templates
+```
 
 ## 4. Common features: purpose and usage
 
@@ -396,6 +450,16 @@ ESelect {
 
 `EDatePicker.value` uses `yyyy-MM-dd`. Restrict the range with `minDate` / `maxDate`; `disabledDate(date)` receives a JavaScript `Date`. Use `EDatePickerPanel` for an embedded date panel.
 
+With `ETimeSelect.editable` set to `true`, press Enter or move focus away to confirm a typed time. Only entries in `timeOptions()` are accepted. For example, with half-hour slots starting at `08:00`, entering `09:15` restores the previous value. The `format` property controls the label. Selected values use `HH:mm`.
+
+Bind `ESwitch.checked` to a boolean or `value` to your model's data. Set `activeValue` and `inactiveValue` to map the on and off states. Changing the mapping at runtime preserves the checked state and updates the current value. Use `onValueChanged` to write accepted changes back to your model.
+
+`beforeChange` accepts a function that returns a boolean or a Promise. Returning `false` keeps the previous value. If the function throws or the Promise rejects, the switch clears its loading state and emits `changeRejected(message)` so the user can retry. Further input while waiting does not start another request. An external change to `value`, `checked`, either mapping, or the callback cancels the pending request. Disabling the switch or setting `loading` to `false` also cancels it. Late results are ignored.
+
+Give each `ETransfer` row a unique `key`. The number `1` and the string `"1"` are different keys. Bind `value` to the keys in the right panel. Moving or reordering rows preserves the binding. Reordering keeps selected keys that have yet to load in their original positions. Refreshing the data clears check marks for rows that changed sides, became disabled, or disappeared.
+
+`filterMethod(query, row)` receives the search text and the original row. If the callback throws, only that row is hidden. Set it to `null` to restore the default search. The `keys` argument of `moved(value, direction, keys)` lists each key that actually moved once. An empty move emits neither `moved` nor `changed`.
+
 ### 4.3 Tables, trees, and long lists
 
 **Purpose:** `ETable` separates row data from column settings; `ETree` displays parent/child nodes; `EListy` creates and reuses delegates on demand for long lists.
@@ -422,6 +486,12 @@ ETable {
 `columns[].prop` names a row field, and `label` is its heading. Set a viewport height; row delegates are created with `ListView`. Call `sort("score", "ascending")` or `sort("score", "descending")`; an empty order clears sorting. The column must have `sortable: true`.
 
 `currentRowIndex` and `selectRow(index)` refer to the original model index, including after sorting. `currentRow` returns the selection; `clearSelection()` clears it. Replace the entire `model` array to notify QML about updates. See the Gallery's `ETable` page for editing, filters, tree rows, toolbars, and export settings.
+
+For table imports, exports, and PDF output, build the local file URL with `QUrl::fromLocalFile(path)`. This encodes a literal `#` in the file name. A `file:` URL with a query or fragment is rejected, leaving the file and table data unchanged.
+
+Call `table.importData(fileUrl, {type: "xlsx"})` and check the Promise result. The importer skips chart sheets and reads the first data worksheet in tab order. Sequential cells can omit their coordinates. Missing trailing cells in a nonempty row count as blank values. If the workbook has no data worksheet, repeats a coordinate, or assigns a cell to the wrong row, the Promise resolves to `false`. The table emits `operationFailed` and keeps the current rows.
+
+The `table.exportData(fileUrl, {type: "xlsx"})` method preserves CR, LF, and CRLF in cell text. If the text contains invalid Unicode or a control character that XML cannot represent, the method returns `false`, emits `operationFailed`, and leaves the destination file untouched. You can correct the data and retry.
 
 ```qml
 import EUI 1.0
@@ -473,13 +543,25 @@ EUpload {
     maxFileSize: 5 * 1024 * 1024
     nameFilters: ["Images (*.png *.jpg)"]
 
-    onSelected: console.log("Selected", files.length)
-    onFailed: console.log(file.name, message)
-    onSucceeded: console.log(file.name, response)
+    onSelected: function(files) { console.log("Selected", files.length) }
+    onFailed: function(url, message) { console.log(String(url), message) }
+    onSucceeded: function(url, response) { console.log(String(url), response) }
 }
 ```
 
-The default is `autoUpload: false`, so this example only selects local files. To upload, configure your HTTP(S) `action` endpoint and call `upload(index)` or `submit()`, or enable `autoUpload`. Requests use multipart with `fieldName` (default `"file"`) and optional `headers`. `maxFileSize` is in bytes; `limit: 0` means no count limit. `fileList` exposes files and their status. Use `cancel()` to abort the current upload and `removeFile(index)` to remove an entry.
+The first argument of `succeeded` and `failed` is the file URL. For the name, progress, or status, read `file.name`, `file.percentage`, and `file.status` in `onChanged: function(file, files) { ... }`.
+
+With the default `autoUpload: false`, this example only selects local files. `maxFileSize` is in bytes. Set `limit: 0` for an unlimited file count. After setting the HTTP(S) endpoint in `action`, use `submit()` to send all pending and failed files or `upload(index)` to retry a particular file.
+
+The built-in multipart request uses `"file"` as the default `fieldName`. Set request headers with `headers` and additional form fields with `data`. Object and array values are sent as JSON. An invalid header or field name triggers `failed`. Correct the value and resubmit.
+
+With `autoUpload` enabled, files added during an upload join the queue. Returning `false` from `beforeUpload` leaves that file in the list and lets later files proceed. Use `abort(file)` to cancel one file, `cancel()` to stop the entire queue, or `removeFile(index)` to remove an entry.
+
+`uploading` stays true from validation through request completion. To stop a file before the request leaves the application, call `abort(file)` synchronously when `changed` first reports the `"uploading"` state. Once the request finishes, you can clear successful entries or retry failed ones in `changed`. Replacing `fileList` to remove the active file or change its URL cancels the old request. The remaining queued files continue uploading.
+
+With `addDirectories()`, `file.relativePath` is relative to the selected directory. Selecting `photos` gives `2026/a.jpg` for `photos/2026/a.jpg`. Local file and directory URLs must omit queries and fragments.
+
+The single-threaded Qt 5.15.2 WebAssembly Kit requires an application-provided `httpRequest(options)` for uploads because it omits Qt's HTTP multipart API. The handler can return a Promise or call `options.onSuccess(response)` and `options.onError(message)`. It can report progress through `options.onProgress(percentage)`.
 
 Call `app.message.open("Saved")` to display a message. The complete window in section 3.2 demonstrates showing messages from a button. You can also retrieve the current instance's managers with `app.useApp()`. Place `EApp` inside a window; your application implements persistence and service calls.
 
@@ -522,32 +604,50 @@ EECharts {
         series: [{type: "bar", data: [12, 20, 16]}]
     })
 
-    onFailed: console.log(message)
+    onFailed: function(message) { console.warn(message) }
 }
 ```
 
 ECharts scripts, HTML, and bridge resources are bundled locally in the plugin; loading the chart engine does not require a CDN. Whether remote data or images require network access depends on your `option`. Options must be JSON-compatible, so JavaScript formatter functions cannot pass through the bridge. Read `ready` / `errorString`, use methods such as `setOption()` and `dispatchAction()`, and handle `clicked`, `legendSelected`, and `dataZoomed`.
 
-For Qt 5 `EECharts`, add this include to the minimal host's `main.cpp`:
+If ECharts rejects an option, call `clear()` to recover with an empty chart or `setOption(validOption)` to supply a replacement. Wait for `ready` before sending chart actions.
+
+Use the Qt WebEngine Quick module from the same Kit as your application. Add this block after the Qt headers in the `main.cpp` from section 3.2.
 
 ```cpp
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+#include <QtWebEngineQuick/qtwebenginequickglobal.h>
+#else
 #include <QtWebEngine/qtwebengineglobal.h>
+#endif
 ```
 
-Call this **before** constructing `QGuiApplication`:
+Initialize the module in `main()` immediately before constructing `QGuiApplication`.
 
 ```cpp
-QtWebEngine::initialize();
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    QtWebEngineQuick::initialize();
+#else
+    QtWebEngine::initialize();
+#endif
+    QGuiApplication app(argc, argv);
 ```
 
-Add these application CMake dependencies:
+Add the following block after `add_executable(MyEuiApp ...)` in the application's `CMakeLists.txt`.
 
 ```cmake
-find_package(Qt5 5.15 REQUIRED COMPONENTS WebEngine WebChannel)
-target_link_libraries(MyEuiApp PRIVATE Qt5::WebEngine Qt5::WebChannel)
+if(QT_VERSION_MAJOR EQUAL 6)
+    find_package(Qt6 REQUIRED COMPONENTS WebEngineQuick WebChannel)
+    target_link_libraries(MyEuiApp PRIVATE Qt6::WebEngineQuick Qt6::WebChannel)
+else()
+    find_package(Qt5 5.15 REQUIRED COMPONENTS WebEngine WebChannel)
+    target_link_libraries(MyEuiApp PRIVATE Qt5::WebEngine Qt5::WebChannel)
+endif()
 ```
 
-The Gallery already initializes the host; see [example/src/main.cpp](../example/src/main.cpp). With `QT_QUICK_BACKEND=software`, `EECharts` displays an unavailable explanation and does not create a WebEngine chart view. Remove this environment variable when using `EECharts` and verify the target machine's graphics backend. Qt Quick's software scene graph and `QT_OPENGL=software` are different settings.
+The Gallery uses this startup sequence. For deployment, include the matching `QtWebEngineProcess`, Qt WebEngine resources, locales and QML imports with the application. [Gallery entry point](../example/src/main.cpp) · [Qt WebEngine deployment guide](https://doc.qt.io/qt-6/qtwebengine-deploying.html)
+
+With `QT_QUICK_BACKEND=software`, `EECharts` displays the unavailable message. To use interactive charts, run with a graphics-backed Qt Quick scene graph and check `failed(message)` or `errorString` if the renderer exits. On Windows, `QT_OPENGL=software` selects a software OpenGL implementation.
 
 ### 4.6 Layouts, floating buttons, and border effects
 
@@ -638,6 +738,8 @@ Version `1.3.0` introduced 26 public types, including ECompare, EScheduler, ETas
 Avatar, carousel, image preview, upload, image comparison, and visual effect examples use local images bundled with the Gallery, without downloading remote sample images. Preview thumbnails load only when the preview is open and thumbnails are enabled; the error example runs only when requested.
 
 URLs under `qrc:/example/images/gallery/...` belong to Gallery resources. When copying an example into your application, replace them with your own local or qrc URLs and declare those images in your application's resource file. Image components do not require copying all Gallery images. See the [image asset notes](../assets/images/gallery/README.md) for sources and licensing.
+
+Use `downloadPreview(fileUrl)` on `EImage` or `EImageViewer` to save the original image. You can pass the file URL returned by the save picker. During a network download, `downloadBusy` is `true`. The file is ready to read when `downloaded` is emitted. A failed download emits `downloadFailed`, preserves the existing file, and allows a retry.
 
 ![EUI 1.3.2 image examples using bundled local assets](screenshots/1.3.2/image-en.png)
 

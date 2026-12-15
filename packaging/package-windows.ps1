@@ -89,13 +89,17 @@ if (-not $OpenSslDir) {
         (Join-Path $QtDir 'bin'),
         (Join-Path (Split-Path (Split-Path $QtDir -Parent) -Parent) "Tools\OpenSSL\Win_$Architecture\bin"),
         (Join-Path $euiRoot "build\packaging-tools\openssl\openssl-1.1\$Architecture\bin")
-    ) | Where-Object { Test-Path -LiteralPath (Join-Path $_ $sslLibraries[0]) } | Select-Object -First 1
+    ) | Where-Object {
+        (Test-Path -LiteralPath (Join-Path $_ $sslLibraries[0]) -PathType Leaf) -and
+        (Test-Path -LiteralPath (Join-Path $_ $sslLibraries[1]) -PathType Leaf)
+    } | Select-Object -First 1
 }
 foreach ($library in $sslLibraries) {
     if (-not $OpenSslDir -or -not (Test-Path -LiteralPath (Join-Path $OpenSslDir $library) -PathType Leaf)) {
         throw "Missing $library. Supply -OpenSslDir containing the OpenSSL 1.1.1 $Architecture runtime DLLs."
     }
 }
+$OpenSslDir = (Resolve-Path -LiteralPath $OpenSslDir).Path
 if (-not $env:VCToolsRedistDir) {
     throw 'VCToolsRedistDir is missing. Initialize the Visual Studio Developer PowerShell first.'
 }
@@ -112,6 +116,7 @@ try {
         '-S', $euiRoot, '-B', $buildDir, '-G', 'Ninja',
         '-DCMAKE_BUILD_TYPE=Release', "-DCMAKE_PREFIX_PATH=$QtDir",
         "-DQT_DIR=$QtDir/lib/cmake/Qt5",
+        "-DEUI_OPENSSL_DIR:PATH=$OpenSslDir",
         "-DQt5_DIR=$QtDir/lib/cmake/Qt5", '-DEUI_BUILD_EXAMPLES=ON',
         '-DEUI_BUILD_STATIC_LIB=OFF', '-DEUI_BUILD_TESTS=OFF',
         '-DQML_PLUGIN_DUMP:FILEPATH=OFF'

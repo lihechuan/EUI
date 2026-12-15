@@ -13,4 +13,6 @@ endif()
 add_executable(eui_static_consumer main.cpp)
 target_link_libraries(eui_static_consumer PRIVATE EUI::Plugin)
 add_test(NAME EUI.StaticConsumer COMMAND eui_static_consumer)
-set_tests_properties(EUI.StaticConsumer PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+set_tests_properties(EUI.StaticConsumer PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software"
+)

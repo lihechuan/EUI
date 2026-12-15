@@ -126,14 +126,22 @@ if(WIN32 AND QT_VERSION_MAJOR EQUAL 5 AND (EUI_BUILD_EXAMPLES OR EUI_BUILD_TESTS
         set(EUI_TLS_ARCH x86)
         set(EUI_TLS_SUFFIX "")
     endif()
+    set(EUI_OPENSSL_DIR "" CACHE PATH "Directory containing the Qt 5 Gallery OpenSSL 1.1 runtime DLLs")
+    if(EUI_OPENSSL_DIR)
+        cmake_path(ABSOLUTE_PATH EUI_OPENSSL_DIR NORMALIZE OUTPUT_VARIABLE EUI_TLS_DIRECTORIES)
+    else()
+        set(EUI_TLS_DIRECTORIES
+            "${QT_SDK_DIR}/bin"
+            "${QT_SDK_DIR}/../../Tools/OpenSSL/Win_${EUI_TLS_ARCH}/bin"
+            "${CMAKE_CURRENT_SOURCE_DIR}/build/packaging-tools/openssl/openssl-1.1/${EUI_TLS_ARCH}/bin"
+        )
+    endif()
     set(EUI_TLS_RUNTIME_DIR "")
-    foreach(directory
-        "${QT_SDK_DIR}/bin"
-        "${QT_SDK_DIR}/../../Tools/OpenSSL/Win_${EUI_TLS_ARCH}/bin"
-        "${CMAKE_CURRENT_SOURCE_DIR}/build/packaging-tools/openssl/openssl-1.1/${EUI_TLS_ARCH}/bin"
-    )
+    foreach(directory IN LISTS EUI_TLS_DIRECTORIES)
         if(EXISTS "${directory}/libssl-1_1${EUI_TLS_SUFFIX}.dll"
-            AND EXISTS "${directory}/libcrypto-1_1${EUI_TLS_SUFFIX}.dll")
+            AND EXISTS "${directory}/libcrypto-1_1${EUI_TLS_SUFFIX}.dll"
+            AND NOT IS_DIRECTORY "${directory}/libssl-1_1${EUI_TLS_SUFFIX}.dll"
+            AND NOT IS_DIRECTORY "${directory}/libcrypto-1_1${EUI_TLS_SUFFIX}.dll")
             set(EUI_TLS_RUNTIME_DIR "${directory}")
             break()
         endif()
@@ -153,8 +161,16 @@ if(WIN32 AND QT_VERSION_MAJOR EQUAL 5 AND (EUI_BUILD_EXAMPLES OR EUI_BUILD_TESTS
                 add_dependencies(${target} deploy_gallery_tls)
             endif()
         endforeach()
+    elseif(EUI_OPENSSL_DIR)
+        message(FATAL_ERROR
+            "EUI_OPENSSL_DIR must contain libssl-1_1${EUI_TLS_SUFFIX}.dll and "
+            "libcrypto-1_1${EUI_TLS_SUFFIX}.dll in the same directory."
+        )
     else()
-        message(WARNING "OpenSSL 1.1 ${EUI_TLS_ARCH} runtime DLLs were not found. Qt 5 builds using OpenSSL need these DLLs for update checks.")
+        message(WARNING
+            "Qt 5 builds using OpenSSL need the OpenSSL 1.1 ${EUI_TLS_ARCH} runtime for Gallery "
+            "update checks. Set EUI_OPENSSL_DIR to the DLL directory."
+        )
     endif()
 endif()
 

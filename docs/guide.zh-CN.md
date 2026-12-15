@@ -71,7 +71,9 @@ cmake --build build/local
 
 **完成标志：** Gallery 打开。搜索 `EButton`，操作按钮，点击“显示源代码”和“复制源码”；页面下方显示组件 API。
 
-程序在 `$euiRoot/bin/Release/example.exe`，组件模块在旁边的 `EUI/`。构建还会将模块复制到 `$qtKit/qml/EUI/`，这个 SDK 目录需要可写。
+程序在 `$euiRoot/bin/Release/example.exe`，组件模块在旁边的 `EUI/`。如需让使用同一个 Qt Kit 的其他应用也能导入该模块，可在 SDK 可写时显式执行 `cmake --build build/local --target deploy_eui_to_qt`。
+
+Windows 上使用 OpenSSL 后端的 Qt 5.15 Kit 时，Gallery 的在线更新检查需要匹配架构的 OpenSSL 1.1 运行库。若 CMake 未找到它们，在上面的配置命令中加上 `"-DEUI_OPENSSL_DIR=C:/path/to/openssl/bin"`，将路径换成同时包含 `libssl-1_1-x64.dll` 和 `libcrypto-1_1-x64.dll` 的目录。32 位版本的文件名去掉 `-x64`。构建时会将两个文件复制到 Gallery 和测试程序旁。仅构建组件库时无需设置此项。
 
 ### 2.2 为自己的应用构建组件库
 
@@ -165,6 +167,10 @@ target_link_libraries(MyEuiApp PRIVATE Qt${QT_VERSION_MAJOR}::Quick Qt${QT_VERSI
 
 int main(int argc, char *argv[])
 {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE"))
+        qputenv("QT_QUICK_CONTROLS_STYLE", "Basic");
+#endif
     QGuiApplication app(argc, argv);
     QQmlApplicationEngine engine;
     engine.addImportPath(QCoreApplication::applicationDirPath());
@@ -293,6 +299,53 @@ MyEuiApp/
 
 例如，表格示例的 `ETable { ... }` 放入 `EApp` 后会显示两行数据；表单示例点击空内容的“提交”会显示必填校验。修改业务数据和信号处理器即可接入自己的逻辑。使用 `EECharts` 前，先按 4.5 配置 WebEngine 宿主。
 
+### 3.6 静态链接 EUI
+
+**Windows 构建配置。** 同一 Qt Kit 的 Debug 和 Release 构建可以安装到同一个 SDK 目录。动态模块中会同时保留 `euiplugind.dll` 和 `euiplugin.dll`，MSVC 的 Qt 运行库会选择匹配的 DLL。若 MinGW Kit 的两种配置共用 Release Qt 运行库，合并安装后会加载 Release 插件。要在这种 Kit 上验证 Debug 插件，将 QML 导入路径指向 Debug 构建产物中包含 `EUI/` 的目录。
+
+要将 EUI 嵌入可执行文件，使用与应用匹配的 Qt Kit 构建静态库，并安装到独立目录。
+
+```powershell
+cmake -S $euiRoot -B build/eui-static -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$qtKit" -DEUI_BUILD_STATIC_LIB=ON -DEUI_BUILD_EXAMPLES=OFF -DEUI_BUILD_TESTS=OFF
+cmake --build build/eui-static
+cmake --install build/eui-static --prefix build/eui-static-install
+```
+
+将安装目录的绝对路径和 Qt Kit 路径加入应用的 `CMAKE_PREFIX_PATH`。在应用的 `CMakeLists.txt` 中声明可执行文件后，链接安装的目标。
+
+```cmake
+find_package(EUI CONFIG REQUIRED)
+target_link_libraries(MyEuiApp PRIVATE EUI::Plugin)
+```
+
+同一 Qt Kit 的 Debug、Release、RelWithDebInfo 和 MinSizeRel 静态库可以安装到同一 SDK 目录。后两种配置的库名分别带有 `-relwithdebinfo` 和 `-minsizerel` 后缀。`EUI::Plugin` 会选择与应用配置匹配的静态库及 Qt 6 着色器对象。应用未指定构建类型或 SDK 缺少对应配置时，优先使用已安装的 Release 产物。
+
+通过源码引入时，可用 `set(EUI_BUILD_STATIC_LIB ON)` 和 `add_subdirectory(path/to/EUI eui)` 替换 `find_package(EUI CONFIG REQUIRED)`。该目标会注册插件，并将 EUI 控件、字体、图表和 Qt 6 着色器嵌入程序。QML 中使用 `import EUI 1.0`。应用依赖的 Qt 运行库与 Qt 模块仍按 Qt 的常规方式部署。
+
+使用 Qt 5.15.2 单线程 WebAssembly Kit 时，SDK 和应用都使用与 Kit 匹配的 Emscripten 工具链。将 Qt Kit 和已安装 SDK 的路径同时加入 `CMAKE_FIND_ROOT_PATH` 与 `CMAKE_PREFIX_PATH`。Qt Quick Controls 应用需要静态链接用到的 Qt QML 插件。下面的配置为应用分配 32 MiB 初始内存，并允许堆继续增长。
+
+```cmake
+find_package(Qt5 REQUIRED COMPONENTS QuickControls2 QmlImportScanner)
+target_link_libraries(MyEuiApp PRIVATE Qt5::QuickControls2)
+target_link_options(MyEuiApp PRIVATE "SHELL:-s TOTAL_MEMORY=33554432" "SHELL:-s ALLOW_MEMORY_GROWTH=1")
+qt5_import_qml_plugins(MyEuiApp PATH_TO_SCAN "${CMAKE_CURRENT_SOURCE_DIR}/qml")
+```
+
+扫描器无法读取静态库内的 QML。请在扫描目录中列出依赖的 Qt 模块，并确认 Kit 已安装对应的静态插件。下面这组导入已在同时使用 `EButton` 和 `EUpload` 的浏览器应用中验证。
+
+```qml
+import EUI 1.0
+import QtQuick 2.15
+import QtQml 2.15
+import QtQuick.Window 2.15
+import QtQuick.Dialogs 1.3
+import QtQuick.Layouts 1.15
+import Qt.labs.settings 1.1
+import QtQuick.Controls 2.15
+import QtGraphicalEffects 1.15
+import QtQuick.Templates 2.15 as Templates
+```
+
 ## 4. 常用功能：是什么、何时用、如何用
 
 以下代码块是组件定义，均列出所需 imports。按第 3.5 节将根对象放入窗口，imports 留在文件顶部。信号处理器中的业务逻辑由应用实现。
@@ -396,6 +449,16 @@ ESelect {
 
 日期选择使用 `EDatePicker.value`，格式为 `yyyy-MM-dd`；`minDate` / `maxDate` 限制范围，`disabledDate(date)` 接收 JavaScript `Date`。内嵌日期面板用 `EDatePickerPanel`。
 
+将 `ETimeSelect` 的 `editable` 设为 `true` 后，可以输入时间并按回车或移走焦点来确认。只接受 `timeOptions()` 中列出的时间。例如，选项从 `08:00` 开始，每隔 30 分钟一项，输入 `09:15` 会恢复原值。显示格式由 `format` 控制，`value` 始终使用 `HH:mm`。
+
+使用 `ESwitch` 时，布尔状态可绑定到 `checked`，业务值可绑定到 `value`。用 `activeValue` 和 `inactiveValue` 指定开、关对应的值。运行中修改映射会保留开关状态，并更新当前值。需要把校验通过的变化写回模型时，在 `onValueChanged` 中处理。
+
+`beforeChange` 可以返回布尔值或 Promise。返回 `false` 会保留原值。回调抛出异常或 Promise 被拒绝时，开关退出加载状态并发出 `changeRejected(message)`，用户可以重试。等待期间重复操作不会发起新请求。外部模型改变 `value` 或 `checked`、修改映射、替换回调、禁用开关或把 `loading` 设为 `false` 都会取消等待，迟到的结果会被忽略。
+
+给 `ETransfer` 的每一行提供唯一的 `key`。数字 `1` 和字符串 `"1"` 是不同的键。用 `value` 绑定右侧的键列表。移动或排序后，绑定仍然有效。排序会保留暂未加载的选中项及其位置。刷新数据时，组件会清除已移到另一侧、已禁用或已移除条目的勾选。
+
+`filterMethod(query, row)` 接收搜索文字和原始行数据。回调抛出异常时只隐藏当前行，设回 `null` 可恢复默认搜索。`moved(value, direction, keys)` 中的 `keys` 只包含实际移动的键，每个键只出现一次。没有条目移动时不会发出 `moved` 或 `changed`。
+
 ### 4.3 表格、树与长列表
 
 **是什么：** `ETable` 将行模型与列配置分开；`ETree` 展示父子节点；`EListy` 为长列表提供按需创建与复用的委托。
@@ -422,6 +485,12 @@ ETable {
 `columns[].prop` 对应行对象字段，`label` 是列标题。设置固定的视口高度，行委托通过 `ListView` 创建。`sort("score", "ascending")` / `sort("score", "descending")` 排序，空排序字符串清除排序；列需配置 `sortable: true`。
 
 `currentRowIndex` 和 `selectRow(index)` 使用原始模型索引，排序后仍保持该含义。`currentRow` 返回选择的行，`clearSelection()` 清除选择。替换整个 `model` 数组以通知 QML 数据更新。编辑、筛选、树行、工具栏和导出等配置见 Gallery 的 `ETable` 页面。
+
+表格导入、导出和保存 PDF 时，请用 `QUrl::fromLocalFile(path)` 构造本地文件 URL。文件名中的 `#` 会自动编码。带查询参数或片段的 `file:` 地址会被拒绝，原文件和表格数据保持不变。
+
+调用 `table.importData(fileUrl, {type: "xlsx"})` 后，通过返回的 Promise 获取导入结果。组件按标签顺序跳过图表页，读取第一张数据工作表。顺序单元格可省略坐标，非空行末尾省略的列按空值处理。工作簿没有数据工作表、坐标重复或与行号不符时，导入返回 `false`，触发 `operationFailed` 并保留当前行。
+
+使用 `table.exportData(fileUrl, {type: "xlsx"})` 导出时，单元格中的 CR、LF 和 CRLF 会原样保留。文本包含 XML 不支持的控制字符或无效 Unicode 时，导出返回 `false`，触发 `operationFailed` 并保留目标文件。修正数据后可以直接重试。
 
 ```qml
 import EUI 1.0
@@ -473,13 +542,25 @@ EUpload {
     maxFileSize: 5 * 1024 * 1024
     nameFilters: ["Images (*.png *.jpg)"]
 
-    onSelected: console.log("已选择", files.length)
-    onFailed: console.log(file.name, message)
-    onSucceeded: console.log(file.name, response)
+    onSelected: function(files) { console.log("已选择", files.length) }
+    onFailed: function(url, message) { console.log(String(url), message) }
+    onSucceeded: function(url, response) { console.log(String(url), response) }
 }
 ```
 
-默认 `autoUpload: false`，上述示例仅选择本地文件。真正上传需要配置你的 HTTP(S) `action` 地址，再调用 `upload(index)` 或 `submit()`，也可以开启 `autoUpload`。请求默认使用 multipart，字段名是 `fieldName`（默认 `"file"`），可提供 `headers`。`maxFileSize` 单位为字节，`limit: 0` 表示不限制数量。`fileList` 提供文件及状态；`cancel()` 中止当前上传，`removeFile(index)` 移除条目。
+`succeeded` 和 `failed` 的第一个参数是文件 URL。需要文件名、上传进度或状态时，在 `onChanged: function(file, files) { ... }` 中读取 `file.name`、`file.percentage` 和 `file.status`。
+
+默认 `autoUpload: false`，示例只选择本地文件。`maxFileSize` 以字节为单位，`limit: 0` 表示不限数量。设置 HTTP(S) 地址 `action` 后，调用 `submit()` 提交所有待上传和失败的文件，或调用 `upload(index)` 重试指定文件。
+
+内置请求使用 multipart，`fieldName` 默认为 `"file"`。可用 `headers` 设置请求头，用 `data` 添加字段。字段值为对象或数组时会按 JSON 发送。请求头或字段名无效时会触发 `failed`，修正后可以重新提交。
+
+开启 `autoUpload` 后，上传过程中新增的文件会排队。`beforeUpload` 返回 `false` 时，当前文件保留在列表中，后续文件继续上传。`abort(file)` 只取消一项，`cancel()` 停止整个队列，`removeFile(index)` 移除指定项。
+
+从开始校验到请求结束，`uploading` 保持为 `true`。首次收到 `changed` 且文件状态为 `"uploading"` 时，同步调用 `abort(file)` 可以阻止该文件的请求发出。请求完成后，可在 `changed` 中清除成功项或重试失败项。应用直接替换 `fileList` 并移除当前文件或更改其 URL 时，旧任务会取消，其余排队文件继续上传。
+
+使用 `addDirectories()` 添加目录时，`file.relativePath` 从所选目录内部开始。例如，选择 `photos` 后，`photos/2026/a.jpg` 的相对路径为 `2026/a.jpg`。文件或目录的本地 URL 不能带查询参数或片段。
+
+Qt 5.15.2 单线程 WebAssembly Kit 缺少 Qt 的 HTTP multipart 接口，上传时需要由应用提供 `httpRequest(options)`。这个函数可以返回 Promise，也可以在成功时调用 `options.onSuccess(response)`、失败时调用 `options.onError(message)`，并通过 `options.onProgress(percentage)` 报告进度。
 
 用 `app.message.open("已保存")` 显示消息，第 3.2 节的完整窗口演示了按钮触发消息的用法。也可通过 `app.useApp()` 获取当前实例的管理器。`EApp` 是内容容器，需放入已有窗口；保存数据或调用服务的逻辑由应用实现。
 
@@ -522,32 +603,50 @@ EECharts {
         series: [{type: "bar", data: [12, 20, 16]}]
     })
 
-    onFailed: console.log(message)
+    onFailed: function(message) { console.warn(message) }
 }
 ```
 
 该组件的 ECharts 脚本、HTML 和桥接资源在插件内本地打包，加载图表引擎不需要 CDN；远程数据或图片是否需要网络由你的 `option` 决定。`option` 必须能通过 JSON 传输，因此 JavaScript formatter 函数不能通过此桥接发送。读取 `ready` / `errorString`，使用 `setOption()`、`dispatchAction()` 等方法，并监听 `clicked`、`legendSelected`、`dataZoomed`。
 
-使用 Qt 5 的 `EECharts` 时，将最小宿主的 `main.cpp` 增加头文件：
+如果 ECharts 拒绝配置，可调用 `clear()` 恢复为空图表，或调用 `setOption(validOption)` 替换配置。等到 `ready` 为真后再发送图表操作。
+
+在第 3.2 节的 `main.cpp` 中，将以下代码放在已有的 Qt 头文件之后，按应用使用的 Qt Kit 引入 WebEngine。
 
 ```cpp
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+#include <QtWebEngineQuick/qtwebenginequickglobal.h>
+#else
 #include <QtWebEngine/qtwebengineglobal.h>
+#endif
 ```
 
-在构造 `QGuiApplication` **之前**调用：
+在 `main()` 中，将初始化调用放在构造 `QGuiApplication` 的前一行。
 
 ```cpp
-QtWebEngine::initialize();
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    QtWebEngineQuick::initialize();
+#else
+    QtWebEngine::initialize();
+#endif
+    QGuiApplication app(argc, argv);
 ```
 
-并在应用 CMake 中增加依赖：
+在应用 `CMakeLists.txt` 的 `add_executable(MyEuiApp ...)` 后加入以下依赖。
 
 ```cmake
-find_package(Qt5 5.15 REQUIRED COMPONENTS WebEngine WebChannel)
-target_link_libraries(MyEuiApp PRIVATE Qt5::WebEngine Qt5::WebChannel)
+if(QT_VERSION_MAJOR EQUAL 6)
+    find_package(Qt6 REQUIRED COMPONENTS WebEngineQuick WebChannel)
+    target_link_libraries(MyEuiApp PRIVATE Qt6::WebEngineQuick Qt6::WebChannel)
+else()
+    find_package(Qt5 5.15 REQUIRED COMPONENTS WebEngine WebChannel)
+    target_link_libraries(MyEuiApp PRIVATE Qt5::WebEngine Qt5::WebChannel)
+endif()
 ```
 
-Gallery 已实现宿主初始化，可参考 [example/src/main.cpp](../example/src/main.cpp)。`QT_QUICK_BACKEND=software` 下 `EECharts` 显示不可用说明，不创建 WebEngine 图表视图。启用该组件时应移除这项环境变量，并验证目标机器的图形后端。不要将 Qt Quick 软件场景图与 `QT_OPENGL=software` 混为同一设置。
+Gallery 使用相同的启动顺序。部署应用时，一起分发与 Kit 匹配的 `QtWebEngineProcess`、Qt WebEngine 资源、语言文件和 QML 模块。[Gallery 入口](../example/src/main.cpp) · [Qt WebEngine 部署指南](https://doc.qt.io/qt-6/qtwebengine-deploying.html)
+
+设置 `QT_QUICK_BACKEND=software` 时，`EECharts` 会显示不可用说明。使用交互图表时，请选择支持图形 API 的 Qt Quick 场景图后端。若渲染进程退出，可从 `failed(message)` 或 `errorString` 读取原因。Windows 上的 `QT_OPENGL=software` 用于选择 OpenGL 的软件实现。
 
 ### 4.6 布局、悬浮按钮与边框效果
 
@@ -681,6 +780,8 @@ EWizard {
 头像、轮播、图片预览、上传、图片对比和视觉效果示例使用随 Gallery 打包的本地图片，无需下载远程示例图片。图片预览只在打开并启用缩略图时加载缩略图；错误示例需点击后才触发。
 
 示例中的 `qrc:/example/images/gallery/...` 属于 Gallery 资源。复制到自己的应用时，将图片 URL 替换为自己的本地或 qrc 资源，并在应用的资源文件中声明；接入图片组件不需要复制 Gallery 的全部图片。资源来源与许可见[图片资源说明](../assets/images/gallery/README.md)。
+
+`EImage` 和 `EImageViewer` 的 `downloadPreview(fileUrl)` 将预览中的原图保存到本地文件。可直接传入保存选择器返回的文件 URL。保存网络图片时，`downloadBusy` 为 `true`。收到 `downloaded` 后即可读取文件。下载失败会发出 `downloadFailed`，保留原文件，允许重试。
 
 ![EUI 1.3.2 使用本地资源的图片示例](screenshots/1.3.2/image-zh.png)
 
