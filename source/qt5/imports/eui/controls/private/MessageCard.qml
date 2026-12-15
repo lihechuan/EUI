@@ -9,9 +9,8 @@ Item {
     property var entry
     property Item manager
     property real exitY: y
-    property real enterY: y
-    property real targetX: x
-    property real targetY: y
+    property real targetX: 0
+    property real targetY: 0
     property bool closing: false
     property bool hovered: false
     property string key: entry.key
@@ -34,6 +33,7 @@ Item {
     property Component contentComponent: manager.contentFor(notification.key)
 
     readonly property real animationOffset: Math.max(32, height)
+    readonly property real layoutY: targetY + (bottomPlacement ? 10 - edgeOffset : edgeOffset - 10)
     readonly property real contentWidth: Math.min(contentComponent ? contentLoader.implicitWidth
         : content.implicitWidth, maxContentWidth)
     readonly property bool bottomPlacement: messagePlacement === EPlacement.Bottom
@@ -63,7 +63,8 @@ Item {
         )
 
     function relayout() {
-        layoutAnim.start()
+        enterAnim.stop()
+        layoutAnim.restart()
     }
 
     function restartTimer() {
@@ -76,6 +77,7 @@ Item {
             return
         closing = true
         closeTimer.stop()
+        fadeIn.stop()
         enterAnim.stop()
         layoutAnim.stop()
         exitY = notification.y + (bottomPlacement ? animationOffset : -animationOffset)
@@ -84,16 +86,13 @@ Item {
 
     function open() {
         const pos = ELayout.calculatePosition(messagePlacement, notification)
-        const finalX = pos.x
-        const finalY = pos.y + (bottomPlacement ? 10 - edgeOffset : edgeOffset - 10)
-        notification.y = finalY + (bottomPlacement ? animationOffset : -animationOffset)
-        notification.x = finalX
+        targetX = pos.x
+        targetY = pos.y
+        notification.y = layoutY + (bottomPlacement ? animationOffset : -animationOffset)
+        notification.x = targetX
         notification.opacity = 0
-        enterY = finalY
-        Qt.callLater(function() {
-            if (!notification.closing)
-                enterAnim.start()
-        })
+        fadeIn.start()
+        enterAnim.start()
     }
 
     opacity: 0
@@ -104,31 +103,38 @@ Item {
         : 0)
         + 16
 
-    Component.onDestruction: ELayout.releasePosition(messagePlacement, notification)
     Component.onCompleted: {
         notification.hovered = messageHover.hovered
         open()
         manager.opened(key)
     }
+    Component.onDestruction: {
+        const affected = ELayout.releasePosition(messagePlacement, notification)
+        for (let index = 0; index < affected.length; ++index) {
+            const item = affected[index]
+            if (item && !item.closing && typeof item.relayout === "function")
+                item.relayout()
+        }
+    }
 
-    ParallelAnimation {
+    NumberAnimation {
         id: enterAnim
 
-        NumberAnimation {
-            duration: 300
-            property: "y"
-            target: notification
-            to: notification.enterY
-            easing.type: Easing.OutCubic
-        }
-        NumberAnimation {
-            to: 1
-            from: 0
-            duration: 300
-            property: "opacity"
-            target: notification
-            easing.type: Easing.OutCubic
-        }
+        duration: 300
+        property: "y"
+        target: notification
+        to: notification.layoutY
+        easing.type: Easing.OutCubic
+    }
+    NumberAnimation {
+        id: fadeIn
+
+        to: 1
+        from: 0
+        duration: 300
+        property: "opacity"
+        target: notification
+        easing.type: Easing.OutCubic
     }
     ParallelAnimation {
         id: layoutAnim
@@ -144,9 +150,8 @@ Item {
             duration: 300
             property: "y"
             target: notification
+            to: notification.layoutY
             easing.type: Easing.InOutCubic
-            to: notification.targetY
-                + (notification.bottomPlacement ? 10 - notification.edgeOffset : notification.edgeOffset - 10)
         }
     }
     ParallelAnimation {
@@ -269,7 +274,7 @@ Item {
     TapHandler {
         gesturePolicy: TapHandler.DragThreshold
 
-        onTapped: {
+        onTapped: function(eventPoint) {
             const point = closeButton.mapFromItem(notification, eventPoint.position.x, eventPoint.position.y)
             if (closeButton.visible && closeButton.contains(point))
                 return

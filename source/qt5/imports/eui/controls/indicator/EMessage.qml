@@ -55,19 +55,24 @@ Item {
             : String(value)
     }
 
-    function notifyClick(key) {
-        const callback = callbacks["$" + key]
-        if (callback && typeof callback.onClick === "function")
-            callback.onClick(key)
-        clicked(key)
-    }
-
     function scheduleRemoval(key) {
         const normalizedKey = String(key)
         if (pendingRemovalKeys.indexOf(normalizedKey) >= 0)
             return
         pendingRemovalKeys = pendingRemovalKeys.concat([normalizedKey])
         removalTimer.restart()
+    }
+
+    function notifyClick(key) {
+        const callback = callbacks["$" + key]
+        if (callback && typeof callback.onClick === "function") {
+            try {
+                callback.onClick(key)
+            } catch (error) {
+                console.warn("EMessage onClick failed", error)
+            }
+        }
+        clicked(key)
     }
 
     function close(key) {
@@ -117,26 +122,20 @@ Item {
         if (index < 0)
             return false
 
-        const item = repeater.itemAt(index)
-        const affected = item ? ELayout.releasePosition(item.messagePlacement, item) : []
         listModel.remove(index)
-        const shouldRelayout = !clearing
         if (clearing && listModel.count === 0)
             clearing = false
-        const callback = callbacks["$" + normalizedKey]
-        delete callbacks["$" + normalizedKey]
-        if (callback && typeof callback.onClose === "function")
-            callback.onClose(normalizedKey)
-        closed(normalizedKey)
-
-        if (!shouldRelayout)
-            return true
-
-        for (let affectedIndex = 0; affectedIndex < affected.length; ++affectedIndex) {
-            const affectedItem = affected[affectedIndex]
-            if (affectedItem && typeof affectedItem.relayout === "function")
-                affectedItem.relayout()
+        const callbackKey = "$" + normalizedKey
+        const callback = callbacks[callbackKey]
+        delete callbacks[callbackKey]
+        if (callback && typeof callback.onClose === "function") {
+            try {
+                callback.onClose(normalizedKey)
+            } catch (error) {
+                console.warn("EMessage onClose failed", error)
+            }
         }
+        closed(normalizedKey)
         return true
     }
 
@@ -144,24 +143,10 @@ Item {
         const isOptionsObject = message !== null && typeof message === "object"
         const options = isOptionsObject ? message : {}
         const messageValue = isOptionsObject ? options.message : message
-        const messageText = String(messageValue === undefined || messageValue === null
-                                    ? ""
-                                    : messageValue)
-
-        const keyValue = isOptionsObject && options.key !== undefined
-                         ? options.key
-                         : key
-        const messageKey = keyValue === undefined || keyValue === null || keyValue === ""
-                           ? RandomUtils.nanoid()
-                           : String(keyValue)
-
-        const durationValue = isOptionsObject && options.duration !== undefined
-                              ? options.duration
-                              : duration
+        const messageText = String(messageValue === undefined || messageValue === null ? "" : messageValue)
+        const durationValue = isOptionsObject && options.duration !== undefined ? options.duration : duration
         const durationNumber = Number(durationValue)
-        const messageDuration = isFinite(durationNumber)
-                                ? Math.max(0, durationNumber)
-                                : control.duration
+        const messageDuration = isFinite(durationNumber) ? Math.max(0, durationNumber) : control.duration
 
         const styleType = option(options, "styleType", control.styleType)
         const type = option(options, "type", control.type)
@@ -193,8 +178,17 @@ Item {
                 return ""
         }
 
-        callbacks["$"
-            + messageKey] = {onClose: options.onClose, onClick: options.onClick, contentComponent: options.contentComponent}
+        const keyValue = option(options, "key", key)
+        let messageKey = keyValue === undefined || keyValue === null ? "" : String(keyValue)
+        while (!messageKey || callbacks["$" + messageKey])
+            messageKey = RandomUtils.nanoid()
+        if (clearing)
+            clearing = false
+        callbacks["$" + messageKey] = {
+            onClose: options.onClose,
+            onClick: options.onClick,
+            contentComponent: options.contentComponent
+        }
         listModel.append({
             zIndex: option(options, "zIndex", EControlConfig.valueFor(control, "zIndex", 0)),
             message: messageText,
@@ -234,7 +228,9 @@ Item {
     Repeater {
         id: repeater
 
-        model: ListModel { id: listModel }
+        model: ListModel {
+            id: listModel
+        }
         parent: control.appendTo || control.Overlay.overlay
         delegate: Private.MessageCard {
             entry: model

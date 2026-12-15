@@ -99,7 +99,14 @@ Item {
     }
 
     Component.onCompleted: notification.open()
-    Component.onDestruction: ELayout.releasePosition(messagePlacement, notification)
+    Component.onDestruction: {
+        const affected = ELayout.releasePosition(messagePlacement, notification)
+        for (let index = 0; index < affected.length; ++index) {
+            const item = affected[index]
+            if (item && !item.closing && typeof item.relayout === "function")
+                item.relayout()
+        }
+    }
 
     ParallelAnimation {
         id: enterAnimation
@@ -136,8 +143,8 @@ Item {
             to: notification.targetY
                 + (notification.topPlacement ? notification.edgeOffset - 10 : 10 - notification.edgeOffset)
             duration: notification.topPlacement
-                      ? Math.max(0, manager.animationDuration + 100)
-                      : Math.max(0, manager.animationDuration)
+                ? Math.max(0, manager.animationDuration + 100)
+                : Math.max(0, manager.animationDuration)
         }
     }
     ParallelAnimation {

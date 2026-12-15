@@ -70,8 +70,13 @@ Item {
 
     function notifyClick(key) {
         const callback = callbacks["$" + key]
-        if (callback && typeof callback.onClick === "function")
-            callback.onClick(key)
+        if (callback && typeof callback.onClick === "function") {
+            try {
+                callback.onClick(key)
+            } catch (error) {
+                console.warn("ENotification onClick failed", error)
+            }
+        }
         clicked(key)
     }
 
@@ -167,27 +172,20 @@ Item {
         if (index < 0)
             return false
 
-        const item = repeater.itemAt(index)
-        const affected = item
-                         ? ELayout.releasePosition(item.messagePlacement, item)
-                         : []
-        const shouldRelayout = !clearing
         listModel.remove(index)
         if (clearing && listModel.count === 0)
             clearing = false
-        const callback = callbacks["$" + normalizedKey]
-        delete callbacks["$" + normalizedKey]
-        if (callback && typeof callback.onClose === "function")
-            callback.onClose(normalizedKey)
-        control.closed(normalizedKey)
-        if (!shouldRelayout)
-            return true
-
-        for (let affectedIndex = 0; affectedIndex < affected.length; ++affectedIndex) {
-            const affectedItem = affected[affectedIndex]
-            if (affectedItem && typeof affectedItem.relayout === "function")
-                affectedItem.relayout()
+        const callbackKey = "$" + normalizedKey
+        const callback = callbacks[callbackKey]
+        delete callbacks[callbackKey]
+        if (callback && typeof callback.onClose === "function") {
+            try {
+                callback.onClose(normalizedKey)
+            } catch (error) {
+                console.warn("ENotification onClose failed", error)
+            }
         }
+        control.closed(normalizedKey)
         return true
     }
 
@@ -195,36 +193,23 @@ Item {
         const isOptionsObject = messageValue !== null && typeof messageValue === "object"
         const options = isOptionsObject ? messageValue : ({})
         const nextMessage = isOptionsObject && options.message !== undefined
-                           ? options.message
-                           : (messageValue === undefined || isOptionsObject ? control.message : messageValue)
-        const nextTitle = isOptionsObject && options.title !== undefined
-                        ? options.title
-                        : control.title
+            ? options.message
+            : (messageValue === undefined || isOptionsObject ? control.message : messageValue)
+        const nextTitle = isOptionsObject && options.title !== undefined ? options.title : control.title
         const messageText = String(nextMessage === undefined || nextMessage === null ? "" : nextMessage)
         const titleText = String(nextTitle === undefined || nextTitle === null ? "" : nextTitle)
 
-        const keyValue = isOptionsObject && options.key !== undefined
-                       ? options.key
-                       : RandomUtils.nanoid()
-        const notificationKey = keyValue === undefined || keyValue === null || keyValue === ""
-                              ? RandomUtils.nanoid()
-                              : String(keyValue)
-
         const durationValue = isOptionsObject && options.duration !== undefined
-                            ? options.duration
-                            : control.duration
+            ? options.duration : control.duration
         const durationNumber = Number(durationValue)
-        const notificationDuration = isFinite(durationNumber)
-                                    ? Math.max(0, durationNumber)
-                                    : control.duration
+        const notificationDuration = isFinite(durationNumber) ? Math.max(0, durationNumber) : control.duration
 
-        if (option(options, "grouping", control.grouping)) {
+        if (option(options, "grouping", control.grouping) && !options.contentComponent) {
             for (let index = 0; index < listModel.count; ++index) {
                 const existing = listModel.get(index)
                 const existingItem = repeater.itemAt(index)
-                if (existing.title === titleText
-                        && existing.message === messageText
-                        && (!existingItem || !existingItem.closing)) {
+                if (existing.title === titleText && existing.message === messageText
+                    && !contentFor(existing.key) && (!existingItem || !existingItem.closing)) {
                     return existing.key
                 }
             }
@@ -233,11 +218,20 @@ Item {
         const style = option(options, "styleType", control.styleType)
         const itemType = option(options, "type", control.type)
         const notificationStyleType = itemType !== EStyle.Default ? itemType : style
-        const notificationPlacement = normalizePlacement(
-                    option(options, "placement", control.placement))
+        const notificationPlacement = normalizePlacement(option(options, "placement", control.placement))
 
-        callbacks["$"
-            + notificationKey] = {onClose: options.onClose, onClick: options.onClick, contentComponent: options.contentComponent, progress: option(options, "progress", control.progress)}
+        const keyValue = options.key
+        let notificationKey = keyValue === undefined || keyValue === null ? "" : String(keyValue)
+        while (!notificationKey || callbacks["$" + notificationKey])
+            notificationKey = RandomUtils.nanoid()
+        if (clearing)
+            clearing = false
+        callbacks["$" + notificationKey] = {
+            onClose: options.onClose,
+            onClick: options.onClick,
+            contentComponent: options.contentComponent,
+            progress: option(options, "progress", control.progress)
+        }
         listModel.append({
             progress: !!option(options, "progress", control.progress),
             closeIcon: option(options, "closeIcon", control.closeIcon),
