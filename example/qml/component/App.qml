@@ -13,6 +13,7 @@ EApplicationWindow {
     property string currentSource: "Overview.qml"
     property bool asynchronousLoading: typeof galleryAsyncLoading === "undefined" || galleryAsyncLoading
 
+    readonly property var navigationTexts: ELocale.texts
     readonly property int navigationWidth: navigationExpanded ? 232 : 64
     readonly property var pages: {
         exampleCatalog.groups
@@ -30,19 +31,6 @@ EApplicationWindow {
         exampleLoader.setSource(currentSource)
     }
 
-    function showComponent(item) {
-        if (!item || !item.source)
-            return
-        if (currentComponent === item.index && exampleLoader.item) {
-            exampleLoader.item.contentY = 0
-            return
-        }
-        currentComponent = item.index
-        currentSource = item.source
-        exampleLoader.source = ""
-        exampleLoader.setSource(currentSource, { selectedComponent: currentComponent })
-    }
-
     function syncNavigation() {
         for (let group = 0; group < pages.length && currentComponent.length > 0; ++group) {
             for (let index = 0; index < pages[group].children.length; ++index) {
@@ -54,6 +42,21 @@ EApplicationWindow {
             }
         }
         Qt.callLater(syncNavigationEntry)
+    }
+
+    function showComponent(item) {
+        if (!item || !item.source)
+            return
+        if (currentComponent === item.index && exampleLoader.item) {
+            exampleLoader.item.contentY = 0
+            return
+        }
+        if (exampleLoader.item)
+            exampleLoader.item.visible = false
+        currentComponent = item.index
+        currentSource = item.source
+        exampleLoader.source = ""
+        exampleLoader.setSource(currentSource, { selectedComponent: currentComponent })
     }
 
     function syncNavigationEntry() {
@@ -283,7 +286,8 @@ EApplicationWindow {
                     boundsBehavior: Flickable.StopAtBounds
                     contentHeight: navigationColumn.implicitHeight
                     height: Math.max(0, sidebarColumn.height - overviewButton.height
-                        - (searchInput.visible ? searchInput.height + sidebarColumn.spacing : 0) - sidebarColumn.spacing)
+                        - (searchInput.visible ? searchInput.height + sidebarColumn.spacing : 0)
+                        - sidebarColumn.spacing)
 
                     Column {
                         id: navigationColumn
@@ -351,7 +355,8 @@ EApplicationWindow {
                                     onClicked: {
                                         if (!window.navigationExpanded)
                                             window.navigationExpanded = true
-                                        window.openedGroup = window.openedGroup === category.group.index ? "" : category.group.index
+                                        window.openedGroup = window.openedGroup === category.group.index
+                                            ? "" : category.group.index
                                     }
                                 }
                                 Column {
@@ -378,8 +383,9 @@ EApplicationWindow {
                                             width: parent.width
                                             Accessible.selected: selected
                                             objectName: "galleryNavEntry"
-                                            Accessible.description: entry.isNew ? ELocale.texts.ComponentNewVersion.arg(entry.introducedIn)
-                                                : entry.demo ? ELocale.texts.GalleryDemoDescription : ""
+                                            Accessible.description: entry.isNew
+                                                ? window.navigationTexts.ComponentNewVersion.arg(entry.introducedIn)
+                                                : entry.demo ? window.navigationTexts.GalleryDemoDescription : ""
                                             background: ERectangle {
                                                 radius: 5
                                                 color: entryButton.selected ? GalleryStyle.selection
@@ -403,7 +409,8 @@ EApplicationWindow {
                                                     color: GalleryStyle.text
                                                     font.pixelSize: GalleryStyle.bodySize
                                                     anchors.verticalCenter: parent.verticalCenter
-                                                    width: Math.max(0, parent.width - (demoBadge.visible ? demoBadge.width + 8 : 0)
+                                                    width: Math.max(0, parent.width
+                                                        - (demoBadge.visible ? demoBadge.width + 8 : 0)
                                                         - (newBadge.visible ? newBadge.width + 8 : 0))
                                                 }
                                                 ETag {
@@ -415,8 +422,8 @@ EApplicationWindow {
                                                     styleType: EStyle.Success
                                                     anchors.right: parent.right
                                                     objectName: "galleryNavNewBadge"
-                                                    text: ELocale.texts.ComponentNew
                                                     visible: entryButton.entry.isNew
+                                                    text: window.navigationTexts.ComponentNew
                                                     anchors.verticalCenter: parent.verticalCenter
 
                                                     onClicked: window.showComponent(entryButton.entry)
@@ -431,8 +438,8 @@ EApplicationWindow {
                                                     anchors.right: parent.right
                                                     visible: entryButton.entry.demo
                                                     objectName: "galleryNavDemoBadge"
-                                                    text: ELocale.texts.GalleryDemoLabel
                                                     anchors.verticalCenter: parent.verticalCenter
+                                                    text: window.navigationTexts.GalleryDemoLabel
 
                                                     onClicked: window.showComponent(entryButton.entry)
                                                 }
@@ -445,7 +452,7 @@ EApplicationWindow {
                                                 showArrow: false
                                                 placement: EPlacement.Right
                                                 objectName: "galleryNavDemoTooltip"
-                                                text: ELocale.texts.GalleryDemoDescription
+                                                text: window.navigationTexts.GalleryDemoDescription
                                                 visible: entryButton.entry.demo && entryButton.hovered
                                                     && entryButton.Window.window && entryButton.Window.window.visible
                                             }
@@ -504,7 +511,8 @@ EApplicationWindow {
                             radius: 5
                             color: GalleryStyle.hover
                         }
-                        accessibleName: window.navigationExpanded ? ELocale.texts.CollapseNavigation : ELocale.texts.ExpandNavigation
+                        accessibleName: window.navigationExpanded
+                            ? ELocale.texts.CollapseNavigation : ELocale.texts.ExpandNavigation
 
                         onClicked: window.navigationExpanded = !window.navigationExpanded
                     }

@@ -29,6 +29,67 @@ TestCase {
         return entries
     }
 
+    function test_unloadPageBeforeLayout() {
+        if (typeof failOnWarning === "function")
+            failOnWarning(/.*(invalid context|updateExampleCount|TypeError:|ReferenceError:).*/)
+        const loader = createTemporaryObject(tableLoader, testCase)
+        compare(loader.status, Loader.Ready)
+        loader.active = false
+        wait(0)
+        compare(loader.item, null)
+        loader.active = true
+        tryCompare(loader.item, "layoutReady", true)
+    }
+
+    function test_overviewPreviewOnLanguageChange() {
+        const overview = createTemporaryObject(overviewComponent, testCase, {width: 960, height: 720})
+        const table = findChild(overview, "galleryTablePreview")
+        verify(table !== null)
+        for (const language of ["en", "zh", "en"]) {
+            ELocale.language = language
+            verify(findChild(overview, "galleryTablePreview") === table)
+            compare(table.columns[0].label, ELocale.texts.Project)
+            compare(findChild(overview, "galleryFeaturedTable").text, ELocale.texts.Table)
+        }
+    }
+
+    function test_groupedTablePreview() {
+        const loader = createTemporaryObject(tableLoader, testCase)
+        const page = loader.item
+        tryVerify(function() { return findChild(page, "advancedEditingTable") !== null })
+        verify(waitForItemPolished(page))
+        compare(findChild(page, "showcaseETableAvatars"), null)
+        const table = findChild(page, "advancedEditingTable")
+        for (const language of ["en", "zh", "en"]) {
+            ELocale.language = language
+            compare(table.model[0].department, ELocale.texts.DemoDevelopment)
+            compare(table.model[1].department, ELocale.texts.Design)
+        }
+        GalleryUtils.loadExamples(testCase, page)
+        verify(findChild(page, "showcaseETableAvatars") !== null)
+    }
+
+    function test_virtualTreeOnLanguageChange() {
+        const loader = createTemporaryObject(treeLoader, testCase)
+        const tree = loader.item
+        const rows = findChild(tree, "treeRows")
+        verify(rows !== null)
+        for (const language of ["en", "zh", "en"]) {
+            ELocale.language = language
+            tryCompare(rows, "count", 1000)
+            rows.positionViewAtIndex(999, ListView.End)
+            tryVerify(function() { return rows.itemAtIndex(999) !== null })
+            const label = language === "en" ? "Node 1000" : "节点 1000"
+            compare(rows.itemAtIndex(999).entry.label, label)
+            verify(tree.select("999"))
+            compare(tree.currentNode.label, label)
+            rows.positionViewAtBeginning()
+        }
+        loader.active = false
+        wait(0)
+        compare(loader.item, null)
+    }
+
     function test_overviewNewComponents() {
         const overview = createTemporaryObject(overviewComponent, testCase, {width: 960, height: 720})
         const expected = []
@@ -46,6 +107,56 @@ TestCase {
             compare(exampleCatalog.find(name).isNew, exampleUpdater.currentVersion === "1.2.0")
         }
         compare(findChild(overview, "galleryNewComponents").visible, expected.length > 0)
+    }
+
+    function test_overviewTooltipDuringNavigation() {
+        if (typeof failOnWarning === "function")
+            failOnWarning(/.*cannot find any window to open popup in.*/)
+        const window = createTemporaryObject(appComponent, null)
+        verify(window !== null)
+        try {
+            const loader = findChild(window, "galleryLoader")
+            verify(waitForRendering(window.contentItem))
+            tryCompare(loader, "status", Loader.Ready)
+            const page = loader.item
+            const card = findChild(page, "galleryFeaturedInput")
+            verify(card !== null)
+            page.contentY = Math.max(0, card.mapToItem(page.contentItem, 0, 0).y - 24)
+            verify(waitForItemPolished(page))
+            card.hoverEnabled = true
+            mouseMove(card, 8, 10)
+            tryCompare(card, "hovered", true)
+            window.showComponent(exampleCatalog.find("EFolderPicker"))
+            tryCompare(loader, "status", Loader.Ready)
+            compare(loader.item.selectedComponent, "EFolderPicker")
+            wait(550)
+        } finally {
+            window.close()
+        }
+    }
+
+    function test_sliderDocumentationResize() {
+        const api = createTemporaryObject(sliderDocumentation, testCase)
+        for (const width of [997, 540, 997]) {
+            api.width = width
+            ELocale.language = width === 540 ? "en" : "zh"
+            verify(waitForItemPolished(api))
+            const viewport = findChild(api, "galleryApiTableViewport")
+            compare(viewport.contentWidth, viewport.width)
+            const row = findChild(api, "galleryApiRow")
+            compare(row.entry.name, "value")
+            const details = findChild(row, "galleryApiDetails")
+            const description = findChild(row, "galleryApiDescription")
+            const value = findChild(row, "galleryApiDefaultValue")
+            compare(value.text, "0")
+            verify(details.text.indexOf("from") >= 0 && details.text.indexOf("to") >= 0)
+            verify(details.y >= description.y + description.implicitHeight)
+            verify(row.height >= details.y + details.implicitHeight)
+            if (width === 540)
+                verify(description.y >= value.parent.y + value.implicitHeight)
+            else
+                verify(description.x + description.width <= value.parent.x)
+        }
     }
 
     function test_localizedNavigationBadge(data) {
@@ -117,6 +228,35 @@ TestCase {
 
         width: 640
         height: 480
+    }
+    Component {
+        id: treeLoader
+
+        Loader {
+            width: 480
+            height: 260
+            sourceComponent: ETree {
+                model: exampleData.models.ManyNodes
+            }
+        }
+    }
+    Component {
+        id: tableLoader
+
+        Loader {
+            width: 960
+            height: 710
+            sourceComponent: Gallery.DataExamples {
+                selectedComponent: "ETable"
+            }
+        }
+    }
+    Component {
+        id: sliderDocumentation
+
+        Gallery.ExampleApi {
+            componentName: "ESlider"
+        }
     }
     Component {
         id: overviewComponent
