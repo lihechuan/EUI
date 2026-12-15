@@ -1,5 +1,7 @@
 #include <QQmlContext>
+#include <QLibraryInfo>
 #include <QFontDatabase>
+#include <QVersionNumber>
 #include <QGuiApplication>
 
 #include "EUI.h"
@@ -254,9 +256,16 @@ void EUI::registerTypes(const char *uri) const
                                             return new EAnimation(engine);
                                         });
 
+    // A plugin built with an older Qt 6 SDK may run on a newer engine.
+    const bool explicitOverrides = QLibraryInfo::version() >= QVersionNumber(6, 12);
     for (const auto &type : PublicTypes)
-        qmlRegisterType(
-            QUrl(QStringLiteral("qrc:/qt/qml/EUI/") + QString::fromLatin1(type.path)), uri, major, minor, type.name);
+    {
+        QString path = QString::fromLatin1(type.path);
+        if (explicitOverrides && (qstrcmp(type.name, "ETransfer") == 0 || qstrcmp(type.name, "ETreeSelect") == 0
+                                  || qstrcmp(type.name, "EUpload") == 0))
+            path.replace(QStringLiteral(".qml"), QStringLiteral(".qt612.qml"));
+        qmlRegisterType(QUrl(QStringLiteral("qrc:/qt/qml/EUI/") + path), uri, major, minor, type.name);
+    }
     for (const auto &type : PrivateTypes)
         qmlRegisterType(QUrl(QStringLiteral("qrc:/qt/qml/EUI/") + QString::fromLatin1(type.path)),
                         "EUI.Private",

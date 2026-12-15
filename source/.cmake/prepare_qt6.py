@@ -142,6 +142,17 @@ def prepare(source, destination):
         alias = file.text
         file.set('alias', file.get('alias', alias))
         file.text = (destination / 'imports' / alias).as_posix()
+
+    # Keep the original form files readable by older engines sharing the same Qt 6 plugin.
+    overrides = destination / 'overrides'
+    overrides.mkdir(exist_ok=True)
+    group = ET.SubElement(resource.getroot(), 'qresource', prefix='/qt/qml/EUI/controls/form')
+    for name in ('ETransfer', 'ETreeSelect', 'EUpload'):
+        source_file = module / 'controls/form' / f'{name}.qml'
+        text = replace(source_file.read_text(encoding='utf-8'), 'property var data:', 'override property var data:')
+        target = overrides / f'{name}.qt612.qml'
+        target.write_text(text, encoding='utf-8')
+        ET.SubElement(group, 'file', alias=target.name).text = target.as_posix()
     resource.write(destination / 'eui.qrc', encoding='utf-8')
 
 
