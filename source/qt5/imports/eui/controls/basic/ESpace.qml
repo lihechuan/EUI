@@ -154,11 +154,11 @@ Item {
                 target: modelData
                 property: "height"
                 restoreMode: Binding.RestoreBindingOrValue
-                when: geometryOverride.position !== null && modelData.visible
-                    && control.horizontal && control.alignment === "stretch"
                 value: geometryOverride.position && geometryOverride.position.height !== null
                     ? geometryOverride.position.height
                     : 0
+                when: geometryOverride.position !== null && modelData.visible
+                    && control.horizontal && control.alignment === "stretch"
             }
         }
     }

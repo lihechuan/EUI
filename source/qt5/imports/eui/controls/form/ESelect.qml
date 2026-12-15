@@ -159,6 +159,7 @@ ComboBox {
             if (error)
                 searchFailed(String(error))
         }
+
         try {
             const result = remoteMethod(query)
             if (result && typeof result.then === "function")
@@ -169,7 +170,9 @@ ComboBox {
                 })
             else
                 finish(result, "")
-        } catch (error) { finish(null, error) }
+        } catch (error) {
+            finish(null, error)
+        }
     }
 
     function selectValue(key) {

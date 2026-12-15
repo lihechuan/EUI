@@ -438,12 +438,18 @@ Control {
                     }
                 }
                 Loader {
-                    readonly property var cellData: ({date: cell.dateValue, text: model.day, disabled: !cell.available,
-                        isSelected: cell.selected, inRange: cell.inRange, isCurrent: cell.currentMonth,
-                        row: Math.floor(index / 7), column: index % 7, timestamp: cell.dateValue.getTime(), type: model.today
-                            ? "today"
-                            : cell.currentMonth ? "normal"
-                            : "other-month"})
+                    readonly property var cellData: ({
+                        date: cell.dateValue,
+                        text: model.day,
+                        disabled: !cell.available,
+                        isSelected: cell.selected,
+                        inRange: cell.inRange,
+                        isCurrent: cell.currentMonth,
+                        row: Math.floor(index / 7),
+                        column: index % 7,
+                        timestamp: cell.dateValue.getTime(),
+                        type: model.today ? "today" : cell.currentMonth ? "normal" : "other-month"
+                    })
 
                     anchors.fill: parent
                     active: control.cellComponent !== null

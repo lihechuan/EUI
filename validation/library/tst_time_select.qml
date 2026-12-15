@@ -61,8 +61,8 @@ TestCase {
         ETimeSelect {
             step: 30
             end: "10:00"
-            start: "08:00"
             editable: true
+            start: "08:00"
         }
     }
 }

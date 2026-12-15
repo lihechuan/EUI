@@ -32,6 +32,7 @@ Switch {
             return false
         const revision = ++guardState.revision
         const previous = previousChecked === undefined ? checked : Boolean(previousChecked)
+
         function reject(error) {
             return finish(false, String(error))
         }
@@ -40,7 +41,8 @@ Switch {
             if (!control || revision !== guardState.revision || !guardState.invalidate())
                 return false
             const accepted = control.enabled && allowed !== false
-            if (control.checked !== (accepted ? Boolean(nextChecked) : previous))
+            const target = accepted ? Boolean(nextChecked) : previous
+            if (control.checked !== target)
                 control.toggle()
             if (accepted)
                 guardState.syncValue()
@@ -61,7 +63,9 @@ Switch {
                     toggle()
                 guardState.pending = true
                 EValueUtils.setSwitchLoading(control, true)
-                result.then(function(allowed) { return finish(allowed) }, reject)
+                result.then(function(allowed) {
+                    return finish(allowed)
+                }, reject)
                 return true
             }
             return finish(result)
@@ -122,7 +126,6 @@ Switch {
                 easing.bezierCurve: [0.645, 0.045, 0.355, 1, 1, 1]
             }
         }
-
         ERectangle {
             y: 2
             height: width
@@ -184,7 +187,8 @@ Switch {
         guardState.ready = true
     }
     onToggled: {
-        if (loading || (guardState.pressRevision !== null && guardState.pressRevision !== guardState.revision))
+        const pressedAt = guardState.pressRevision
+        if (loading || (pressedAt !== null && pressedAt !== guardState.revision))
             toggle()
         else
             requestChange(checked, !checked)

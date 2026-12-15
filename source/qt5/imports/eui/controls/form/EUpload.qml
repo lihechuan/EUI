@@ -109,10 +109,12 @@ Control {
     }
 
     function fileIndex(file) {
-        const url = file && typeof file === "object" && file.url !== undefined ? file.url : file
+        const isObject = file && typeof file === "object"
+        const url = isObject && file.url !== undefined ? file.url : file
         return fileList.findIndex(function(item) {
-            return file && typeof file === "object" && file.uid !== undefined ? item.uid === file.uid
-                : url !== undefined && String(item.url) === String(url)
+            if (isObject && file.uid !== undefined)
+                return item.uid === file.uid
+            return url !== undefined && String(item.url) === String(url)
         })
     }
 
@@ -163,8 +165,10 @@ Control {
         internal.request = null
         internal.activeFile = null
         lastError = error || ""
-        const updated = internal.replaceFile(active, success ? "success" : "error", error,
-            {response: response, percentage: success ? 100 : 0})
+        const updated = internal.replaceFile(active, success ? "success" : "error", error, {
+            response: response,
+            percentage: success ? 100 : 0
+        })
         if (revision === internal.revision)
             internal.busy = false
         internal.notifyChange(updated)
@@ -184,15 +188,18 @@ Control {
             const token = type.trim().toLowerCase()
             if (token.charAt(0) === ".")
                 return lower.slice(-token.length) === token
-            if (mimeType && (token === mimeType || (token.slice(-2) === "/*"
-                    && mimeType.indexOf(token.slice(0, -1)) === 0))) return true
-            const image = /\.(png|jpg|jpeg|gif|webp|bmp|svg)$/.test(lower)
+            if (mimeType && token === mimeType)
+                return true
+            if (mimeType && token.slice(-2) === "/*" && mimeType.indexOf(token.slice(0, -1)) === 0)
+                return true
             if (token === "image/*")
-                return image
+                return /\.(png|jpg|jpeg|gif|webp|bmp|svg)$/.test(lower)
             if (token === "text/*")
                 return /\.(txt|csv|json|xml|md|html|css|js)$/.test(lower)
-            return token.indexOf("/") >= 0
-                && lower.slice(-(token.split("/")[1].length + 1)) === "." + token.split("/")[1]
+            if (token.indexOf("/") < 0)
+                return false
+            const suffix = "." + token.split("/")[1]
+            return lower.slice(-suffix.length) === suffix
         })
     }
 
@@ -200,6 +207,7 @@ Control {
         if (!enabled || !Number.isInteger(index) || index < 0 || index >= fileList.length)
             return false
         const file = fileList[index]
+
         function remove(allowed) {
             if (allowed === false || !control.abort(file))
                 return false
@@ -212,6 +220,7 @@ Control {
             control.removed(file)
             return true
         }
+
         try {
             const result = typeof beforeRemove === "function" ? beforeRemove(file, fileList) : true
             if (result && typeof result.then === "function") {
@@ -221,22 +230,27 @@ Control {
                 return true
             }
             return remove(result)
-        } catch (error) { lastError = String(error) }
-        return false
+        } catch (error) {
+            lastError = String(error)
+            return false
+        }
     }
 
     function startUpload(file) {
         const revision = internal.revision
+
         function send(fields) {
             if (revision !== internal.revision)
                 return false
             if (!fields || typeof fields !== "object" || Array.isArray(fields)) {
-                control.finishUpload(file, false, "", effectiveLanguage.indexOf("zh") === 0 ? "上传数据必须是对象"
-                    : "Upload data must be an object")
+                const message = effectiveLanguage.indexOf("zh") === 0
+                    ? "上传数据必须是对象" : "Upload data must be an object"
+                control.finishUpload(file, false, "", message)
                 return false
             }
             return control.startRequest(file, fields)
         }
+
         try {
             const fields = typeof data === "function" ? data(file) : data
             if (revision !== internal.revision)
@@ -268,31 +282,42 @@ Control {
             internal.nativeRevision = revision
             return uploader.submit(file.url, action, fieldName, headers, fields, method, withCredentials)
         }
+
         let finished = false
+
+        function fail(error) {
+            finish(false, "", String(error))
+        }
+
+        function succeed(response) {
+            finish(true, response, "")
+        }
+
         function finish(success, response, error) {
             if (finished || revision !== internal.revision)
                 return
             finished = true
             control.finishUpload(file, success, response, error)
         }
+
         try {
-            const result = httpRequest({ file: file, action: action, filename: fieldName, headers: headers, data: fields, method: method, withCredentials: withCredentials,
-                onSuccess: function(response) {
-                    finish(true, response, "")
-                },
-                onError: function(error) {
-                    finish(false, "", String(error))
-                },
+            const result = httpRequest({
+                file: file,
+                action: action,
+                filename: fieldName,
+                headers: headers,
+                data: fields,
+                method: method,
+                withCredentials: withCredentials,
+                onSuccess: succeed,
+                onError: fail,
                 onProgress: function(percentage) {
                     if (!finished && revision === internal.revision)
                         control.updateProgress(file, percentage)
-                } })
+                }
+            })
             if (result && typeof result.then === "function")
-                result.then(function(response) {
-                    finish(true, response, "")
-                }, function(error) {
-                    finish(false, "", String(error))
-                })
+                result.then(succeed, fail)
             if (!finished && result && typeof result.abort === "function") {
                 if (revision === internal.revision)
                     internal.request = result
@@ -301,7 +326,7 @@ Control {
             }
             return true
         } catch (error) {
-            finish(false, "", String(error))
+            fail(error)
             return false
         }
     }
@@ -318,12 +343,10 @@ Control {
                 break
             }
             const entry = urls[index]
-            const url = String(entry && typeof entry === "object" && entry.url !== undefined ? entry.url
-                : entry)
+            const isObject = entry && typeof entry === "object"
+            const url = String(isObject && entry.url !== undefined ? entry.url : entry)
             const info = uploader.fileInfo(url)
-            if (!info.readable
-                || !acceptsFile(info.name, info.mimeType)
-                || (maxFileSize > 0 && info.size > maxFileSize)) {
+            if (!internal.acceptsInfo(info)) {
                 rejected(EControlConfig.textFor(control, "TheFileIsUnreadableOrExceedsThe", ELocale.texts))
                 continue
             }
@@ -331,10 +354,16 @@ Control {
                 return String(file.url) === url
             }))
                 continue
-            const file = { url: url, name: info.name, size: info.size, status: "ready", error: "", percentage: 0,
-                uid: ++internal.nextUid, relativePath: entry && typeof entry === "object"
-                    ? String(entry.relativePath || "")
-                    : "" }
+            const file = {
+                url: url,
+                name: info.name,
+                size: info.size,
+                status: "ready",
+                error: "",
+                percentage: 0,
+                uid: ++internal.nextUid,
+                relativePath: isObject ? String(entry.relativePath || "") : ""
+            }
             items.push(file)
             added.push(file)
             if (!multiple)
@@ -343,7 +372,9 @@ Control {
         fileList = items
         if (added.length) {
             selected(added)
-            added.forEach(function(file) { internal.notifyChange(file) })
+            added.forEach(function(file) {
+                internal.notifyChange(file)
+            })
         }
         if (autoUpload && added.length) {
             for (const file of added) {
@@ -366,6 +397,7 @@ Control {
         internal.busy = true
         if (revision !== internal.revision)
             return internal.queue.length > 0
+
         function skip(error) {
             if (revision !== internal.revision)
                 return false
@@ -386,9 +418,7 @@ Control {
             if (allowed && typeof allowed === "object" && allowed.url !== undefined) {
                 const url = String(allowed.url)
                 const info = uploader.fileInfo(url)
-                if (!info.readable
-                    || !control.acceptsFile(info.name, info.mimeType)
-                    || (control.maxFileSize > 0 && info.size > control.maxFileSize)) {
+                if (!internal.acceptsInfo(info)) {
                     control.finishUpload(
                         file,
                         false,
@@ -410,6 +440,7 @@ Control {
             }
             return control.startUpload(uploadFile)
         }
+
         try {
             const result = typeof beforeUpload === "function" ? beforeUpload(file) : true
             if (revision !== internal.revision)
@@ -551,6 +582,11 @@ Control {
             return file
         }
 
+        function acceptsInfo(info) {
+            return info.readable && control.acceptsFile(info.name, info.mimeType)
+                && !(control.maxFileSize > 0 && info.size > control.maxFileSize)
+        }
+
         function replaceFile(file, status, error, extra) {
             const index = control.fileIndex(file)
             if (index < 0)
@@ -570,7 +606,11 @@ Control {
             activeFile = null
             uploader.cancel()
             if (previous && typeof previous.abort === "function") {
-                try { previous.abort() } catch (error) { control.lastError = String(error) }
+                try {
+                    previous.abort()
+                } catch (error) {
+                    control.lastError = String(error)
+                }
             }
             control.fileList.forEach(function(file) {
                 if (current === revision && file.status === "uploading")
@@ -599,12 +639,12 @@ Control {
 
         language: control.effectiveLanguage
 
+        onBusyChanged: if (!busy && !internal.activeFile && internal.queue.length > 0)
+            Qt.callLater(control.uploadNext)
         onFinished: function(file, success, status, response, error) {
             if (internal.nativeRevision === internal.revision)
                 control.finishUpload(file, success, response, error)
         }
-        onBusyChanged: if (!busy && !internal.activeFile && internal.queue.length > 0)
-            Qt.callLater(control.uploadNext)
         onProgressChanged: {
             const index = internal.activeFile ? control.fileIndex(internal.activeFile) : -1
             if (index >= 0 && progress > 0 && control.fileList[index].status === "uploading"
@@ -685,8 +725,8 @@ Control {
             EText {
                 elide: Text.ElideMiddle
                 verticalAlignment: Text.AlignVCenter
-                text: parent.file ? parent.file.name || String(parent.file.url || "") : ""
                 height: EDefaultConfig.controlHeight(EStyle.Medium)
+                text: parent.file ? parent.file.name || String(parent.file.url || "") : ""
                 width: Math.max(0, parent.width - uploadAction.width - removeAction.width - 16
                     - (control.listType === "picture" ? 48 : 0))
             }
@@ -752,8 +792,8 @@ Control {
                 y: parent.height - 46
                 elide: Text.ElideMiddle
                 width: parent.width - 16
-                text: card.file ? card.file.name || String(card.file.url || "") : ""
                 horizontalAlignment: Text.AlignHCenter
+                text: card.file ? card.file.name || String(card.file.url || "") : ""
             }
             Row {
                 spacing: 4

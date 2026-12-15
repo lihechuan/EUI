@@ -312,8 +312,8 @@ TestCase {
         tryCompare(item, "value", data.key === "inactiveValue" ? "new" : changed)
     }
 
-    width: 160
     height: 80
+    width: 160
     visible: true
     when: windowShown
     name: "SwitchGuard"

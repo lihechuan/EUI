@@ -204,9 +204,17 @@ TestCase {
         const item = createTemporaryObject(uploadComponent, testCase)
         let calls = 0
         const states = []
-        item.uploadingChanged.connect(function() { states.push(item.uploading) })
+        item.uploadingChanged.connect(function() {
+            states.push(item.uploading)
+        })
         let resolve
-        item[data.kind] = function() { return { then: function(done) { resolve = done } } }
+        item[data.kind] = function() {
+            return {
+                then: function(done) {
+                    resolve = done
+                }
+            }
+        }
         item.httpRequest = function(request) { ++calls }
         verify(item.addFiles([Qt.resolvedUrl("tst_file_operations.qml")]))
         verify(item.submit())
