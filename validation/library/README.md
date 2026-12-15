@@ -26,7 +26,7 @@ python validation/library/run.py `
 
 Qt 5.15.2 Win64 增加 `--qt5-interpreter`，避开该 SDK 已知的 JIT 问题。省略 `--gallery-runner` 时执行公开类型、边界条件、表单、窗口、交互与插槽回归；依赖 Gallery 图片资源的 PrimeVue 组件测试、桌面目录测试、导航像素测试和 Gallery 页面矩阵需要带资源及 `exampleCatalog` 上下文的 `eui_gallery_tests`。SDK 和输出路径可按本机配置修改。
 
-Windows 导航像素测试和页面矩阵使用本目录的 `run_isolated_qml.py` 创建独立桌面，以支持原生悬停和文字像素检查；不会切换用户桌面或显示前台窗口。其他套件使用 `offscreen`。运行器自动创建截图目录。独立桌面的默认超时为 300 秒，`EUI_QML_TIMEOUT` 可按调用方的测试时限设置；全库页面矩阵使用 890 秒。
+在 Windows 上，背景捕获、Gallery 交互、PrimeVue 组件、导航像素和页面矩阵使用 `run_isolated_qml.py` 创建独立桌面。这些测试需要原生悬停或像素读取能力，不会切换用户桌面或显示前台窗口。其他套件使用 `offscreen`。运行器自动创建截图目录。独立桌面的默认超时为 300 秒，`EUI_QML_TIMEOUT` 可按调用方的测试时限设置；全库页面矩阵使用 890 秒。
 
 使用 `run_full.py` 运行 CTest 清单：
 
@@ -51,8 +51,14 @@ python validation/library/run_full.py `
 - `tst_ripple_regressions.qml`：零缩放和透明动画帧不绘制波纹，正常缩放保持可见；拒绝非有限坐标和禁用时的 pulse。
 - `tst_border_beam_regressions.qml`：小数 outset 产生非整数画布尺寸时，同一动画帧反复绘制的像素保持不变，避免未完整清除的边缘叠色。
 - `tst_deferred_regressions.qml`：显式 viewport 下，初始在视口外的 Deferred 与 AnimateOnScroll 随祖先移入、移出及再次进入时更新可见状态；同级 viewport 自身及其祖先移动时同步更新。
-- `tst_backdrop_regressions.qml`：在 200% 缩放下检查 BackdropRenderer 的完整区域、偏移裁剪及超过采样上限的源图，避免把截图物理像素当作逻辑像素；Qt 5 离屏 QtTest 不支持截图时明确跳过像素断言。
+- `tst_backdrop_regressions.qml`：在 200% 缩放下检查 BackdropRenderer 的完整区域、偏移裁剪及超过采样上限的源图，避免把截图物理像素当作逻辑像素；在 Windows 独立桌面上检查完整截图。其他平台的 QtTest 无法读取像素时明确报告跳过。
 - `tst_control_regressions.qml`：步骤条绑定与 Wizard 导航/重置、Anchor 清空目标、Card/Statistic/Collapse/Timeline 插槽移除/恢复、InfiniteScroll 加载边界与追加后的滚动位置、命令面板连续筛选与缩放、Image 错误占位、Terminal 异步完成单次通知和同步/异步输出转换失败后的恢复，以及 DynamicDialog 零/非零退出时长下的完成结果、快速重开、单次通知及保留内容时切换组件和参数。
+- `tst_workbook_import.qml` 在测试输出目录读写 XLSX。执行器从图表页排在首位的工作簿生成空列、布尔值、重复坐标、行号不匹配和无效数字等样例，检查导入失败后保留原行、导出失败后保留原文件以及修正后重试。
+- `tst_time_select.qml` 使用按键和焦点切换检查时间选项、非法输入恢复和通知次数。
+- `tst_message_queue.qml` 检查消息和通知的重复键、分组、自定义内容、退出动画期间的键占用，以及点击或关闭回调抛错后的队列清理。
+- `tst_switch_guard.qml` 覆盖开关的值映射、模型绑定、重复操作、回调内重试和异步校验取消，检查过期回调不会覆盖当前值。
+- `tst_transfer_model.qml` 覆盖穿梭框的筛选异常、勾选同步、移动通知和排序，检查更新数据后绑定仍然有效，未加载的选中项保持原位。
+- `tst_file_operations.qml` 在输出目录验证本地 URL、含 `#` 的文件名和导入、写入失败后的数据保护。上传覆盖自动队列、异步校验期间的忙碌状态、发送前取消、完成回调中的清理与重试，无需外部服务。
 - `tst_desktop_gallery.qml`：按当前版本检查新组件标记和徽标，同时保留 1.3.0 的 26 个组件及全部示例验证。
 - `tst_gallery_navigation.qml`：浅色/深色、中英文下比较导航区域实际像素与直接绘制到窗口的参考像素，防止离屏图层改变文字边缘渲染。
 - `tst_gallery_matrix.qml`：全部非演示目录项在浅色/深色、1040/640 页面宽度下加载全部示例，检查尺寸、预览边界、渲染输出；代表页面另外检查连续缩放至 1920/2560；侧栏检查中英文、亮暗主题字体一致性，以及徽章/输入组合页面与菜单之间反复悬停后的文字像素。截图输出到 `build/library-validation/gallery-images/`。

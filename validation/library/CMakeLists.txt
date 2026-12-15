@@ -63,10 +63,15 @@ endif()
 
 find_package(Python3 QUIET COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)
-    find_program(EUI_LIBRARY_QML_RUNNER NAMES qmltestrunner HINTS "${QT_SDK_DIR}/bin" REQUIRED NO_DEFAULT_PATH)
+    get_target_property(EUI_QMAKE Qt${QT_VERSION_MAJOR}::qmake IMPORTED_LOCATION)
+    get_filename_component(EUI_QT_BIN "${EUI_QMAKE}" DIRECTORY)
+    if(NOT EUI_QT_BIN)
+        set(EUI_QT_BIN "${QT_SDK_DIR}/bin")
+    endif()
+    find_program(EUI_LIBRARY_QML_RUNNER NAMES qmltestrunner HINTS "${EUI_QT_BIN}" REQUIRED NO_DEFAULT_PATH)
     set(EUI_LIBRARY_ARGUMENTS
         --runner "${EUI_LIBRARY_QML_RUNNER}"
-        --qt-bin "${QT_SDK_DIR}/bin"
+        --qt-bin "${EUI_QT_BIN}"
         --imports "$<TARGET_FILE_DIR:euiplugin>"
         --output "${EUI_BINARY_DIR}/library-validation"
     )
