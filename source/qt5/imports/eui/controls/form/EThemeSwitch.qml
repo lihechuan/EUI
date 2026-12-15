@@ -62,7 +62,6 @@ ESwitch {
                 easing.bezierCurve: [0.645, 0.045, 0.355, 1, 1, 1]
             }
         }
-
         ERectangle {
             id: thumb
 
@@ -90,7 +89,6 @@ ESwitch {
                     easing.bezierCurve: [0.645, 0.045, 0.355, 1, 1, 1]
                 }
             }
-
             EIcon {
                 anchors.fill: parent
                 iconSource: EIcons.SUN
@@ -128,7 +126,6 @@ ESwitch {
         id: inside
 
         property real progress: 0
-        property bool switchDark: false
         property real switchProgress: 0
         property bool targetDark: false
         property int animationDuration: 0
@@ -136,6 +133,7 @@ ESwitch {
         property bool snapshotVisible: false
         property bool switchTriggered: false
         property point origin: Qt.point(0, 0)
+        property bool switchDark: ETheme.dark
         property real switchTriggerProgress: 0
         property bool transitionRunning: false
         property point switchOrigin: Qt.point(0, 0)

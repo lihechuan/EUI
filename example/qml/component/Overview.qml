@@ -203,12 +203,12 @@ Flickable {
                 objectName: "galleryFeaturedGrid"
 
                 Repeater {
-                    model: control.featuredEntries
+                    model: control.featuredEntries.length
 
                     ETextButton {
                         id: featuredCard
 
-                        property var entry: modelData
+                        readonly property var entry: control.featuredEntries[index]
 
                         padding: 16
                         font.bold: false
@@ -216,12 +216,15 @@ Flickable {
                         objectName: entry.name
                         Accessible.description: entry.component
                         height: Math.max(264, implicitContentHeight + topPadding + bottomPadding)
-                        width: (featuredGrid.width - featuredGrid.spacing * (featuredGrid.columns - 1)) / featuredGrid.columns
+                        width: (featuredGrid.width - featuredGrid.spacing * (featuredGrid.columns - 1))
+                            / featuredGrid.columns
                         background: ERectangle {
                             radius: 8
                             border.width: 1
-                            color: featuredCard.hovered ? Qt.tint(GalleryStyle.surface, "#063267E8") : GalleryStyle.surface
-                            border.color: featuredCard.hovered || featuredCard.activeFocus ? featuredCard.entry.color : GalleryStyle.line
+                            color: featuredCard.hovered
+                                ? Qt.tint(GalleryStyle.surface, "#063267E8") : GalleryStyle.surface
+                            border.color: featuredCard.hovered || featuredCard.activeFocus
+                                ? featuredCard.entry.color : GalleryStyle.line
                         }
                         contentItem: Column {
                             spacing: 10
@@ -236,8 +239,12 @@ Flickable {
                                     width: 36
                                     height: 36
                                     anchors.verticalCenter: parent.verticalCenter
-                                    color: Qt.tint(GalleryStyle.surface, Qt.rgba(featuredCard.entry.color.r,
-                                        featuredCard.entry.color.g, featuredCard.entry.color.b, GalleryStyle.dark ? 0.18 : 0.09))
+                                    color: Qt.tint(GalleryStyle.surface, Qt.rgba(
+                                        featuredCard.entry.color.r,
+                                        featuredCard.entry.color.g,
+                                        featuredCard.entry.color.b,
+                                        GalleryStyle.dark ? 0.18 : 0.09
+                                    ))
 
                                     EIcon {
                                         iconSize: 20
@@ -304,7 +311,8 @@ Flickable {
                             showArrow: false
                             text: featuredCard.entry.component
                             font.pixelSize: GalleryStyle.captionSize
-                            visible: featuredCard.hovered && featuredCard.Window.window && featuredCard.Window.window.visible
+                            visible: featuredCard.hovered && featuredCard.Window.window
+                                && featuredCard.Window.window.visible
                         }
                     }
                 }

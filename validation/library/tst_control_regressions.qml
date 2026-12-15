@@ -45,6 +45,14 @@ TestCase {
         tryCompare(list, "loading", true)
     }
 
+    function test_themeSwitchInitialColors() {
+        ETheme.setDark(true)
+        const button = createTemporaryObject(themeSwitchComponent, testCase)
+        verify(button.checked)
+        compare(button.indicator.color, button.darkTrackColor)
+        compare(button.indicator.border.color, button.darkBorderColor)
+    }
+
     function test_anchorTargetCleared() {
         const fixture = createTemporaryObject(anchorComponent, testCase)
         verify(fixture.anchor.scrollTo(1))
@@ -79,6 +87,20 @@ TestCase {
         compare(list.contentY - list.originY, 120)
     }
 
+    function test_tooltipUnloadedDuringDelay() {
+        if (typeof failOnWarning === "function")
+            failOnWarning(/.*cannot find any window to open popup in.*/)
+        const loader = createTemporaryObject(hintLoader, testCase)
+        const hint = loader.item.hint
+        const delay = hint.showAfter
+        verify(hint.showForReference())
+        verify(!hint.visible)
+        loader.active = false
+        sleep(delay + 30)
+        wait(0)
+        compare(loader.item, null)
+    }
+
     function test_imageErrorDelegate() {
         const image = createTemporaryObject(imageComponent, testCase)
         image.source = Qt.resolvedUrl("missing-regression-image.png")
@@ -87,6 +109,21 @@ TestCase {
         image.source = ""
         tryCompare(image, "status", 0)
         tryVerify(function() { return findChild(image, "errorContent") === null })
+    }
+
+    function test_tooltipDetachedDuringDelay() {
+        if (typeof failOnWarning === "function")
+            failOnWarning(/.*cannot find any window to open popup in.*/)
+        const target = createTemporaryObject(hintComponent, testCase)
+        target.hint.visible = true
+        target.parent = null
+        wait(target.hint.showAfter + 50)
+        verify(!target.hint.visible)
+        verify(!target.hint.showForReference())
+        target.parent = testCase
+        verify(target.hint.showForReference())
+        tryCompare(target.hint, "visible", true)
+        target.hint.close()
     }
 
     function test_hoverFloatMenu() {
@@ -166,11 +203,26 @@ TestCase {
         compare(terminal.entries[0].error, false)
     }
 
+    function test_cardSlotsRemoved() {
+        const card = createTemporaryObject(cardComponent, testCase)
+        const empty = createTemporaryObject(cardComponent, testCase, {headerDelegate: null, footerDelegate: null})
+        verify(waitForItemPolished(card))
+        verify(waitForItemPolished(empty))
+        const originalHeight = card.implicitHeight
+        verify(originalHeight > empty.implicitHeight)
+        card.headerDelegate = null
+        card.footerDelegate = null
+        tryCompare(card, "implicitHeight", empty.implicitHeight)
+        card.headerDelegate = headerComponent
+        card.footerDelegate = footerComponent
+        tryCompare(card, "implicitHeight", originalHeight)
+    }
+
     function test_commandPaletteBatchedResize() {
         for (const dark of [false, true]) {
             ETheme.setDark(dark)
             const fixture = createTemporaryObject(paletteComponent, testCase)
-            const palette = fixture.palette
+            const palette = fixture.commandPalette
             palette.open()
             tryCompare(palette, "opened", true)
             palette.query = "folder workspace"
@@ -186,21 +238,6 @@ TestCase {
             compare(palette.y, (280 - palette.height) / 3)
             palette.close()
         }
-    }
-
-    function test_cardSlotsRemoved() {
-        const card = createTemporaryObject(cardComponent, testCase)
-        const empty = createTemporaryObject(cardComponent, testCase, {headerDelegate: null, footerDelegate: null})
-        verify(waitForItemPolished(card))
-        verify(waitForItemPolished(empty))
-        const originalHeight = card.implicitHeight
-        verify(originalHeight > empty.implicitHeight)
-        card.headerDelegate = null
-        card.footerDelegate = null
-        tryCompare(card, "implicitHeight", empty.implicitHeight)
-        card.headerDelegate = headerComponent
-        card.footerDelegate = footerComponent
-        tryCompare(card, "implicitHeight", originalHeight)
     }
 
     function test_dynamicDialogCompletion(data) {
@@ -221,6 +258,28 @@ TestCase {
         dialog.reject()
         wait(data.duration + 20)
         compare(spy.count, 1)
+    }
+
+    function test_inlineActionButtons() {
+        const fields = createTemporaryObject(fieldsComponent, testCase)
+        verify(waitForItemPolished(fields))
+        const browse = findChild(fields, "filePickerBrowse")
+        const tags = fields.tags
+        const clear = Array.prototype.find.call(tags.children, child => child instanceof ETextButton)
+        for (const button of [browse, clear]) {
+            verify(!!button)
+            mousePress(button, 10, 10)
+            try {
+                verify(button.pressed)
+                verify(!button.background || button.background.color.a === 0)
+            } finally {
+                mouseMove(button, button.width + 30, 10)
+                mouseRelease(button, button.width + 30, 10)
+            }
+        }
+        compare(tags.value.length, 1)
+        mouseClick(clear, 10, 10)
+        compare(tags.value.length, 0)
     }
 
     function test_selectCustomDelegate() {
@@ -244,6 +303,34 @@ TestCase {
         keyClick(Qt.Key_Down)
         compare(item.value, 2)
         compare(changes, [1, 1, 2, 2])
+    }
+
+    function test_sidebarWindowAttachment() {
+        if (typeof failOnWarning === "function")
+            failOnWarning(/.*cannot find any window to open popup in.*/)
+        const sidebar = createTemporaryObject(sidebarComponent, null)
+        const drawer = findChild(sidebar, "sidebarDrawer")
+        verify(drawer !== null)
+        verify(!drawer.visible)
+        sidebar.parent = testCase
+        tryCompare(drawer, "opened", true)
+        sidebar.breakpoint = 0
+        tryCompare(drawer, "visible", false)
+        verify(sidebar.open)
+        sidebar.overlay = true
+        tryCompare(drawer, "opened", true)
+        sidebar.parent = null
+        tryCompare(drawer, "visible", false)
+        verify(sidebar.open)
+        sidebar.parent = testCase
+        tryCompare(drawer, "opened", true)
+        drawer.close()
+        tryCompare(drawer, "visible", false)
+        verify(!sidebar.open)
+        verify(sidebar.toggle())
+        tryCompare(drawer, "opened", true)
+        sidebar.open = false
+        tryCompare(drawer, "visible", false)
     }
 
     function test_statisticSlotsRemoved() {
@@ -429,8 +516,8 @@ TestCase {
             width: 240
             height: 100
             delegate: Item {
-                width: 240
                 height: 30
+                width: 240
             }
             model: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"]
         }
@@ -506,12 +593,64 @@ TestCase {
         }
     }
     Component {
+        id: sidebarComponent
+
+        ESidebar {
+            breakpoint: 10000
+        }
+    }
+    Component {
+        id: hintLoader
+
+        Loader {
+            sourceComponent: hintComponent
+        }
+    }
+    Component {
+        id: hintComponent
+
+        Item {
+            property alias hint: tip
+
+            width: 80
+            height: 40
+
+            EToolTip {
+                id: tip
+
+                text: "Help"
+                showAfter: 60
+                showArrow: false
+            }
+        }
+    }
+    Component {
+        id: fieldsComponent
+
+        Column {
+            property alias tags: tagInput
+
+            EFolderPicker { }
+            EInputTag {
+                id: tagInput
+
+                clearable: true
+                value: ["Demo"]
+            }
+        }
+    }
+    Component {
+        id: themeSwitchComponent
+
+        EThemeSwitch { }
+    }
+    Component {
         id: paletteComponent
 
         Item {
             id: owner
 
-            property alias palette: palette
+            property alias commandPalette: palette
 
             width: 800
             height: 600

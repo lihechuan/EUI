@@ -67,7 +67,9 @@ ToolTip {
 
     function showForReference() {
         hideTimer.stop()
-        if (!enabled || !inside.hasContent() || reference && (!reference.enabled || !reference.visible))
+        if (!enabled || !parent || !parent.Window.window || !inside.hasContent())
+            return false
+        if (reference && (!reference.enabled || !reference.visible))
             return false
         if (focusOnTarget && reference)
             reference.forceActiveFocus()
@@ -244,6 +246,7 @@ ToolTip {
         close()
     onVisibleChanged: if (visible && !inside.hasContent())
         close()
+    Component.onCompleted: control.windowChanged.connect(control.close)
     onReferenceHoveredChanged: {
         if (trigger !== "hover")
             return

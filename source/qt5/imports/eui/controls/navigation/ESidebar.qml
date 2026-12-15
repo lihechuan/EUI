@@ -140,14 +140,23 @@ Control {
     EDrawer {
         id: drawer
 
+        readonly property bool shouldOpen: control.open && control.visible && control.overlayMode
+            && !!control.Window.window && !!parent
+
         title: control.title
+        objectName: "sidebarDrawer"
         drawerSize: control.expandedWidth
-        visible: control.overlayMode && control.open
         edge: control.side === "right" ? Qt.RightEdge : Qt.LeftEdge
 
-        onClosed: if (control.overlayMode)
+        onAboutToHide: if (shouldOpen)
             control.open = false
 
+        Binding {
+            delayed: true
+            target: drawer
+            property: "visible"
+            value: drawer.shouldOpen
+        }
         Item {
             id: overlayHost
 

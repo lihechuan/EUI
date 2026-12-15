@@ -84,6 +84,7 @@ EInput {
     text: selectedUrls.map(function(url) { return pickerFiles.filePath(String(url)) }).join("; ")
     appendComponent: ETextButton {
         minHeight: 0
+        background: null
         implicitWidth: 34
         height: control.height
         iconSource: EIcons.ELLIPSIS

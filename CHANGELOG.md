@@ -4,6 +4,15 @@
 
 Features, fixes, and compatibility changes for each version.
 
+## 2026-12-15
+
+1. Gallery 的 API 表支持选中复制，窄窗口中说明自动换行到属性下方。补充或改写 103 个组件的 523 项属性说明。
+2. 修复切页或卸载窗口后侧栏和提示框仍尝试弹出的问题，去除文件选择和标签清空按钮按下时多余的背景色块。
+3. 修复穿梭框更新模型后丢失勾选和排序、消息与通知关闭后占位的问题。改进分隔条、树节点和窗口标题栏的尺寸同步。
+4. 兼容 Qt 6.12 对同名属性的覆盖规则。Windows 下使用 Qt 5 构建时，可通过 `EUI_OPENSSL_DIR` 指定 OpenSSL 运行库目录。
+
+English: Makes Gallery API text selectable and moves descriptions below their fields on narrow screens. Revises 523 property descriptions for 103 components. Prevents delayed overlays from opening after navigation or window removal and removes extra pressed backgrounds from inline buttons. Preserves transfer selections and ordering, releases closed message and notification slots, and fixes splitter, tree and window layout updates. Supports Qt 6.12 property overrides and an explicit OpenSSL directory for Qt 5 on Windows.
+
 ## 2026-12-14
 
 1. 静态 SDK 支持在同一目录安装多种构建配置，并适配单线程 WebAssembly 工程。

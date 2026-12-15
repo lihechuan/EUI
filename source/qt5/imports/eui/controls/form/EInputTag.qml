@@ -217,6 +217,7 @@ Control {
         height: 24
         iconSize: 12
         minHeight: 24
+        background: null
         anchors.rightMargin: 4
         iconSource: EIcons.XMARK
         anchors.right: parent.right
