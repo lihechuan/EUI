@@ -18,6 +18,19 @@ TestCase {
         ]
     }
 
+    function test_unloadSplitterDuringLayout() {
+        if (typeof failOnWarning === "function")
+            failOnWarning(/.*(invalid context|resolvedIndex|TypeError:|ReferenceError:).*/)
+        const loader = createTemporaryObject(splitterLoader, testCase)
+        compare(loader.item.count, 3)
+        loader.active = false
+        wait(0)
+        compare(loader.item, null)
+        loader.active = true
+        tryVerify(function() { return loader.item.sizes[0] > 0 })
+        verify(loader.item.resizePanels(0, 10))
+    }
+
     function test_explicitViewportTracksMovement(data) {
         const fixture = createTemporaryObject(fixtureComponent, testCase)
         const body = findChild(fixture, "body")
@@ -60,6 +73,19 @@ TestCase {
     name: "DeferredRegressions"
 
     Component {
+        id: splitterLoader
+
+        Loader {
+            width: 240
+            height: 160
+            sourceComponent: ESplitter {
+                ESplitterPanel { size: 60 }
+                ESplitterPanel { size: 60 }
+                ESplitterPanel { size: 60 }
+            }
+        }
+    }
+    Component {
         id: fixtureComponent
 
         Item {
@@ -83,8 +109,8 @@ TestCase {
                         width: 60
                         height: 40
                         once: false
-                        viewport: clipViewport
                         objectName: "deferred"
+                        viewport: clipViewport
                     }
                     EAnimateOnScroll {
                         width: 60

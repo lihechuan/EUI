@@ -1,6 +1,7 @@
 import EUI 1.0
 import QtQuick 2.15
 import QtTest 1.2
+import QtQuick.Window 2.15
 
 TestCase {
     id: testCase
@@ -26,6 +27,19 @@ TestCase {
         window.width = 800
         tryCompare(bar, "width", 800)
         window.close()
+    }
+
+    function test_framelessWindowTeardownAfterRestore() {
+        const window = createTemporaryObject(initialBarWindowComponent, null, {
+            flags: Qt.Window | Qt.FramelessWindowHint,
+            visible: true
+        })
+        verify(window !== null)
+        verify(waitForRendering(window.contentItem))
+        window.showMaximized()
+        tryCompare(window, "visibility", Window.Maximized)
+        window.showNormal()
+        tryCompare(window, "visibility", Window.Windowed)
     }
 
     function test_appBarReplacementRestoresWidth() {

@@ -124,13 +124,16 @@ SplitView {
         implicitWidth: Math.max(2, control.handleSize)
         implicitHeight: Math.max(2, control.handleSize)
 
-        onXChanged: Qt.callLater(function() {
-            handleIndex = resolvedIndex()
-        })
-        onYChanged: Qt.callLater(function() {
-            handleIndex = resolvedIndex()
-        })
+        onXChanged: positionTimer.restart()
+        onYChanged: positionTimer.restart()
 
+        Timer {
+            id: positionTimer
+
+            interval: 0
+
+            onTriggered: handle.handleIndex = handle.resolvedIndex()
+        }
         ERectangle {
             anchors.fill: parent
             color: lazyPointer.pressed ? EPaletteManager.ThemePalette.fetchColorForStyle(EStyle.Primary)

@@ -639,6 +639,7 @@ Control {
         id: treeView
 
         clip: true
+        cacheBuffer: 0
         objectName: "treeRows"
         model: control.visibleNodes
         ScrollBar.vertical: ScrollHandle { }

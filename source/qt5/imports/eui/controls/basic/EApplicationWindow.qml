@@ -101,7 +101,7 @@ ApplicationWindow {
 
         z: 100
         anchors.fill: windowContainer
-        visible: frameless && control.visibility === Window.Windowed
+        visible: frameless && Window.visibility === Window.Windowed
 
         Component.onCompleted: frameless = (control.flags & Qt.FramelessWindowHint) !== 0
 
@@ -148,11 +148,11 @@ ApplicationWindow {
                         ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor)
                     : (horizontal ? Qt.SizeHorCursor : Qt.SizeVerCursor)
 
-                onPositionChanged: {
+                onPositionChanged: function(mouse) {
                     if (pressed && !systemResize)
                         resizeTo(mapToGlobal(mouse.x, mouse.y))
                 }
-                onPressed: {
+                onPressed: function(mouse) {
                     initialGeometry = Qt.rect(control.x, control.y, control.width, control.height)
                     initialPosition = mapToGlobal(mouse.x, mouse.y)
                     systemResize = windowActions.resize(resizeHandle, edges)

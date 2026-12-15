@@ -57,13 +57,20 @@ Flickable {
     boundsBehavior: Flickable.StopAtBounds
     contentHeight: apiDocumentation.y + (apiDocumentation.visible ? apiDocumentation.implicitHeight : 0) + 32
 
-    onSelectedComponentChanged: Qt.callLater(updateExampleCount)
-    Component.onCompleted: Qt.callLater(function() {
-        pageColumn.forceLayout()
-        layoutReady = true
-        updateExampleCount()
-    })
+    onSelectedComponentChanged: layoutTimer.restart()
 
+    Timer {
+        id: layoutTimer
+
+        interval: 0
+        running: true
+
+        onTriggered: {
+            pageColumn.forceLayout()
+            control.layoutReady = true
+            control.updateExampleCount()
+        }
+    }
     Column {
         id: pageColumn
 

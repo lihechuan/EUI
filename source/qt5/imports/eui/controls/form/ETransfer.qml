@@ -7,6 +7,7 @@ import QtQuick.Controls 2.15
 
 Control {
     id: control
+    default property alias content: control.resources
 
     property var data: []
     property var value: []
@@ -29,13 +30,6 @@ Control {
             keys[keyId(value[index])] = true
         return keys
     }
-    readonly property var effectiveData: Array.isArray(data)
-        ? data.filter(function(item) {
-            return item && typeof item === "object"
-        }).map(function(item) {
-            return { key: item[props.key || "key"], label: item[props.label || "label"],
-                disabled: Boolean(item[props.disabled || "disabled"]), raw: item }
-        }) : []
     readonly property var targetData: {
         const items = effectiveData.filter(function(item) {
             return Boolean(control.selectedKeys[control.keyId(item.key)])
@@ -43,6 +37,29 @@ Control {
         return targetOrder === "original" ? items : items.sort(function(left, right) {
             return control.value.indexOf(left.key) - control.value.indexOf(right.key)
         })
+    }
+    readonly property var effectiveData: {
+        const rows = []
+        if (!Array.isArray(data))
+            return rows
+        const roles = props || {}
+        const seen = Object.create(null)
+        for (let index = 0; index < data.length; ++index) {
+            const item = data[index]
+            if (!item || typeof item !== "object")
+                continue
+            const key = item[roles.key || "key"]
+            if (key === undefined || seen[keyId(key)])
+                continue
+            seen[keyId(key)] = true
+            rows.push({
+                key: key,
+                label: item[roles.label || "label"],
+                disabled: Boolean(item[roles.disabled || "disabled"]),
+                raw: item
+            })
+        }
+        return rows
     }
 
     signal changed(var value)
@@ -53,7 +70,21 @@ Control {
         return typeof key + ":" + String(key)
     }
 
+    function finishDrag(right, key, x, y) {
+        if (!enabled || !draggable)
+            return false
+        const source = right ? targetPanel : sourcePanel
+        const target = right ? sourcePanel : targetPanel
+        const position = source.mapToItem(target, x, y)
+        if (position.x >= 0 && position.x <= target.width
+            && position.y >= 0 && position.y <= target.height)
+            return move([key], !right)
+        return false
+    }
+
     function checkKey(key, checked, right) {
+        if (!enabled || internal.sides[keyId(key)] !== Boolean(right))
+            return
         const keys = (right ? internal.rightChecked : internal.leftChecked).slice(0)
         const position = keys.indexOf(key)
         if (checked && position < 0)
@@ -66,27 +97,14 @@ Control {
             internal.leftChecked = keys
     }
 
-    function finishDrag(right, key, x, y) {
-        if (!enabled || !draggable)
-            return false
-        const source = right ? targetPanel : sourcePanel
-        const target = right ? sourcePanel : targetPanel
-        const position = source.mapToItem(target, x, y)
-        if (position.x >= 0 && position.x <= target.width && position.y >= 0 && position.y <= target.height)
-            return move([key], !right)
-        return false
-    }
-
     function moveSelection(right, delta) {
         if (!enabled || !reorderable || (delta !== -1 && delta !== 1))
             return false
-        const items = right ? targetData : effectiveData.filter(function(item) {
-            return !control.selectedKeys[control.keyId(item.key)]
-        })
+        const items = right ? targetData : internal.sourceItems()
         const keys = right ? internal.rightChecked : internal.leftChecked
+        const start = delta > 0 ? items.length - 2 : 1
         let moved = false
-        for (let index = delta > 0 ? items.length - 2 : 1; delta > 0 ? index >= 0 : index < items.length;
-            index += delta > 0 ? -1 : 1) {
+        for (let index = start; index >= 0 && index < items.length; index -= delta) {
             const next = index + delta
             if (keys.indexOf(items[index].key) >= 0 && keys.indexOf(items[next].key) < 0
                 && reorder(right, index, next)) {
@@ -99,10 +117,36 @@ Control {
         return moved
     }
 
-    function reorder(right, from, to) {
-        const items = right ? targetData : effectiveData.filter(function(item) {
-            return !control.selectedKeys[control.keyId(item.key)]
+    function move(keys, toRight) {
+        if (!enabled || !Array.isArray(keys))
+            return false
+        const moving = Object.create(null)
+        const actual = []
+        for (let index = 0; index < keys.length; ++index) {
+            const id = keyId(keys[index])
+            if (internal.sides[id] === !toRight && !moving[id]) {
+                actual.push(keys[index])
+                moving[id] = true
+            }
+        }
+        if (!actual.length)
+            return true
+        const remaining = value.filter(function(key) {
+            return !moving[control.keyId(key)]
         })
+        let next = remaining
+        if (toRight)
+            next = targetOrder === "unshift" ? actual.concat(remaining) : remaining.concat(actual)
+        internal.leftChecked = []
+        internal.rightChecked = []
+        EValueUtils.setControlValue(control, next)
+        moved(value, toRight ? "right" : "left", actual)
+        changed(value)
+        return true
+    }
+
+    function reorder(right, from, to) {
+        const items = right ? targetData : internal.sourceItems()
         if (!enabled || !reorderable || from < 0 || to < 0 || from >= items.length || to >= items.length
             || Math.floor(from) !== from || Math.floor(to) !== to
             || items[from].disabled || items[to].disabled || from === to)
@@ -111,62 +155,31 @@ Control {
         order.splice(to, 0, order.splice(from, 1)[0])
         if (right) {
             targetOrder = "push"
-            value = order.map(function(item) { return item.key })
+            const visible = Object.create(null)
+            for (let index = 0; index < order.length; ++index)
+                visible[keyId(order[index].key)] = true
+            let position = 0
+            const updated = value.map(function(key) {
+                const id = control.keyId(key)
+                if (!visible[id])
+                    return key
+                visible[id] = false
+                return order[position++].key
+            })
+            EValueUtils.setControlValue(control, updated)
             changed(value)
         } else {
-            const keys = order.map(function(item) { return item.key })
-            const positions = data.map(function(item, index) {
-                return keys.indexOf(item[props.key || "key"]) >= 0 ? index : -1
-            }).filter(function(index) { return index >= 0 })
             const updated = data.slice()
-            positions.forEach(function(position, index) { updated[position] = order[index].raw })
-            data = updated
+            const role = (props || {}).key || "key"
+            let position = 0
+            for (let index = 0; index < updated.length && position < items.length; ++index) {
+                const item = updated[index]
+                if (item && item[role] === items[position].key)
+                    updated[index] = order[position++].raw
+            }
+            EValueUtils.setTransferData(control, updated)
         }
         reordered(right)
-        return true
-    }
-
-    function move(keys, toRight) {
-        if (!enabled || !Array.isArray(keys))
-            return false
-        const allowed = Object.create(null)
-        const chosen = Object.create(null)
-        const moving = Object.create(null)
-        const result = []
-        for (let index = 0; index < effectiveData.length; ++index)
-            if (!effectiveData[index].disabled)
-                allowed[keyId(effectiveData[index].key)] = true
-        for (let index = 0; index < keys.length; ++index)
-            if (allowed[keyId(keys[index])])
-                moving[keyId(keys[index])] = true
-        for (let index = 0; index < value.length; ++index) {
-            const key = value[index]
-            if (!toRight && moving[keyId(key)])
-                continue
-            chosen[keyId(key)] = true
-            result.push(key)
-        }
-        for (let index = 0; index < keys.length; ++index) {
-            const key = keys[index]
-            if (toRight && moving[keyId(key)] && !chosen[keyId(key)]) {
-                result.push(key)
-                chosen[keyId(key)] = true
-            }
-        }
-        if (toRight && targetOrder === "unshift") {
-            const fresh = result.filter(function(key) {
-                return control.value.indexOf(key) < 0
-            })
-            value = fresh.concat(result.filter(function(key) {
-                return control.value.indexOf(key) >= 0
-            }))
-        } else value = result
-        moved(value, toRight ? "right" : "left", keys.filter(function(key) {
-            return Boolean(moving[control.keyId(key)])
-        }))
-        internal.leftChecked = []
-        internal.rightChecked = []
-        changed(value)
         return true
     }
 
@@ -180,6 +193,7 @@ Control {
 
             title: control.leftTitle
             draggable: control.draggable
+            model: internal.sourceItems()
             filterable: control.filterable
             height: control.availableHeight
             reorderable: control.reorderable
@@ -188,12 +202,9 @@ Control {
             footerComponent: control.leftFooter
             optionDelegate: control.optionDelegate
             width: Math.max(0, (control.availableWidth - 72) / 2)
-            model: control.effectiveData.filter(function(item) {
-                return !control.selectedKeys[control.keyId(item.key)]
-            })
 
-            onToggled: control.checkKey(key, checked, false)
             onMoveSelection: function(delta) { control.moveSelection(false, delta) }
+            onToggled: function(key, checked) { control.checkKey(key, checked, false) }
             onDragFinished: function(key, x, y) { control.finishDrag(false, key, x, y) }
             onAllToggled: function(keys, checked) {
                 keys.forEach(function(key) {
@@ -236,8 +247,8 @@ Control {
             optionDelegate: control.optionDelegate
             width: Math.max(0, (control.availableWidth - 72) / 2)
 
-            onToggled: control.checkKey(key, checked, true)
             onMoveSelection: function(delta) { control.moveSelection(true, delta) }
+            onToggled: function(key, checked) { control.checkKey(key, checked, true) }
             onDragFinished: function(key, x, y) { control.finishDrag(true, key, x, y) }
             onAllToggled: function(keys, checked) {
                 keys.forEach(function(key) {
@@ -248,12 +259,40 @@ Control {
     }
 
     onValueChanged: if (!Array.isArray(value))
-        value = []
+        EValueUtils.setControlValue(control, [])
 
     QtObject {
         id: internal
 
         property var leftChecked: []
         property var rightChecked: []
+
+        readonly property var sides: {
+            const result = Object.create(null)
+            const rows = control.effectiveData
+            for (let index = 0; index < rows.length; ++index) {
+                const id = control.keyId(rows[index].key)
+                if (!rows[index].disabled)
+                    result[id] = Boolean(control.selectedKeys[id])
+            }
+            return result
+        }
+
+        function sourceItems() {
+            return control.effectiveData.filter(function(item) {
+                return !control.selectedKeys[control.keyId(item.key)]
+            })
+        }
+
+        onSidesChanged: {
+            if (leftChecked.length)
+                leftChecked = leftChecked.filter(function(key) {
+                    return sides[control.keyId(key)] === false
+                })
+            if (rightChecked.length)
+                rightChecked = rightChecked.filter(function(key) {
+                    return sides[control.keyId(key)] === true
+                })
+        }
     }
 }

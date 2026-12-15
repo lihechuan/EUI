@@ -36,24 +36,20 @@ Item {
         return position.y < page.height && position.y + implicitHeight > 0
     }
 
-    function loadIfVisible() {
-        if (selected && inViewport)
-            activated = true
-    }
-
     visible: selected
     width: parent ? parent.width : 0
-    implicitHeight: !selected ? 0 : cardLoader.item ? cardLoader.item.implicitHeight : 400
+    implicitHeight: !selected ? 0 : cardLoader.item ? cardLoader.item.implicitHeight
+        : Math.max(1, exampleCount) * 400
 
-    onInViewportChanged: Qt.callLater(loadIfVisible)
-    Component.onCompleted: Qt.callLater(loadIfVisible)
-    onSelectedChanged: {
-        if (!selected)
-            activated = false
-        else
-            Qt.callLater(loadIfVisible)
+    onSelectedChanged: if (!selected)
+        activated = false
+
+    Timer {
+        interval: 0
+        running: control.selected && !control.activated && control.inViewport
+
+        onTriggered: control.activated = true
     }
-
     Loader {
         id: cardLoader
 
@@ -63,18 +59,27 @@ Item {
         onLoaded: {
             if (item.title !== undefined && item.title.length === 0)
                 item.title = control.componentName
-            const card = item
-            Qt.callLater(function() {
-                if (cardLoader && cardLoader.item === card && card && card.code !== undefined
-                    && card.code.length === 0 && !card.hasSource && typeof exampleData !== "undefined")
-                    card.code = exampleData.codeFor(control.componentName)
-                if (control && control.page && typeof control.page.updateExampleCount === "function")
-                    control.page.updateExampleCount()
-            })
+            finishTimer.restart()
             if (item.titleVisible !== undefined)
                 item.titleVisible = Qt.binding(function() {
                     return !control.page || control.page.selectedComponent.length === 0
                 })
+        }
+    }
+    Timer {
+        id: finishTimer
+
+        interval: 0
+
+        onTriggered: {
+            const card = cardLoader.item
+            if (!card)
+                return
+            if (card.code !== undefined && card.code.length === 0
+                && !card.hasSource && typeof exampleData !== "undefined")
+                card.code = exampleData.codeFor(control.componentName)
+            if (control.page && typeof control.page.updateExampleCount === "function")
+                control.page.updateExampleCount()
         }
     }
 }
