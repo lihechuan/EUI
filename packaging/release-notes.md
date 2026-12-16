@@ -1,7 +1,7 @@
-1. Fix Wizard step synchronization, removed Anchor targets, CommandPalette sizing, and InfiniteScroll loading at the distance boundary.
-2. Fix stale Card, Statistic, Collapse, and Timeline slot sizes and Loader binding loops when restoring custom content.
-3. Fix DynamicDialog completion during closing and reopening, and prevent duplicate content creation when switching components and parameters.
-4. Fix repeated Terminal completion callbacks and commands remaining busy when output conversion fails.
-5. Fix Calendar day-range boundaries and Deferred/AnimateOnScroll visibility after ancestor or explicit viewport movement.
-6. Fix high-DPI software backdrop sampling and rounded clipping.
-7. Fix Image placeholder binding loops and preview event warnings, Ripple initial-frame pixels, and BorderBeam edge color accumulation.
+1. Add a relocatable static QML SDK with CMake integration and application-local plugin loading.
+2. Keep tree table rows intact during editing and selection, validate workbook imports and preserve existing files on failed writes.
+3. Fix upload cancellation and retries, stale switch validation, transfer selection and duplicate time submissions.
+4. Improve calendar navigation, scheduler selection and chart recovery after invalid options.
+5. Fix floating menu hover, message and notification queues, and delayed tooltips after navigation.
+6. Make Gallery API descriptions selectable and responsive, and clarify property examples and defaults.
+7. Support Qt 6.12 property overrides and preserve application fonts across QML engines.

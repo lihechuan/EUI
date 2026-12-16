@@ -4,7 +4,7 @@
 
 Features, fixes, and compatibility changes for each version.
 
-## 2026-12-15
+## 2026-12-15 · 1.4.0
 
 1. Gallery 的 API 表支持选中复制，窄窗口中说明自动换行到属性下方。补充或改写 103 个组件的 523 项属性说明。
 2. 修复切页或卸载窗口后侧栏和提示框仍尝试弹出的问题，去除文件选择和标签清空按钮按下时多余的背景色块。
@@ -13,7 +13,7 @@ Features, fixes, and compatibility changes for each version.
 
 English: Makes Gallery API text selectable and moves descriptions below their fields on narrow screens. Revises 523 property descriptions for 103 components. Prevents delayed overlays from opening after navigation or window removal and removes extra pressed backgrounds from inline buttons. Preserves transfer selections and ordering, releases closed message and notification slots, and fixes splitter, tree and window layout updates. Supports Qt 6.12 property overrides and an explicit OpenSSL directory for Qt 5 on Windows.
 
-## 2026-12-14
+## 2026-12-14 · 1.4.0
 
 1. 静态 SDK 支持在同一目录安装多种构建配置，并适配单线程 WebAssembly 工程。
 2. 上传在异步校验和发送前均可取消。取消、移除和重试时保留队列中的其他文件，旧请求的回调不会覆盖新状态。
@@ -22,14 +22,14 @@ English: Makes Gallery API text selectable and moves descriptions below their fi
 
 English: Supports multiple static SDK configurations in one prefix and single-threaded WebAssembly consumers. Keeps upload queues intact across asynchronous validation, cancellation, removal and retry. Rejects stale switch callbacks, prevents duplicate time submissions and isolates transfer filter errors to one row. Preserves existing files when exports, printing or image saves fail. Updates the switch and upload API references.
 
-## 2026-12-12
+## 2026-12-12 · 1.4.0
 
 1. XLSX 导入保留合法的空单元格、布尔值和换行，跳过排在数据表之前的图表页。
 2. 拒绝重复坐标、行号不匹配和无效数字等异常数据。导入失败后保留原表格，修正文件后可以重试。
 
 English: Preserves blank cells, booleans and line breaks when importing XLSX files and skips leading chart sheets. Rejects duplicate cells, inconsistent row numbers and invalid numbers without replacing the current rows, so a corrected file can be imported again.
 
-## 2026-12-11
+## 2026-12-11 · 1.4.0
 
 1. 新增可安装和迁移的静态 QML 插件，外部工程可通过 `find_package(EUI)` 链接 `EUI::Plugin`。Gallery 默认从应用目录加载动态插件，初始化引擎时保留宿主字体。
 2. 修复树形表格编辑与选择时原始行对象丢失的问题，校正头像组折叠计数和间距布局的尺寸。
@@ -37,7 +37,7 @@ English: Preserves blank cells, booleans and line breaks when importing XLSX fil
 
 English: Adds an installable, relocatable static QML plugin for CMake consumers through EUI::Plugin. Loads dynamic Gallery plugins locally and preserves the host font. Keeps tree table row identity during edits and selection, corrects avatar and spacing measurements, fixes date panel keyboard navigation and selection, and lets charts recover from invalid options.
 
-## 2026-12-10
+## 2026-12-10 · 1.4.0
 
 1. 日期、时间和选择控件按需创建弹层内容，减少表单首次加载开销。修正输入框前后插槽的像素对齐和命令面板高度。
 2. 修复鼠标从悬浮按钮移入菜单时菜单提前收起、重复点击日程当前视图时选中状态丢失的问题。
