@@ -3,6 +3,7 @@
 #include <QtTest>
 #include <QProcess>
 #include <QSysInfo>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QJsonDocument>
@@ -91,11 +92,13 @@ int main(int argc, char **argv)
         return QTest::qExec(&test, argc, argv);
     }
 
-    // Foundation can cache the user directory before main; give the test process a fresh home at startup.
-    QTemporaryDir home;
+    // Foundation can shorten /private/var to /var. Use the build directory for a stable home before startup.
+    QTemporaryDir home(QDir::current().filePath(QStringLiteral("eui-home-XXXXXX")));
     if (!home.isValid())
         return 1;
-    const auto path  = QFileInfo(home.path()).canonicalFilePath();
+    const auto path = QFileInfo(home.path()).canonicalFilePath();
+    if (path.isEmpty())
+        return 1;
     auto environment = QProcessEnvironment::systemEnvironment();
     environment.insert(QStringLiteral("HOME"), path);
     environment.insert(QStringLiteral("CFFIXED_USER_HOME"), path);
