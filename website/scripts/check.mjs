@@ -71,6 +71,9 @@ for (const prefix of ['', '/en']) {
   const widgetsLog = pages.get(`${prefix}/qtwidgets/changelog.html`).text
   const widgetsSource = readFileSync(path.join(repository, 'website/content/qtwidgets/CHANGELOG.md'), 'utf8')
   assert(widgetsLog.includes('EUI-QtWidgets') && !widgetsLog.includes('English:'))
+  for (const text of [widgetsLog, pages.get(`${prefix}/versions.html`).text]) {
+    assert(!text.includes('github.com/lihechuan/EUI-QtWidgets'), 'Public documentation must work without access to the Widgets repository')
+  }
   assert.deepEqual(widgetsLog.match(/^## .+$/gm), widgetsSource.match(/^## .+$/gm))
   assert(pages.get(`${prefix}/versions.html`).text.includes(`${prefix}/qtwidgets/changelog`))
   const pythonStart = pages.get(`${prefix}/pyside6/guide/getting-started.html`).text
