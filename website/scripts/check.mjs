@@ -61,6 +61,14 @@ for (const prefix of ['', '/en']) {
     for (const [edition, label] of editions) {
       const page = pages.get(`${prefix}${edition}${route}.html`)
       assert(page, `Missing edition page: ${prefix}${edition}${route}`)
+      if (route === '/changelog') {
+        const file = edition ? `website/content${edition}/CHANGELOG.md` : 'CHANGELOG.md'
+        const headings = page.text.match(/^## .+$/gm) || []
+        assert.deepEqual(headings, readFileSync(path.join(repository, file), 'utf8').match(/^## .+$/gm))
+        for (const heading of headings) assert.match(heading, /^## \d{4}-\d{2}-\d{2} · \d+\.\d+\.\d+$/, page.relative)
+        if (edition === '/qtwidgets') assert.equal(headings.at(-1), '## 2026-11-11 · 1.3.2')
+        if (edition === '/pyside6') assert.equal(headings.at(-1), '## 2026-10-22 · 1.3.2')
+      }
       assert.match(page.html, /<nav class="edition-switch"/, 'Guides and changelogs must identify the selected edition')
       const navigation = page.html.match(/<nav class="edition-switch"[^>]*>(.*?)<\/nav>/)[1]
       const links = [...navigation.matchAll(/href="([^"]+)"/g)].map(([, target]) => target)
@@ -73,14 +81,12 @@ for (const prefix of ['', '/en']) {
     }
   }
   const widgetsLog = pages.get(`${prefix}/qtwidgets/changelog.html`).text
-  const widgetsSource = readFileSync(path.join(repository, 'website/content/qtwidgets/CHANGELOG.md'), 'utf8')
   assert(widgetsLog.includes('EUI-QtWidgets') && !widgetsLog.includes('English:'))
   const versions = pages.get(`${prefix}/versions.html`).html
   const guide = prefix ? 'guide.en.md' : 'guide.zh-CN.md'
   assert(versions.includes(`href="${widgets.repository}"`), 'Missing Widgets repository link')
   assert(versions.includes(`href="${widgetsRevision}/docs/${guide}"`), 'Widgets guide must match the language and revision')
   assert(widgetsLog.includes(`sourceUrl: "${widgetsRevision}/CHANGELOG.md"`), 'Widgets changelog must link to its source revision')
-  assert.deepEqual(widgetsLog.match(/^## .+$/gm), widgetsSource.match(/^## .+$/gm))
   assert(pages.get(`${prefix}/versions.html`).text.includes(`${prefix}/qtwidgets/changelog`))
   const pythonStart = pages.get(`${prefix}/pyside6/guide/getting-started.html`).text
   const pythonIntegration = pages.get(`${prefix}/pyside6/guide/integration.html`).text
@@ -182,9 +188,6 @@ assert.match(englishChangelog, /^# Changelog$/m, 'English changelog must have an
 assert(!chineseChangelog.includes('English:'), 'Chinese changelog must not include English release notes')
 assert(!chineseChangelog.includes('Features, fixes, and compatibility changes'), 'Chinese changelog must not include the English introduction')
 assert(!/\p{Script=Han}/u.test(englishChangelog), 'English changelog must not include Chinese text')
-for (const text of [chineseChangelog, englishChangelog]) {
-  assert.deepEqual(text.match(/^## .+$/gm), changelog.match(/^## .+$/gm), 'Every changelog version and date must be preserved')
-}
 assert.equal((chineseChangelog.match(/^(?:\d+\. |[-*] )/gm) || []).length, changelog.match(/^(?:\d+\. |[-*] )/gm).length, 'Every Chinese release note must be preserved')
 for (const [, text] of changelog.matchAll(/^English: (.+)$/gm)) assert(englishChangelog.includes(text), 'Every English release note must be preserved')
 console.log(`PASS: ${new Set(pages.values()).size} pages, ${links} internal links, ${properties} localized properties, ${examples} independent examples, ${interfaces} described interfaces, matching screenshot languages and key interfaces.`)

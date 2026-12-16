@@ -45,7 +45,7 @@ English: Adds an installable, relocatable static QML plugin for CMake consumers 
 
 English: Defers popup content for date, time and select controls, aligns input addons and sizes the command palette to its contents. Keeps floating menus open when the pointer enters them and preserves the active scheduler view on repeated clicks. Corrects slider example ranges and adds Windows resize and macOS runtime installation checks.
 
-## 1.3.3 - 2026-11-11
+## 2026-11-11 · 1.3.3
 
 1. 保留 `ESteps.active` 的有效绑定，使 Wizard 在前进、后退、完成、重置和替换模型后同步步骤条。
 2. 修复 Anchor 清空滚动目标后保留旧选中项及访问空对象的问题。
@@ -65,7 +65,7 @@ English: Defers popup content for date, time and select controls, aligns input a
 
 English: Keeps DynamicDialog component and parameter updates together so switching retained content does not recreate the old component with new parameters. Makes Deferred and AnimateOnScroll track movement of their ancestors, explicit viewports, and viewport ancestors. Prevents BorderBeam edge pixels from accumulating on repeated paints with fractional canvas sizes or high DPI. Hides the Ripple wave at zero scale to avoid a stray pixel on its initial frame. Keeps Calendar range boundaries inclusive for the entire first and last calendar days. Fixes backdrop sampling and rounded clipping using the wrong source region on high-DPI software rendering. Keeps Terminal asynchronous completion results and notifications single-shot, and completes commands with an error when their output cannot be converted to text. Fixes missed InfiniteScroll loads at the distance boundary, stale Collapse and Timeline content heights after delegate removal, and Loader binding loops when restoring these delegates. Preserves valid step bindings so Wizard navigation, completion, reset, and model changes keep the step indicator synchronized. Clears Anchor selection safely when its target is removed. Removes stale Card and Statistic slot sizes and reactivation binding loops. Keeps DynamicDialog completion results correct with zero-duration exits and guards deferred callbacks. Updates CommandPalette height after batched filtering and resizing. Removes Image error-delegate Loader binding loops and Qt 6 preview event-parameter warnings.
 
-## 1.3.2 - 2026-10-20
+## 2026-10-20 · 1.3.2
 
 1. 修复表单异步校验在重新校验、修改输入、清除、重置或销毁后仍等待旧结果的问题，避免过期回调覆盖当前校验状态。
 2. 修复表单设置包含点号的字段名时误改嵌套数据的问题，优先匹配已存在的完整字段名。
@@ -74,7 +74,7 @@ English: Keeps DynamicDialog component and parameter updates together so switchi
 
 English: Fixes asynchronous form validation remaining pending or applying stale results after revalidation, input changes, clearing, resetting, or destruction. Makes form setters prefer existing literal field names containing dots over nested paths. Restores width bindings when application window bars are replaced or removed. Improves Gallery sidebar text clarity by removing the offscreen layer that caused jagged text edges.
 
-## 1.3.1 - 2026-10-15
+## 2026-10-15 · 1.3.1
 
 1. 为头像、轮播、图片预览、上传、对比及视觉效果示例接入本地图片资源。
 2. 修复 macOS 从图形界面准备 Qt 6 运行环境时无法找到 CMake 或 Ninja 的问题。
@@ -84,7 +84,7 @@ English: Fixes asynchronous form validation remaining pending or applying stale 
 
 English: Adds bundled local images to Gallery examples. Fixes CMake and Ninja discovery when preparing the Qt 6 runtime from macOS GUI applications. Shows indeterminate progress during runtime preparation and measured progress during installation. Makes linear indeterminate progress wrap continuously between the right and left edges. Defers preview thumbnails until needed and triggers the image error example only on request.
 
-## 1.3.0 - 2026-10-15
+## 2026-10-15 · 1.3.0
 
 1. 新增浮动标签、内嵌标签、关联标签、输入组合、旋钮和列表框。
 2. 新增图片与内容对比、排序列表、组织图、分段计量和胶囊标签。
@@ -98,7 +98,7 @@ English: Adds bundled local images to Gallery examples. Fixes CMake and Ninja di
 
 English: Adds 26 public types covering field labels, grouped inputs, knobs, list boxes, content comparison, ordering, organization charts, meters, chips, containers, effects, focus management, navigation, dynamic dialogs, a terminal, a scheduler, a task board, and rich text editing. Extends password feedback, transfer ordering and dragging, context menu positioning, and image preview and saving. Gallery adds 149 runnable scenarios with bilingual API and usage documentation. Fixes slot sizing loops, lifecycle and null-data errors, popup timing, scheduler localization, dark-theme contrast, and Qt 6 signal handlers. Avoids unnecessary avatar loading in tags.
 
-## 1.2.0 - 2026-10-15
+## 2026-10-15 · 1.2.0
 
 1. 新增 `EFilePicker`、`EFolderPicker`，支持打开文件、多选、保存位置和目录选择。
 2. 新增 `EToolBar`，支持操作排列、分隔、可切换操作、Qt Action 和溢出菜单。
@@ -113,7 +113,7 @@ English: Adds 26 public types covering field labels, grouped inputs, knobs, list
 
 English: Adds file/folder pickers, a toolbar with overflow and Qt Action support, a reusable code view, a command palette, and a wizard with synchronous/asynchronous navigation validation. Gallery navigation, overview, and detail pages identify components introduced in the current version. Fixes Qt 6 sizing loops and C++ list compatibility in tables, tree selectors, and cascaders; fills the idle update translations, corrects spin-box bounds and deferred switch callbacks, and avoids the Qt 5.15.2 Windows x64 JIT unwind-table and nested asynchronous creation crashes by loading Gallery pages synchronously on that platform. Also fixes Qt 6 row-object expansion, selector index synchronization, drawer resizing, click-triggered menus closing unexpectedly, and chart loading-event parameters.
 
-## 1.1.0 - 2026-10-13
+## 2026-10-13 · 1.1.0
 
 - 新增 `EAnimation` 单例，提供 `play(target, effect, options)` 一行调用和 `stop(target)` 停止重置。
 - 提供 83 个动画预设，覆盖淡入淡出、滑动、缩放、旋转与滚动、弹跳、翻转、强调反馈和快速倾斜滑动；保留已有布局及属性绑定。
@@ -124,7 +124,7 @@ English: Adds file/folder pickers, a toolbar with overflow and Qt Action support
 
 English: Adds the `EAnimation` singleton with one-line playback and stop/reset, 83 animation presets that preserve layout and property bindings, and a Gallery page with category filters, timing/distance controls, previews, and copyable source. Includes bilingual animation documentation, the EUI MIT license and third-party notices, bilingual downloads and compatibility information, and contribution and feedback templates.
 
-## 1.0.0 - 2026-10-13
+## 2026-10-13 · 1.0.0
 
 - 首次发布 Windows x64 Gallery 安装版、免安装 ZIP 和 SHA-256 校验文件。
 - Gallery 提供组件交互示例、源码复制、中英文切换和明暗主题。

@@ -1,4 +1,4 @@
-# 更新日志 / Changelog
+# 更新记录 / Changelog
 
 ## 2026-12-15 · 1.4.0
 
@@ -48,7 +48,7 @@
 1. Keep floating menus open while the pointer moves between buttons and resize the command palette to fit its contents.
 2. Accept Qt sequences in Collapse and Timeline and use the same 0 to 100 slider range in the Gallery and its examples.
 
-## 1.3.3 - 2026-11-11
+## 2026-11-11 · 1.3.3
 
 1. 保留 `ESteps.active` 的有效绑定，使 Wizard 在导航、完成、重置和替换模型后同步步骤条。
 2. 修复 Anchor 清空滚动目标后保留旧选中项及访问空对象的问题。
@@ -82,7 +82,7 @@
 14. Avoid recreating retained DynamicDialog content with mismatched component parameters.
 15. Give Windows source launches a dedicated Gallery taskbar identity and document the Qt Creator run configuration.
 
-## 1.3.2
+## 2026-10-22 · 1.3.2
 
 1. 提供 Python/PySide6 实现的 EUI 支持类，以及独立保存的 QML 组件和 Gallery。
 2. 提供 Python wheel、源码包，以及 Windows x64、macOS Intel、macOS Apple Silicon 的 Gallery 安装包和免安装包构建流程。

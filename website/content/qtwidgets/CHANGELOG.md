@@ -31,3 +31,10 @@ English: Added relocatable CMake SDK installs with separate Debug and Release ar
 3. 修正空容器、工具栏和向导的初始布局。再次点击日程的当前视图会保留选中状态。
 
 English: Updated button loading animations and floating button shadows. Fixed event handling during dropdown destruction. Corrected sizing for cascaders, date and time pickers, mentions, empty containers, toolbars and wizards. Trees show an empty state when filters hide every row. Clicking the active scheduler view keeps it selected.
+
+## 2026-11-11 · 1.3.2
+
+1. Qt Widgets 版从 1.3.2 开始，提供独立的 C++17 组件库，支持 Qt 5.15 和 Qt 6，可通过 CMake 链接 `EUI::Widgets`。
+2. 中英文 Gallery 包含 152 个组件页面和 864 组交互示例，支持切换明暗主题、查看接口声明和复制 C++ 源码。
+
+English: The Qt Widgets edition started at version 1.3.2 with a standalone C++17 library for Qt 5.15 and Qt 6. Applications can link the `EUI::Widgets` CMake target. The bilingual Gallery includes 152 component pages and 864 interactive examples with light and dark themes, API declarations and copyable C++ code.
