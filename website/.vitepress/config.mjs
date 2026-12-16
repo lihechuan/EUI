@@ -11,13 +11,16 @@ function navigation(language) {
   return {
     label: chinese ? '简体中文' : 'English',
     lang: chinese ? 'zh-CN' : 'en',
-    description: chinese ? 'EUI Qt Quick / QML 桌面组件库文档' : 'Documentation for the EUI Qt Quick / QML desktop component library',
+    description: chinese
+      ? 'EUI 是面向 C++ 和 Python 的开源 Qt Quick 桌面组件库。查阅 QML 组件 API、在线运行示例，或下载 Windows 和 macOS 版 Gallery。'
+      : 'Open-source Qt Quick components for C++ and Python desktop apps. Browse QML APIs, run examples online or download the Gallery for Windows and macOS.',
     themeConfig: {
       nav: [
-        { text: chinese ? '指南' : 'Guide', link: `${prefix}/guide/getting-started` },
-        { text: chinese ? '组件' : 'Components', link: `${prefix}/components/` },
-        { text: chinese ? '更新记录' : 'Changelog', link: `${prefix}/changelog` },
-        { text: chinese ? '版本下载' : 'Versions', link: `${prefix}/versions` }
+        { text: chinese ? '指南' : 'Guide', link: `${prefix}/guide/getting-started`, activeMatch: `^${prefix}/(pyside6/)?guide/` },
+        { text: chinese ? '组件' : 'Components', link: `${prefix}/components/`, activeMatch: `^${prefix}/components/` },
+        { text: chinese ? '在线体验' : 'Playground', link: `${prefix}/playground` },
+        { text: chinese ? '更新记录' : 'Changelog', link: `${prefix}/changelog`, activeMatch: `^${prefix}/(pyside6/|qtwidgets/)?changelog` },
+        { text: chinese ? '版本下载' : 'Downloads', link: `${prefix}/versions` }
       ],
       sidebar: {
         ...Object.fromEntries(['', '/pyside6'].map(edition => [`${prefix}${edition}/guide/`, [
@@ -78,6 +81,16 @@ export default defineConfig({
   srcDir: '.generated',
   cleanUrls: false,
   lastUpdated: false,
+  vite: {
+    plugins: [{
+      name: 'eui-outline-unmount-guard',
+      transform(code, id) {
+        if (!id.split('?')[0].endsWith('/vitepress/dist/client/theme-default/composables/outline.js')) return
+        // VitePress 1.6.4 can run a queued scroll callback after the outline unmounts.
+        return code.replace('function activateLink(hash) {', '$&\n        if (!container.value || !marker.value) return;')
+      }
+    }]
+  },
   locales: { root: navigation('zh'), en: navigation('en') },
   head: [['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}eui-mark.svg` }]],
   markdown: {

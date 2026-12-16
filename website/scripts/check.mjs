@@ -45,14 +45,31 @@ for (const [url, heading, language] of [['/versions.html', '选择版本', 'zh-C
   assert(page.text.includes('Windows x64') && page.text.includes('macOS Intel') && page.text.includes('Apple Silicon'))
   const prefix = language === 'en' ? '/en' : ''
   assert(page.text.includes(`${prefix}/pyside6/guide/getting-started`), 'Python guide must stay on the documentation site in the matching language')
+  for (const [edition, repo] of [['cpp', 'EUI'], ['python', 'EUI-PySide6']]) {
+    assert(page.ids.has(edition), `Missing download anchor: ${edition}`)
+    const release = site.releases[edition]
+    const download = `https://github.com/lihechuan/${repo}/releases/download/v${release}/`
+    const assets = [...page.html.matchAll(/href="([^"]+)"/g)].map(match => match[1]).filter(link => link.startsWith(download))
+    assert.equal(assets.length, 9, `Unexpected package count: ${repo}`)
+    assert.equal(new Set(assets).size, assets.length, `Duplicate packages: ${repo}`)
+    assert(assets.includes(download + 'SHA256SUMS.txt'))
+    assert.equal(assets.some(link => link.includes('windows-x86')), edition === 'cpp')
+    if (edition === 'python') {
+      const wheel = `eui_pyside6-${release}-py3-none-any.whl`
+      assert(assets.includes(download + wheel))
+      assert(pages.get(`${prefix}/pyside6/guide/build.html`).text.includes('pip install ./' + wheel))
+    }
+  }
 }
 const home = readFileSync(path.join(repository, 'website/.vitepress/theme/DocsHome.vue'), 'utf8')
 assert(home.includes("url('/pyside6/guide/getting-started')"), 'The Python home card must open the on-site Python guide')
 assert(!home.includes("url('/changelog')") && !home.includes("url('/pyside6/changelog')"), 'The home content must not duplicate the navigation changelog entry')
 assert(!home.includes('EUI-PySide6/blob/master/docs/guide.'), 'Home guide links must not leave the documentation site')
 assert(home.includes('site.screenshotVersion'), 'Home images must use the screenshot index version')
-for (const theme of ['home', 'overview-dark']) {
-  for (const language of ['zh', 'en']) assert(existsSync(path.join(source, `public/screenshots/${site.screenshotVersion}/${theme}-${language}.png`)))
+for (const name of ['overview', 'table', 'task-board', 'echarts-mixed']) {
+  for (const theme of ['', '-dark']) {
+    for (const language of ['zh', 'en']) assert(existsSync(path.join(source, `public/screenshots/${site.screenshotVersion}/${name}${theme}-${language}.png`)))
+  }
 }
 for (const prefix of ['', '/en']) {
   for (const route of ['/guide/getting-started', '/guide/prerequisites', '/guide/build', '/guide/integration', '/guide/features', '/guide/gallery', '/guide/troubleshooting', '/changelog']) {

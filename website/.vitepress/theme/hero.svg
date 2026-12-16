@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 600" fill="none">
+  <defs>
+    <linearGradient id="glass" x1="0" x2=".9" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset=".34" stop-color="#eaf7ff" stop-opacity=".9"/>
+      <stop offset=".75" stop-color="#a7d1ff" stop-opacity=".72"/>
+      <stop offset="1" stop-color="#eafaff"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" x2="1" y2="0">
+      <stop stop-color="#98c5ff"/>
+      <stop offset=".025" stop-color="#e3f7ff"/>
+      <stop offset=".44" stop-color="#89baff"/>
+      <stop offset=".49" stop-color="#c8e7ff"/>
+      <stop offset=".52" stop-color="#78b1ff"/>
+      <stop offset=".8" stop-color="#478fff"/>
+      <stop offset=".98" stop-color="#b3deff"/>
+      <stop offset="1" stop-color="#76adff"/>
+    </linearGradient>
+    <linearGradient id="blue" x1=".6" x2=".4" y2="1">
+      <stop stop-color="#52b8ff"/>
+      <stop offset=".55" stop-color="#2575ff"/>
+      <stop offset="1" stop-color="#1547ed"/>
+    </linearGradient>
+    <linearGradient id="left" x1=".17" x2=".65" y2="1">
+      <stop stop-color="#57ccff"/>
+      <stop offset=".39" stop-color="#389dff"/>
+      <stop offset="1" stop-color="#1d59fb"/>
+    </linearGradient>
+    <linearGradient id="right" x1=".25" x2=".7" y2="1">
+      <stop stop-color="#4089ff"/>
+      <stop offset=".45" stop-color="#115bfa"/>
+      <stop offset="1" stop-color="#1134ca"/>
+    </linearGradient>
+    <linearGradient id="inside" x1=".8" x2=".25" y2="1">
+      <stop stop-color="#2760ea"/>
+      <stop offset="1" stop-color="#092aaf"/>
+    </linearGradient>
+    <linearGradient id="ice" x1=".7" x2=".45" y2="1">
+      <stop stop-color="#b7f7ff"/>
+      <stop offset="1" stop-color="#62d3ff"/>
+    </linearGradient>
+    <linearGradient id="shine" x1=".15" x2=".95" y2="1">
+      <stop stop-color="white"/>
+      <stop offset=".45" stop-color="white" stop-opacity=".12"/>
+      <stop offset=".7" stop-color="white" stop-opacity=".85"/>
+      <stop offset="1" stop-color="white" stop-opacity=".12"/>
+    </linearGradient>
+    <linearGradient id="tile" x1=".1" x2=".8" y2="1">
+      <stop stop-color="white"/>
+      <stop offset=".58" stop-color="#f4fbff"/>
+      <stop offset="1" stop-color="#cee6ff"/>
+    </linearGradient>
+    <filter id="diffuse" x="-60%" y="-100%" width="220%" height="320%">
+      <feGaussianBlur stdDeviation="22"/>
+    </filter>
+    <filter id="soft" x="-50%" y="-90%" width="200%" height="280%">
+      <feGaussianBlur stdDeviation="9"/>
+    </filter>
+    <filter id="shadow" x="-60%" y="-70%" width="240%" height="280%">
+      <feDropShadow dx="2" dy="15" stdDeviation="15" flood-color="#2867de" flood-opacity=".22"/>
+    </filter>
+    <path id="plane" d="M-201-13-24-102Q0-114 24-102L201-13Q226 0 201 13L24 102Q0 114-24 102L-201 13Q-226 0-201-13Z"/>
+    <g id="layer" stroke-linejoin="round">
+      <path d="M-213.5 0v12q0 7 12.5 13l177 89q24 12 48 0l177-89q12.5-6 12.5-13V0Z" fill="url(#rim)" stroke="#9ccfff"/>
+      <use href="#plane" fill="url(#glass)" stroke="white" stroke-width="2"/>
+      <use href="#plane" transform="scale(.938)" stroke="white" stroke-opacity=".76"/>
+    </g>
+    <g id="pin">
+      <circle r="11" fill="#4997ff" opacity=".12"/>
+      <circle r="5.5" fill="#3980ff" stroke="white" stroke-width="2.5"/>
+    </g>
+    <g id="panel" stroke-linejoin="round">
+      <rect x="2" y="5" width="96" height="90" rx="21" fill="url(#rim)" stroke="#b0d3ff"/>
+      <rect width="96" height="90" rx="21" fill="url(#tile)" stroke="white" stroke-width="2.5"/>
+    </g>
+  </defs>
+
+  <g stroke="#669ffc" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity=".65">
+    <path d="m18 358 111 56 73-37m-119 105 66-33v-35m40 116 76-38M57 203l202 101M214 90l111 56m138 109 158-79 73 37 53-27M508 448l113 57 68-34m-118-85 117-59 43 22"/>
+    <path d="m82 248 158 80M425 442l158 79M144 487l67-34M543 284l142-71M191 143l115 58" stroke-dasharray="3 6"/>
+  </g>
+  <use href="#pin" x="129" y="414"/>
+  <use href="#pin" x="265" y="492"/>
+  <use href="#pin" x="621" y="505"/>
+  <use href="#pin" x="688" y="327"/>
+  <use href="#pin" x="214" y="90"/>
+  <use href="#pin" x="694" y="213"/>
+
+  <g transform="translate(388 354)">
+    <use href="#plane" y="89" fill="#2c6dec" opacity=".3" filter="url(#diffuse)"/>
+    <use href="#layer" y="63" opacity=".64"/>
+    <use href="#plane" y="52" fill="#3682fb" opacity=".37" filter="url(#soft)"/>
+    <use href="#layer" y="32" opacity=".9"/>
+    <use href="#plane" y="24" fill="#1778ff" opacity=".52" filter="url(#soft)"/>
+    <use href="#layer"/>
+    <path d="M-116-32 0 26 116-32 7-84Z" fill="#2481ff" opacity=".47" filter="url(#diffuse)"/>
+    <ellipse cy="12" rx="88" ry="24" fill="#0857fa" opacity=".43" filter="url(#soft)"/>
+    <path d="m-185-3 57-29m111 128 6 3q11 5 22 0l54-27" stroke="white" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <g transform="translate(212 32) scale(2.75)" stroke-width=".5" stroke-linejoin="round">
+    <path fill="url(#inside)" d="m46 8 8 4.5V78l-8 4z"/>
+    <path fill="url(#ice)" d="M88 8 80 12.5V75l8 4z"/>
+    <path fill="url(#blue)" d="m46 81 8-4.5 10 6 16-9 8 4.5-24 14z"/>
+    <path fill="url(#inside)" d="m46 72 34-20v8.5l-34 20z"/>
+    <path fill="url(#right)" d="M64 92 88 78V8l24 14v68l-48 28Z"/>
+    <path fill="url(#left)" d="M16 24 46 8v50l22-13 12 7-34 20v9l18 11v26L16 90Z"/>
+    <path fill="url(#ice)" d="M16 24 46 8v22L16 46Zm30 34 22-13 12 7-34 20Z"/>
+    <path fill="#fff" opacity=".1" d="M16 46 46 30v7L16 60Zm72 8 24-14v9L88 63ZM16 79l30-17v10L16 89Z"/>
+    <path d="M46 8 16 24v66l48 28 48-28V22L88 8v70L64 92 46 81v-9l34-20-12-7-22 13Z" stroke="url(#shine)" stroke-width=".8"/>
+    <path d="M16 46 46 30M46 58V72m18 20v26M88 8l-8 4.5M46 8l8 4.5M64 82.5l16-9" stroke="white" opacity=".46"/>
+  </g>
+
+  <g filter="url(#shadow)">
+    <g transform="matrix(.93 .26 0 1 110 154)">
+      <use href="#panel"/>
+      <path d="M34 30 19 45l15 15m28-30 15 15-15 15M54 23 42 67" stroke="url(#blue)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g transform="matrix(.98 -.28 0 1 565 126)">
+      <use href="#panel"/>
+      <rect x="21" y="42" width="13" height="26" rx="4" fill="#6ad0ff"/>
+      <rect x="42" y="20" width="13" height="48" rx="4" fill="url(#blue)"/>
+      <rect x="63" y="31" width="13" height="37" rx="4" fill="#489fff"/>
+    </g>
+    <g transform="matrix(1 -.28 0 1 553 380)">
+      <rect x="3" y="5" width="129" height="71" rx="21" fill="url(#rim)"/>
+      <rect width="129" height="71" rx="21" fill="url(#tile)" stroke="white" stroke-width="2.5"/>
+      <rect x="24" y="17" width="81" height="38" rx="19" fill="url(#blue)"/>
+      <circle cx="85" cy="36" r="14.5" fill="white"/>
+    </g>
+  </g>
+</svg>

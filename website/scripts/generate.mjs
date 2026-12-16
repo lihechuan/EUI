@@ -13,6 +13,8 @@ const output = path.join(website, '.generated')
 const repository = 'https://github.com/lihechuan/EUI'
 const moduleRoot = 'source/qt5/imports/eui'
 const read = file => readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n')
+const releases = JSON.parse(read('website/content/releases.json'))
+const wheel = `eui_pyside6-${releases.python}-py3-none-any.whl`
 const pythonSource = JSON.parse(read('website/content/pyside6/source.json'))
 const widgetsSource = JSON.parse(read('website/content/qtwidgets/source.json'))
 const widgetsRevision = `${widgetsSource.repository}/blob/${widgetsSource.revision}`
@@ -73,7 +75,7 @@ const guides = Object.fromEntries(['zh', 'en'].map(language => {
 
 const pythonGuides = Object.fromEntries(['zh', 'en'].map(language => {
   const file = `website/content/pyside6/guide.${language === 'zh' ? 'zh-CN' : 'en'}.md`
-  const text = read(file)
+  const text = read(file).replace(/eui_pyside6-[\d.]+-py3-none-any\.whl/g, wheel)
   const headings = [...text.matchAll(/^## (\d+)\. (.+)$/gm)]
   assert.equal(headings.length, guideNames.length, `The Python guide structure has changed: ${file}`)
   return [language, headings.map((heading, index) => ({
@@ -110,6 +112,86 @@ function editionNavigation(language, edition, route) {
   return `<nav class="edition-switch" aria-label="${language === 'zh' ? '实现版本' : 'Implementation'}">${editions.map(([target, label]) => `<a href="${path.posix.relative(directory, `${prefix}${target}${route}`)}.html"${target === edition ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>\n\n`
 }
 
+function downloadPage(language) {
+  const chinese = language === 'zh'
+  const prefix = chinese ? '' : '/en'
+  const heading = chinese ? '选择版本' : 'Choose a version'
+  const intro = chinese
+    ? '按项目语言选择接入方式。只想体验组件时，下载适合系统和处理器架构的 Gallery 即可，安装包和免安装包均自带运行环境。'
+    : 'Choose the language you use for your app. To try the components, download a Gallery for your system and processor. Installers and portable packages include the runtime.'
+  const help = chinese
+    ? `## 开始开发
+
+C++ 项目按[快速开始](/guide/getting-started)构建组件库。Python 项目请阅读 [PySide6 使用指南](/pyside6/guide/getting-started)，在项目的虚拟环境中安装 wheel。两版共用 [QML 组件与 API](/components/)，可以先[在线运行示例](/playground)。
+
+## 下载说明
+
+- 免安装包需要完整解压，保留运行库和子目录。桌面 Gallery 无需另装 Qt SDK。
+- 可用各版本的 SHA256SUMS.txt 校验下载文件。其他版本见对应的 GitHub 发行页。
+- 本页的两个版本均未提供 Linux 安装包。`
+    : `## Start developing
+
+Follow the [C++ quick start](${prefix}/guide/getting-started) to build EUI, or use the [PySide6 guide](${prefix}/pyside6/guide/getting-started) to install the wheel in your Python environment. Both editions share the [QML components and API](${prefix}/components/). You can also [run an example online](${prefix}/playground).
+
+## Download notes
+
+- Extract the entire portable archive, including its libraries and subfolders. The desktop Gallery runs without a Qt SDK.
+- Verify packages with the corresponding SHA256SUMS.txt. See each GitHub release page for other versions.
+- Neither release listed here includes a Linux installer.`
+  return `# ${heading}
+
+${intro}
+
+<div class="version-options">
+${downloadSection(language, 'cpp')}
+${downloadSection(language, 'python')}
+</div>
+
+${help}`
+}
+
+function downloadSection(language, edition) {
+  const chinese = language === 'zh'
+  const python = edition === 'python'
+  const name = python ? 'EUI-PySide6' : 'EUI'
+  const host = python ? 'Python / PySide6' : 'C++ / Qt Quick'
+  const repo = python ? pythonRepository : repository
+  const release = releases[edition]
+  const documentation = python ? pythonVersion : version
+  const download = `${repo}/releases/download/v${release}`
+  const guide = python ? './pyside6/guide' : './guide'
+  const platforms = [
+    ['windows-x64', 'Windows x64'],
+    ['windows-x86', 'Windows x86'],
+    ['macos-arm64', 'macOS Apple Silicon'],
+    ['macos-x64', 'macOS Intel']
+  ]
+  const description = python
+    ? (chinese ? '安装 Python wheel 后，用 PySide6 初始化 QML 引擎。' : 'Install the Python wheel and initialize the QML engine with PySide6.')
+    : (chinese ? '用 CMake 构建 QML 插件，支持 Qt 5.15.2 和 Qt 6.5+。' : 'Build the QML plugin with CMake for Qt 5.15.2 or Qt 6.5+.')
+  const rows = platforms.filter(([platform]) => !python || platform !== 'windows-x86').map(([platform, label]) => {
+    const url = `${download}/${name}-Gallery-${release}-${platform}`
+    const mac = platform.startsWith('macos')
+    const installer = mac ? 'DMG' : 'EXE'
+    const portable = chinese ? '免安装' : 'Portable'
+    return `<li><strong>${label}</strong>
+<a href="${url}${mac ? '.dmg' : '-setup.exe'}" aria-label="${name} ${label} ${installer}">${chinese ? '安装包' : 'Installer'} ${installer}</a>
+<a href="${url}-portable.zip" aria-label="${name} ${label} ${portable} ZIP">${portable} ZIP</a></li>`
+  })
+  if (python) rows.push(`<li><strong>Python 3.10+</strong><a href="${download}/${wheel}">Python wheel</a><a href="${download}/eui_pyside6-${release}.tar.gz">${chinese ? '源码包' : 'Source'} .tar.gz</a></li>`)
+  return `<section class="version-option" id="${edition}">
+<h2>${host}<span>v${release}</span></h2>
+<p>${description}</p>
+<ul>${rows.join('\n')}</ul>
+<div class="version-option-actions">
+<a href="${guide}/getting-started.html">${chinese ? '使用指南' : 'Guide'} v${documentation}</a>
+<a href="${repo}">${chinese ? '源码' : 'Source'}</a>
+<a href="${repo}/releases">${chinese ? '全部发行版' : 'Releases'}</a>
+<a href="${download}/SHA256SUMS.txt">SHA256</a>
+</div>
+</section>`
+}
+
 function changelogPage(language, edition = '') {
   const chinese = language === 'zh'
   const python = edition === '/pyside6'
@@ -126,10 +208,13 @@ function changelogPage(language, edition = '') {
   const introduction = chinese
     ? '# 更新记录\n\n记录各版本的功能、修复和兼容性变化。'
     : '# Changelog\n\nFeatures, fixes, and compatibility changes for each version.'
+  const id = python ? 'python' : 'cpp'
+  const prefix = chinese ? '' : '/en'
   const implementation = widgets
     ? `EUI-QtWidgets · C++ / Qt Widgets · v${widgetsSource.version}`
     : python ? `EUI-PySide6 · Python/PySide6 · v${pythonVersion}` : `EUI · C++ / Qt Quick · v${version}`
-  return editionNavigation(language, edition, '/changelog') + introduction + `\n\n**${implementation}**\n\n` + entries.join('\n\n')
+  const download = widgets ? '' : `[${chinese ? '下载发行版' : 'Download release'} v${releases[id]}](${prefix}/versions#${id})`
+  return editionNavigation(language, edition, '/changelog') + introduction + `\n\n**${implementation}**　${download}\n\n` + entries.join('\n\n')
 }
 
 function screenshotMarkup(target, title, original = '') {
@@ -376,28 +461,66 @@ for (const language of ['zh', 'en']) {
   const prefix = chinese ? '' : '/en'
   page(`${prefix}/`, '<DocsHome />', 'website/.vitepress/theme/DocsHome.vue', { layout: 'page', title: chinese ? 'Qt Quick / QML 桌面组件库' : 'Qt Quick / QML desktop components' })
   page(`${prefix}/playground`, chinese
-    ? '# QML 在线体验\n\n修改代码，运行并操作真实的 EUI 组件。目前可体验按钮、输入框和浮动标签，也可以组合使用它们。\n\n<QmlPlayground />'
-    : '# QML playground\n\nEdit QML, run it, and interact with real EUI components. Try buttons, inputs, and floating labels, or combine them in one example.\n\n<QmlPlayground />',
+    ? '# QML 在线体验\n\n选择示例，编辑代码后点击「运行」。首次运行时浏览器会下载 Qt 运行器。更多可编辑示例见[组件目录](/components/)。\n\n<QmlPlayground />'
+    : '# QML playground\n\nChoose an example, edit the QML and select Run. The first run downloads the Qt runtime. Find more examples in the [component directory](/en/components/).\n\n<QmlPlayground />',
     'website/playground/main.cpp', { sidebar: false, aside: false, outline: false, pageClass: 'qml-playground-page' })
   const quickStart = chinese
-    ? '# 快速开始\n\nEUI 提供 C++ / Qt Quick 和 Python / PySide6 两种实现，共用 QML 组件与接口说明，应用接入方式和运行依赖有所不同。请先[选择版本](/versions)，再按对应指南开始。\n\n## 体验 C++ Gallery\n\n从 [EUI GitHub Releases](https://github.com/lihechuan/EUI/releases) 下载适合系统和架构的 Gallery。安装或完整解压后运行，无需预先安装 Qt SDK。\n\n在 Gallery 中搜索组件，体验交互，并展开或复制示例源码。[了解 Gallery](/guide/gallery)。\n\n## 在 C++ 应用中使用\n\n1. 按[环境准备](/guide/prerequisites)配置 Qt Kit 和编译工具。\n2. 使用与应用一致的 Qt 版本、架构和配置[构建 EUI](/guide/build)。\n3. 跟随[接入指南](/guide/integration)运行完整示例，再将组件接入自己的项目。\n\n```qml\nimport EUI 1.0\nimport QtQuick 2.15\n\nEButton {\n    text: "保存"\n    styleType: EStyle.Primary\n}\n```\n\nPython / PySide6 版的安装、运行和应用接入方法见 [EUI-PySide6 使用指南](/pyside6/guide/getting-started)。需要查询接口时，打开[组件目录](/components/)。'
-    : '# Quick start\n\nEUI is available as C++ / Qt Quick and Python / PySide6 implementations. They share the QML components and API descriptions, while application integration and runtime requirements differ. [Choose a version](/en/versions) before following a guide.\n\n## Try the C++ Gallery\n\nDownload a Gallery package for your system and architecture from [EUI GitHub Releases](https://github.com/lihechuan/EUI/releases). Install it or extract the complete portable package. A packaged Gallery does not require a Qt SDK.\n\nSearch for a component, try its interactions, and expand or copy its example source. [Learn about the Gallery](/en/guide/gallery).\n\n## Use EUI in a C++ application\n\n1. Set up a Qt Kit and compiler using the [prerequisites](/en/guide/prerequisites).\n2. [Build EUI](/en/guide/build) with the same Qt version, architecture, and configuration as your application.\n3. Run the complete [integration example](/en/guide/integration), then add the components to your project.\n\n```qml\nimport EUI 1.0\nimport QtQuick 2.15\n\nEButton {\n    text: "Save"\n    styleType: EStyle.Primary\n}\n```\n\nFor Python / PySide6 installation and application integration, see the [EUI-PySide6 usage guide](/en/pyside6/guide/getting-started). Use the [component directory](/en/components/) to look up APIs.'
-  page(`${prefix}/guide/getting-started`, editionNavigation(language, '', '/guide/getting-started') + quickStart, 'website/scripts/generate.mjs')
+    ? `# 快速开始
+
+这里介绍 C++ / Qt Quick 版。使用 Python 的项目请切换到 [PySide6 指南](/pyside6/guide/getting-started)，也可以先[在线运行 QML 示例](/playground)。
+
+## 体验 C++ Gallery
+
+在[版本下载](/versions#cpp)中选择适合系统和架构的 Gallery。安装或完整解压后运行，无需预先安装 Qt SDK。
+
+在 Gallery 中搜索组件，体验交互，并展开或复制示例源码。[了解 Gallery](/guide/gallery)。
+
+## 在 C++ 应用中使用
+
+1. 按[环境准备](/guide/prerequisites)配置 Qt Kit 和编译工具。
+2. 使用与应用一致的 Qt 版本、架构和配置[构建 EUI](/guide/build)。仅安装了 Qt 6 时，参照 [Qt 6.5+ 构建说明](/guide/build#23-只安装-qt-6-时构建)。
+3. 按[接入指南](/guide/integration)加载 QML 插件，或在源码构建中[静态链接 EUI](/guide/integration#36-静态链接-eui)。`
+    : `# Quick start
+
+This guide covers C++ and Qt Quick. For Python, switch to the [PySide6 guide](/en/pyside6/guide/getting-started). You can also [run a QML example online](/en/playground).
+
+## Try the C++ Gallery
+
+Download a Gallery package for your system and architecture from [Downloads](/en/versions#cpp). Install it or extract the complete portable package. A packaged Gallery does not require a Qt SDK.
+
+Search for a component, try its interactions, and expand or copy its example source. [Learn about the Gallery](/en/guide/gallery).
+
+## Use EUI in a C++ application
+
+1. Set up a Qt Kit and compiler using the [prerequisites](/en/guide/prerequisites).
+2. [Build EUI](/en/guide/build) with the same Qt version, architecture and configuration as your app. If you only have Qt 6 installed, follow the [Qt 6.5+ build steps](/en/guide/build#23-build-with-only-qt-6-installed).
+3. Load the QML plugin using the [integration example](/en/guide/integration), or [link EUI statically](/en/guide/integration#36-link-eui-statically) when building from source.`
+  const quickExample = `
+
+\`\`\`qml
+import EUI 1.0
+import QtQuick 2.15
+
+EButton {
+    text: "${chinese ? '保存' : 'Save'}"
+    styleType: EStyle.Primary
+}
+\`\`\`
+
+${chinese ? '在[组件目录](/components/)中查看用法、属性、信号和方法。' : 'Browse the [component directory](/en/components/) for examples, properties, signals and methods.'}`
+  page(`${prefix}/guide/getting-started`, editionNavigation(language, '', '/guide/getting-started') + quickStart + quickExample, 'website/scripts/generate.mjs')
   const pythonGuideFile = `website/content/pyside6/guide.${chinese ? 'zh-CN' : 'en'}.md`
   const pythonQuickStart = read(pythonGuideFile).split(/^## /m)[0].trim().split('\n\n').filter((_, index) => index !== 1).join('\n\n')
   const pythonSteps = chinese
-    ? `## 开始使用\n\n当前文档版本：v${pythonVersion}。\n\n1. 按[环境准备](${prefix}/pyside6/guide/prerequisites)安装 Python 和依赖。\n2. 按[安装与运行](${prefix}/pyside6/guide/build)体验 Gallery 或安装 wheel。\n3. 跟随[接入应用](${prefix}/pyside6/guide/integration)初始化 QML 引擎并运行示例。\n\n组件功能与接口见[组件目录](${prefix}/components/)，发行变化见[Python / PySide6 更新记录](${prefix}/pyside6/changelog)。`
-    : `## Get started\n\nCurrent documentation version: v${pythonVersion}.\n\n1. Install Python and dependencies using the [prerequisites](${prefix}/pyside6/guide/prerequisites).\n2. Follow [installation and running](${prefix}/pyside6/guide/build) to try the Gallery or install a wheel.\n3. Follow [application integration](${prefix}/pyside6/guide/integration) to initialize the QML engine and run the example.\n\nSee the [component directory](${prefix}/components/) for APIs and the [Python / PySide6 changelog](${prefix}/pyside6/changelog) for release changes.`
+    ? `## 开始使用\n\n本指南对应 v${pythonVersion} 源码。[下载 Gallery 或 wheel](/versions#python) 时请使用已发布的 v${releases.python}。\n\n1. 按[环境准备](${prefix}/pyside6/guide/prerequisites)安装 Python 和依赖。\n2. 按[安装与运行](${prefix}/pyside6/guide/build)体验 Gallery 或安装 wheel。\n3. 跟随[接入应用](${prefix}/pyside6/guide/integration)初始化 QML 引擎并运行示例。\n\n组件功能与接口见[组件目录](${prefix}/components/)，发行变化见[Python / PySide6 更新记录](${prefix}/pyside6/changelog)。`
+    : `## Get started\n\nThis guide covers the v${pythonVersion} source. The [Gallery and wheel downloads](/en/versions#python) use the published v${releases.python} packages.\n\n1. Install Python and dependencies using the [prerequisites](${prefix}/pyside6/guide/prerequisites).\n2. Follow [installation and running](${prefix}/pyside6/guide/build) to try the Gallery or install a wheel.\n3. Follow [application integration](${prefix}/pyside6/guide/integration) to initialize the QML engine and run the example.\n\nSee the [component directory](${prefix}/components/) for APIs and the [Python / PySide6 changelog](${prefix}/pyside6/changelog) for release changes.`
   const pythonGuideSource = `${pythonRepository}/blob/${pythonSource.revision}/docs/${path.basename(pythonGuideFile)}`
   page(`${prefix}/pyside6/guide/getting-started`, editionNavigation(language, '/pyside6', '/guide/getting-started') + pythonQuickStart + '\n\n' + pythonSteps, pythonGuideFile, { sourceUrl: pythonGuideSource })
   for (const guide of pythonGuides[language]) page(guide.route, editionNavigation(language, '/pyside6', '/guide/' + guide.route.split('/').at(-1)) + rewriteLinks(guide.text, guide.file, language, '/pyside6'), pythonGuideFile, { sourceUrl: pythonGuideSource })
-  const versionPage = chinese
-    ? `# 选择版本\n\nEUI 提供两种 QML 接入方式。两版共用 QML 组件和组件接口说明；宿主语言、工程配置、运行依赖及发行包分别维护。\n\n<div class="version-options">\n<section class="version-option">\n<h2>EUI · C++ / Qt Quick</h2>\n<p>面向 C++ 桌面应用，使用 Qt Quick / QML 和 CMake。当前文档版本：v${version}。</p>\n<ul>\n<li>使用 Qt Kit 和 C++ 编译器构建组件库。</li>\n<li>提供 Windows 和 macOS 桌面 Gallery 安装包，具体架构见发行页面。</li>\n</ul>\n<p class="version-option-actions"><a href="https://github.com/lihechuan/EUI/releases">下载 C++ Gallery</a><a href="./guide/getting-started.html">C++ 使用指南</a><a href="https://github.com/lihechuan/EUI">源码仓库</a></p>\n</section>\n<section class="version-option">\n<h2>EUI-PySide6 · Python / PySide6</h2>\n<p>面向 Python 桌面应用，使用 PySide6 加载 QML。当前发行版本：v${pythonVersion}。</p>\n<ul>\n<li>使用 Python 和 pip 安装组件库，并在 Python 中初始化 QML 引擎。</li>\n<li>提供 Windows x64、macOS Intel 和 Apple Silicon 的安装包与免安装包，以及 Python wheel。</li>\n</ul>\n<p class="version-option-actions"><a href="${pythonRepository}/releases">下载 Python 版</a><a href="./pyside6/guide/getting-started.html">Python 接入指南</a><a href="${pythonRepository}">源码仓库</a></p>\n</section>\n</div>\n\n## 如何选择\n\n使用 Qt Quick 构建界面时，C++ 项目可选择 EUI，Python 项目可选择 EUI-PySide6。已有 QWidget 界面的项目可直接使用 [EUI-QtWidgets](#qtwidgets)。两种 QML 接入方式的组件用法和 Gallery 示例保持一致。Python 版不依赖 EUI 的 C++ 插件，两版独立发布。\n\nC++ 版请先阅读[快速开始](/guide/getting-started)，Python 版的具体安装和接入步骤见[EUI-PySide6 使用指南](${prefix}/pyside6/guide/getting-started)。组件功能与接口请查看[组件目录](/components/)；平台下载及当前发行版本以各自发行页面为准。`
-    : `# Choose a version\n\nEUI offers two ways to integrate its QML components. Both versions share the QML components and API descriptions; host language, project setup, runtime dependencies, and release packages are maintained separately.\n\n<div class="version-options">\n<section class="version-option">\n<h2>EUI · C++ / Qt Quick</h2>\n<p>For C++ desktop applications using Qt Quick / QML and CMake. Current documentation version: v${version}.</p>\n<ul>\n<li>Build the component library with a Qt Kit and C++ compiler.</li>\n<li>Desktop Gallery packages are available for Windows and macOS; see the release page for architectures.</li>\n</ul>\n<p class="version-option-actions"><a href="https://github.com/lihechuan/EUI/releases">Download C++ Gallery</a><a href="./guide/getting-started.html">C++ guide</a><a href="https://github.com/lihechuan/EUI">Source repository</a></p>\n</section>\n<section class="version-option">\n<h2>EUI-PySide6 · Python / PySide6</h2>\n<p>For Python desktop applications that load QML through PySide6. Current release: v${pythonVersion}.</p>\n<ul>\n<li>Install the component library with Python and pip, then initialize the QML engine in Python.</li>\n<li>Installer and portable packages are available for Windows x64, macOS Intel, and Apple Silicon, along with a Python wheel.</li>\n</ul>\n<p class="version-option-actions"><a href="${pythonRepository}/releases">Download Python version</a><a href="./pyside6/guide/getting-started.html">Python integration guide</a><a href="${pythonRepository}">Source repository</a></p>\n</section>\n</div>\n\n## Which version should I use?\n\nFor Qt Quick interfaces, choose EUI for C++ or EUI-PySide6 for Python. For an existing QWidget interface, use [EUI-QtWidgets](#qtwidgets). The two QML editions share component usage and Gallery examples. They ship independently, and the Python edition works without the EUI C++ plugin.\n\nFor the C++ edition, start with the [quick start](/en/guide/getting-started). For Python installation and integration, see the [EUI-PySide6 usage guide](${prefix}/pyside6/guide/getting-started). See the [component directory](/en/components/) for component features and APIs; use each release page for current versions and supported platforms.`
   const widgetsInfo = chinese
     ? `\n\n## C++ / Qt Widgets {#qtwidgets}\n\nEUI-QtWidgets v${widgetsSource.version} 面向使用 QWidget 的 C++ 桌面应用。通过 CMake 链接 EUI::Widgets 即可接入，无需 QML 引擎。\n\n[源码仓库](${widgetsSource.repository}) · [接入指南](${widgetsRevision}/docs/guide.zh-CN.md) · [更新记录](/qtwidgets/changelog)`
     : `\n\n## C++ / Qt Widgets {#qtwidgets}\n\nEUI-QtWidgets v${widgetsSource.version} supports C++ desktop applications built with QWidget. Link EUI::Widgets with CMake. No QML engine is required.\n\n[Source repository](${widgetsSource.repository}) · [Integration guide](${widgetsRevision}/docs/guide.en.md) · [Changelog](/en/qtwidgets/changelog)`
-  page(`${prefix}/versions`, versionPage + widgetsInfo, 'website/scripts/generate.mjs')
+  page(`${prefix}/versions`, downloadPage(language) + widgetsInfo, 'website/scripts/generate.mjs', { pageClass: 'versions-page', aside: false })
   for (const guide of guides[language]) page(guide.route, editionNavigation(language, '', '/guide/' + guide.route.split('/').at(-1)) + rewriteLinks(guide.text, guide.file, language), guide.file)
   page(`${prefix}/guide/screenshots`, screenshotPage(language), 'docs/screenshots/README.md')
   let extensionText = read('docs/primevue-completion.md')
@@ -406,7 +529,9 @@ for (const language of ['zh', 'en']) {
   page(`${prefix}/changelog`, changelogPage(language), 'CHANGELOG.md')
   page(`${prefix}/qtwidgets/changelog`, changelogPage(language, '/qtwidgets'), 'website/content/qtwidgets/CHANGELOG.md', { sourceUrl: `${widgetsRevision}/CHANGELOG.md` })
   page(`${prefix}/pyside6/changelog`, changelogPage(language, '/pyside6'), 'website/content/pyside6/CHANGELOG.md', { sourceUrl: `${pythonRepository}/blob/${pythonSource.revision}/CHANGELOG.md` })
-  let index = chinese ? '# 组件目录\n\n按 Gallery 分类查找组件，点击名称查看示例、属性及信号和方法。\n\n' : '# Components\n\nBrowse the Gallery categories, then open a component for examples, properties, signals, and methods.\n\n'
+  let index = chinese
+    ? `# 组件目录\n\n${components.length} 个组件，分为 ${groups.length} 类。打开组件即可查看 QML 示例、属性、信号与方法。\n\n`
+    : `# Components\n\nBrowse ${components.length} components in ${groups.length} categories. Open a component for QML examples, properties, signals and methods.\n\n`
   for (const group of groups) {
     index += `## ${group[language]} <span class="group-count">${group.items.filter(item => !item.demo).length}</span> {#${group.id}}\n\n<div class="component-links">\n`
     for (const item of group.items.filter(item => !item.demo)) index += `<a href="./${item.name}.html"><span>${item.name}</span><small>${escape(item[language])}</small></a>\n`
@@ -422,6 +547,6 @@ for (const language of ['zh', 'en']) {
   }
 }
 
-write('site.json', JSON.stringify({ version, pythonVersion, screenshotVersion, groups, componentCount: components.length, exampleCount, missingExamples }, null, 2))
+write('site.json', JSON.stringify({ version, pythonVersion, releases, screenshotVersion, groups, componentCount: components.length, exampleCount, missingExamples }, null, 2))
 console.log(`Generated EUI ${version}: ${components.length} component pages per language, ${exampleCount} examples, ${guideNames.length} shared guide chapters.`)
 if (missingExamples.length) console.log(`Source links provided for components without standalone snippets: ${missingExamples.join(', ')}`)

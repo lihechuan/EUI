@@ -27,7 +27,8 @@ npm run preview
 | --- | --- |
 | 首页布局与样式 | `.vitepress/theme/` |
 | 快速开始与内容转换 | `scripts/generate.mjs` |
-| 版本对比与下载地址 | `scripts/generate.mjs` |
+| 已发布的 C++ 和 Python 版本号 | `content/releases.json` |
+| 版本对比、分平台下载地址与 Python 安装示例中的 wheel 文件名 | `scripts/generate.mjs` |
 | Qt Widgets 版本与更新记录 | 从同一提交同步 `CHANGELOG.md` 到 `content/qtwidgets/`，并在 `source.json` 中记录版本、提交和仓库地址。中英文更新记录分别位于 `/qtwidgets/changelog` 和 `/en/qtwidgets/changelog`。 |
 | Python 发行版本号、指南与更新记录 | `content/pyside6/`，来源提交记录在 `source.json` |
 | 构建、接入、功能、Gallery 及常见问题 | `../docs/guide.zh-CN.md`、`../docs/guide.en.md` |
@@ -44,4 +45,16 @@ C++ / Qt Quick 指南和更新记录使用 `/guide/`、`/changelog`；Python / P
 
 Python 内容是独立仓库已提交文档的本地快照，构建时无需访问网络或相邻仓库。同步时，从同一提交提取 `docs/guide.zh-CN.md`、`docs/guide.en.md` 和 `CHANGELOG.md` 到 `content/pyside6/`，并更新 `source.json` 的版本号与提交。当前两版指南使用的截图（含深色主题）内容相同，复用 `../docs/screenshots/1.3.2/`；同步新文档时需同时核对引用图片。文档来源链接指向快照对应的 Python 仓库提交。
 
-生产预览启动后，可运行 `python scripts/check-editions.py [base-url]` 验证两版指南、更新记录、章节与语言切换，以及不同主题和屏幕宽度下的布局。需要已安装 Playwright 和 Chromium；也可通过 `CHROMIUM_EXECUTABLE` 指定浏览器。
+下载版本与源码、指南版本可以不同。更新 `content/releases.json` 前，核对 [C++ 发行页](https://github.com/lihechuan/EUI/releases) 和 [Python 发行页](https://github.com/lihechuan/EUI-PySide6/releases) 的公开附件。生成器使用对应的发行版本号生成下载链接和 Python 安装命令，保留原始指南快照。平台、架构或命名变化时，一并更新 `scripts/generate.mjs` 中的下载列表和 `scripts/check.mjs` 的校验。
+
+生产预览启动后，可运行以下检查。需要安装 Python Playwright、Chromium 和 Pillow，也可通过 `CHROMIUM_EXECUTABLE` 指定浏览器。各脚本接受可选的预览地址参数，默认访问 `http://127.0.0.1:4173/EUI/`。
+
+```powershell
+python scripts/smoke.py
+python scripts/check-editions.py
+python scripts/check-navigation.py
+python scripts/check-screenshot-theme.py
+python scripts/check-editor.py
+python scripts/check-playground.py
+python scripts/check-component-examples.py
+```
