@@ -34,7 +34,12 @@ English: Updated button loading animations and floating button shadows. Fixed ev
 
 ## 2026-11-11 · 1.3.2
 
-1. Qt Widgets 版从 1.3.2 开始，提供独立的 C++17 组件库，支持 Qt 5.15 和 Qt 6，可通过 CMake 链接 `EUI::Widgets`。
-2. 中英文 Gallery 包含 152 个组件页面和 864 组交互示例，支持切换明暗主题、查看接口声明和复制 C++ 源码。
+1. 提供 C++/Qt Widgets 实现的 EUI 原生组件和支持类，以及独立的 Gallery。
+2. 提供支持 Qt 5.15 和 Qt 6 的 C++17 静态库，可通过 CMake 链接 `EUI::Widgets`。
+3. 中英文 Gallery 包含 152 个组件页面和 864 组交互示例，支持切换明暗主题、查看接口声明和复制 C++ 源码。
 
-English: The Qt Widgets edition started at version 1.3.2 with a standalone C++17 library for Qt 5.15 and Qt 6. Applications can link the `EUI::Widgets` CMake target. The bilingual Gallery includes 152 component pages and 864 interactive examples with light and dark themes, API declarations and copyable C++ code.
+English:
+
+1. Provide native EUI components and support classes implemented in C++ with Qt Widgets, along with a standalone Gallery.
+2. Provide a C++17 static library for Qt 5.15 and Qt 6 that applications can link through the `EUI::Widgets` CMake target.
+3. The bilingual Gallery includes 152 component pages and 864 interactive examples with light and dark themes, API declarations and copyable C++ code.
