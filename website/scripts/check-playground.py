@@ -47,6 +47,18 @@ with sync_playwright() as playwright:
     page.goto(base + 'playground.html')
     expect(page.locator('.qml-empty')).to_be_visible()
     expect(page.locator('.qml-highlight .shiki')).to_be_visible()
+    samples = page.locator('.qml-samples select')
+    editor = page.get_by_role('textbox', name='QML 代码')
+    samples.select_option('EInput')
+    expect(editor).to_have_value(re.compile('.*EInput.*', re.S))
+    draft = editor.input_value().replace('请输入姓名', '请输入城市')
+    editor.fill(draft)
+    samples.select_option('EFloatLabel')
+    expect(editor).to_have_value(re.compile('.*EFloatLabel.*', re.S))
+    samples.select_option('EInput')
+    expect(editor).to_have_value(draft)
+    samples.select_option('EButton')
+    expect(editor).to_have_value(re.compile('.*EButton.*', re.S))
     assert not any('/playground/eui-playground.wasm' in request['name'] for request in page.evaluate('performance.getEntriesByType("resource")')), 'Runtime must be lazy-loaded'
     assert page.locator('.qml-playground').bounding_box()['width'] > 1000, 'Standalone editor should use the available page width'
 
@@ -168,10 +180,18 @@ with sync_playwright() as playwright:
     page.get_by_role('button', name='恢复示例').click()
     expect(page.get_by_role('textbox', name='QML 代码')).to_have_value(re.compile('.*点击次数.*', re.S))
 
+    downloads = []
+    page.on('request', lambda request: downloads.append(request.url) if '/playground/eui-playground.wasm' in request.url else None)
     for component in ['EButton', 'EInput', 'EFloatLabel', 'EIcon', 'ESpinBox', 'ETable']:
+        downloads.clear()
         page.goto(base + f'components/{component}.html')
         expect(page.locator('.qml-playground textarea').first).to_have_value(re.compile('.*' + component + '.*', re.S))
         expect(page.locator('.qml-status').first).to_contain_text('已运行', timeout=60000)
+        if component == 'EButton':
+            expect(page.locator('.qml-status').nth(1)).to_contain_text('已运行', timeout=60000)
+            page.locator('.qml-playground').nth(3).scroll_into_view_if_needed()
+            expect(page.locator('.qml-status').nth(3)).to_contain_text('已运行', timeout=60000)
+            assert len(downloads) == 1, f'Visible examples should share one runtime download: {downloads}'
         expect(page.locator('.qml-error')).to_have_count(0)
         expect(page.locator('.component-demo, .demo-stage')).to_have_count(0)
 

@@ -43,11 +43,12 @@
     }
     const fetchRuntime = async path => {
       if (!path.endsWith('.wasm')) return fetch(path)
+      const load = window.frameElement?.fetchWasm || (gzip => fetch(path + (gzip ? '.gzip' : '')))
       let compressed = typeof DecompressionStream === 'function'
-      let response = await fetch(path + (compressed ? '.gzip' : ''))
+      let response = await load(compressed)
       if (compressed && response.status === 404) {
         compressed = false
-        response = await fetch(path)
+        response = await load(false)
       }
       if (!response.ok || !response.body) return response
       const total = Number(response.headers.get('Content-Length')) || 0

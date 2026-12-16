@@ -1,7 +1,10 @@
-import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { mock } from 'node:test'
 import { runInNewContext } from 'node:vm'
+import { readFileSync } from 'node:fs'
+import assert from 'node:assert/strict'
 import { gzipSync, gunzipSync } from 'node:zlib'
+
+import { resetDownloads, sharedRuntime } from '../.vitepress/theme/qml-runtime.mjs'
 
 const root = new URL('../', import.meta.url)
 const component = readFileSync(new URL('.vitepress/theme/QmlPlayground.vue', root), 'utf8')
@@ -19,7 +22,7 @@ function editor() {
     useData: () => ({ lang: { value: 'zh-CN' }, isDark: { value: false } }),
     ref: value => ({ value }), computed: get => ({ get value() { return get() } }),
     watch() {}, onMounted() {}, onBeforeUnmount() {}, withBase: path => path,
-    location: { origin: 'http://localhost' }, TextEncoder, child,
+    location: { origin: 'http://localhost' }, TextEncoder, child, sharedRuntime, resetDownloads,
     setTimeout(callback, delay) { timers.set(++id, { callback, due: now + delay }); return id },
     clearTimeout(key) { timers.delete(key) },
     requestAnimationFrame(callback) { callback() },
@@ -137,6 +140,21 @@ assert.match(generatedHtml, /qtloader\.js\?v=[a-f0-9]{12}/, 'Changed loader code
 
 const payload = Buffer.from([0, 97, 115, 109, 1, 0, 0, 0])
 const gzip = gzipSync(payload)
+const request = mock.method(globalThis, 'fetch', async () => new Response(gzip))
+const download = () => sharedRuntime('/playground/eui-playground.wasm.gzip')
+const previews = await Promise.all([download(), download()])
+for (const preview of previews) assert.deepEqual(Buffer.from(await preview.arrayBuffer()), gzip)
+assert.deepEqual(Buffer.from(await (await download()).arrayBuffer()), gzip)
+assert.equal(request.mock.callCount(), 1, 'Concurrent and later previews must share the download')
+stalled.advance(60001)
+request.mock.mockImplementationOnce(async () => { throw new Error('Network error') })
+await assert.rejects(download, /Network error/, 'A stalled preview must release its cached request')
+request.mock.mockImplementationOnce(async () => new Response(null, { status: 503 }))
+assert.equal((await download()).status, 503)
+assert.equal((await download()).status, 200, 'Failed downloads must be retried')
+request.mock.restore()
+resetDownloads()
+
 const paths = []
 const compressedLoader = loader(async path => {
   paths.push(path)
@@ -178,4 +196,4 @@ compressedLoader.config.showError('HTTP 503')
 assert.equal(compressedLoader.messages.at(-1).message, 'HTTP 503')
 assert.equal(compressedLoader.elements.get('progress').hidden, true)
 
-console.log(`PASS: keyboard navigation, indentation, slow downloads, inactivity timeout, retries, message validation, streamed gzip, legacy fallback and failures; runtime ${wasm.length} -> ${compressed.length} bytes.`)
+console.log(`PASS: keyboard navigation, indentation, shared downloads, inactivity timeout, retries, message validation, streamed gzip, legacy fallback and failures; runtime ${wasm.length} -> ${compressed.length} bytes.`)
