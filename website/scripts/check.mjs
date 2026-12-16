@@ -8,6 +8,10 @@ const source = fileURLToPath(new URL('../.generated/', import.meta.url))
 const repository = path.resolve(source, '../..')
 const site = JSON.parse(readFileSync(path.join(source, 'site.json')))
 const api = JSON.parse(readFileSync(path.join(repository, 'example/data/component-api.json')))
+const widgets = JSON.parse(readFileSync(path.join(repository, 'website/content/qtwidgets/source.json')))
+const widgetsRevision = `${widgets.repository}/blob/${widgets.revision}`
+assert.equal(widgets.repository, 'https://github.com/lihechuan/EUI-QtWidgets')
+assert.match(widgets.revision, /^[a-f0-9]{40}$/)
 const renderer = await createMarkdownRenderer(source)
 const pages = new Map()
 
@@ -71,9 +75,11 @@ for (const prefix of ['', '/en']) {
   const widgetsLog = pages.get(`${prefix}/qtwidgets/changelog.html`).text
   const widgetsSource = readFileSync(path.join(repository, 'website/content/qtwidgets/CHANGELOG.md'), 'utf8')
   assert(widgetsLog.includes('EUI-QtWidgets') && !widgetsLog.includes('English:'))
-  for (const text of [widgetsLog, pages.get(`${prefix}/versions.html`).text]) {
-    assert(!text.includes('github.com/lihechuan/EUI-QtWidgets'), 'Public documentation must work without access to the Widgets repository')
-  }
+  const versions = pages.get(`${prefix}/versions.html`).html
+  const guide = prefix ? 'guide.en.md' : 'guide.zh-CN.md'
+  assert(versions.includes(`href="${widgets.repository}"`), 'Missing Widgets repository link')
+  assert(versions.includes(`href="${widgetsRevision}/docs/${guide}"`), 'Widgets guide must match the language and revision')
+  assert(widgetsLog.includes(`sourceUrl: "${widgetsRevision}/CHANGELOG.md"`), 'Widgets changelog must link to its source revision')
   assert.deepEqual(widgetsLog.match(/^## .+$/gm), widgetsSource.match(/^## .+$/gm))
   assert(pages.get(`${prefix}/versions.html`).text.includes(`${prefix}/qtwidgets/changelog`))
   const pythonStart = pages.get(`${prefix}/pyside6/guide/getting-started.html`).text
