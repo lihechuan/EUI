@@ -1,5 +1,53 @@
 # 更新日志 / Changelog
 
+## 2026-12-15 · 1.4.0
+
+1. 每个 QML 引擎独立管理服务，重复初始化时保留未指定的设置和应用字体。打包资源兼容 Qt 6.12 的属性覆盖规则。
+2. 修复树表格编辑和选择后行标识丢失的问题。导入 XLSX 时按标签顺序跳过图表页，保留单元格中的换行，导入失败时保留原有数据。
+3. 修复上传队列取消、重试和替换文件时的状态同步，图片下载失败时保留目标文件。改进开关异步校验、穿梭框绑定和日期面板导航。
+4. 修复消息和通知关闭后仍占位、侧栏和提示在窗口卸载后弹出的问题。修正图表错误恢复、背景模糊任务退出和窗口边缘缩放。
+5. Gallery 切换语言和页面时同步更新示例与接口说明。测试程序检查退出阶段的错误，并单独运行性能测试。
+
+1. Isolate services per QML engine, preserve application fonts and unspecified settings on repeated initialization, and bundle property overrides for Qt 6.12.
+2. Preserve tree row identity during editing and selection. Skip chart sheets in workbook tab order, retain line breaks within cells and keep existing rows when an import fails.
+3. Keep upload state consistent through cancellation, retries and file replacement. Preserve existing files after failed downloads and improve switch validation, transfer bindings and calendar navigation.
+4. Release closed message and notification slots and avoid opening detached overlays. Fix chart recovery, blur worker shutdown and window resizing.
+5. Refresh Gallery examples and API details during navigation and language changes. Check for errors during shutdown and run timing tests separately.
+
+## 2026-12-14 · 1.4.0
+
+1. 修复可编辑时间选择器在选中选项后失焦时重复提交的问题。穿梭框的自定义筛选函数抛出异常时仅隐藏出错的行。
+2. 补充日期面板的键盘导航、月份和季度切换及树表格筛选测试。
+3. 中英文指南补充多引擎初始化、开关异步校验、穿梭框绑定、工作簿导入、文件上传和图片下载说明。
+
+1. Prevent duplicate submissions when an editable time selector loses focus and limit a custom transfer filter error to the affected row.
+2. Cover keyboard navigation, month and quarter selection, and filtering in tree tables.
+3. Document engine initialization, asynchronous switch validation, transfer bindings, workbook imports, uploads and image downloads in both guides.
+
+## 2026-12-12 · 1.4.0
+
+1. 补充 CSV 和矩阵导入的缺列测试，确认不完整的行会被拒绝。
+2. 补充深层树表格的编辑回归测试，检查更新事件返回的模型与表格当前模型一致。
+
+1. Verify that CSV and matrix imports reject rows with missing columns.
+2. Check that editing a deeply nested row sends the current table model to change handlers.
+
+## 2026-12-11 · 1.4.0
+
+1. 修正头像组折叠计数的位置和整体宽度，并在图表无法使用软件渲染时提示如何切换渲染后端。
+2. 源码包补齐启动脚本和演示动图，隔离 setuptools 构建目录，避免影响资源构建脚本。
+
+1. Align the collapsed avatar count and explain how to switch rendering backends when charts cannot run in software mode.
+2. Include the launcher and demo animations in source distributions and separate setuptools outputs from the resource build script.
+
+## 2026-12-10 · 1.4.0
+
+1. 修复鼠标从悬浮按钮移入菜单时菜单提前收起的问题，并让命令面板随内容调整高度。
+2. 折叠面板和时间线支持 Qt 序列模型。Gallery 中的滑块示例与复制出的代码统一采用 0 到 100 的范围。
+
+1. Keep floating menus open while the pointer moves between buttons and resize the command palette to fit its contents.
+2. Accept Qt sequences in Collapse and Timeline and use the same 0 to 100 slider range in the Gallery and its examples.
+
 ## 1.3.3 - 2026-11-11
 
 1. 保留 `ESteps.active` 的有效绑定，使 Wizard 在导航、完成、重置和替换模型后同步步骤条。

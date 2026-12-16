@@ -37,7 +37,7 @@ Run `python main.py --language en` using the environment above. Search for `EBut
 Download the `.whl` from [GitHub Releases](https://github.com/lihechuan/EUI-PySide6/releases), then install it in your application's environment:
 
 ```powershell
-python -m pip install ./eui_pyside6-1.3.3-py3-none-any.whl
+python -m pip install ./eui_pyside6-1.4.0-py3-none-any.whl
 ```
 
 For development, `python -m pip install -e /path/to/EUI-PySide6` installs this checkout. The distribution is named `EUI-PySide6`; its import package is `eui`. `eui_gallery` is the separate example package. The component library does not require your application to load the Gallery.
@@ -129,8 +129,9 @@ EApplicationWindow {
 
                 onClicked: {
                     window.clickCount += 1
-                    app.message.open(window.english ? "Clicked " + window.clickCount + " times"
-                        : "已点击 " + window.clickCount + " 次")
+                    app.message.open(!window.english ? "已点击 " + window.clickCount + " 次"
+                        : window.clickCount === 1 ? "Clicked once"
+                        : "Clicked " + window.clickCount + " times")
                 }
             }
         }
@@ -145,6 +146,10 @@ Run `python main.py` from that directory. The window displays **Clicks: 0**. Cli
 ### 3.3 Integrate an existing project
 
 Keep the existing `QGuiApplication` and QML engine. Call `initialize(engine, language="en", dark=False)` before `engine.load(...)`; the return value contains the EUI services. Add `import EUI 1.0` to QML and insert the required controls. Place content in `EApp` when using its message managers. Replacing the example's inner content with a component definition from section 4 is sufficient; keep its imports at the top. Initialize WebEngine as described in section 4.5 when using `EECharts`.
+
+Initialize each QML engine separately. Each engine starts with Chinese text and the light theme unless you pass `language` or `dark`. Repeated calls for the same engine return the same services and change only settings you supply. For example, `initialize(engine, dark=True)` updates existing components while keeping the engine's current language. EUI registers its fonts once per application and preserves a custom application font.
+
+Keep a reference to `engine` while its windows are in use. Destroying the engine also destroys its services, even if your code still holds the dictionary returned by `initialize()`. If you recreate the engine, call `initialize()` on the new engine to obtain its services.
 
 ## 4. Common features: purpose and usage
 
@@ -249,6 +254,16 @@ ESelect {
 
 `EDatePicker.value` uses `yyyy-MM-dd`. Restrict the range with `minDate` / `maxDate`; `disabledDate(date)` receives a JavaScript `Date`. Use `EDatePickerPanel` for an embedded date panel.
 
+With `ETimeSelect.editable` set to `true`, press Enter or move focus away to confirm a typed time. Only entries in `timeOptions()` are accepted. For example, with half-hour slots starting at `08:00`, entering `09:15` restores the previous value. The `format` property controls the label. Selected values use `HH:mm`.
+
+Bind `ESwitch.checked` to a boolean or `value` to your model's data. Set `activeValue` and `inactiveValue` to map the on and off states. Changing the mapping at runtime preserves the checked state and updates the current value. Use `onValueChanged` to write accepted changes back to your model.
+
+`beforeChange` accepts a function that returns a boolean or a Promise. Returning `false` keeps the previous value. If the function throws or the Promise rejects, the switch clears its loading state and emits `changeRejected(message)` so the user can retry. Further input while waiting does not start another request. An external change to `value`, `checked`, either mapping, or the callback cancels the pending request. Disabling the switch or setting `loading` to `false` also cancels it. Late results are ignored.
+
+Give each `ETransfer` row a unique `key`. The number `1` and the string `"1"` are different keys. Bind `value` to the keys in the right panel. Moving or reordering rows preserves the binding. Reordering keeps selected keys that have yet to load in their original positions. Refreshing the data clears check marks for rows that changed sides, became disabled, or disappeared.
+
+`filterMethod(query, row)` receives the search text and the original row. If the callback throws, only that row is hidden. Set it to `null` to restore the default search. The `keys` argument of `moved(value, direction, keys)` lists each key that actually moved once. An empty move emits neither `moved` nor `changed`.
+
 ### 4.3 Tables, trees, and long lists
 
 **Purpose:** `ETable` separates row data from column settings; `ETree` displays parent/child nodes; `EListy` creates and reuses delegates on demand for long lists.
@@ -275,6 +290,12 @@ ETable {
 `columns[].prop` names a row field, and `label` is its heading. Set a viewport height; row delegates are created with `ListView`. Call `sort("score", "ascending")` or `sort("score", "descending")`; an empty order clears sorting. The column must have `sortable: true`.
 
 `currentRowIndex` and `selectRow(index)` refer to the original model index, including after sorting. `currentRow` returns the selection; `clearSelection()` clears it. Replace the entire `model` array to notify QML about updates. See the Gallery's `ETable` page for editing, filters, tree rows, toolbars, and export settings.
+
+For table imports, exports, and PDF output, build the local file URL with `QUrl.fromLocalFile(path)`. This encodes a literal `#` in the file name. A `file:` URL with a query or fragment is rejected, leaving the file and table data unchanged.
+
+The XLSX importer reads the first data worksheet in workbook tab order, skipping chart sheets. Call `table.importData(fileUrl, {type: "xlsx"})` and check the Promise result. A workbook with no data worksheet reports an import error and keeps the current rows.
+
+XLSX imports keep ISO dates and times stored as `t="d"` as text. Cells without an explicit address use the next column in the row. Missing trailing cells in a nonempty row are treated as blank fields. Duplicate or inconsistent coordinates fail the import and preserve the current rows. XLSX export preserves line endings within cells. If the text contains a character forbidden in XML, export fails and leaves the destination file untouched.
 
 ```qml
 import EUI 1.0
@@ -326,13 +347,23 @@ EUpload {
     maxFileSize: 5 * 1024 * 1024
     nameFilters: ["Images (*.png *.jpg)"]
 
-    onSelected: console.log("Selected", files.length)
-    onFailed: console.log(file.name, message)
-    onSucceeded: console.log(file.name, response)
+    onSelected: function(files) { console.log("Selected", files.length) }
+    onFailed: function(url, message) { console.log(String(url), message) }
+    onSucceeded: function(url, response) { console.log(String(url), response) }
 }
 ```
 
-The default is `autoUpload: false`, so this example only selects local files. To upload, configure your HTTP(S) `action` endpoint and call `upload(index)` or `submit()`, or enable `autoUpload`. Requests use multipart with `fieldName` (default `"file"`) and optional `headers`. `maxFileSize` is in bytes; `limit: 0` means no count limit. `fileList` exposes files and their status. Use `cancel()` to abort the current upload and `removeFile(index)` to remove an entry.
+The first argument of `succeeded` and `failed` is the file URL. For the name, progress, or status, read `file.name`, `file.percentage`, and `file.status` in `onChanged: function(file, files) { ... }`.
+
+With the default `autoUpload: false`, this example only selects local files. `maxFileSize` is in bytes. Set `limit: 0` for an unlimited file count. After setting the HTTP(S) endpoint in `action`, use `submit()` to send all pending and failed files or `upload(index)` to retry a particular file.
+
+The built-in multipart request uses `"file"` as the default `fieldName`. Set request headers with `headers` and additional form fields with `data`. Object and array values are sent as JSON. An invalid header or field name triggers `failed`. Correct the value and resubmit.
+
+With `autoUpload` enabled, files added during an upload join the queue. Returning `false` from `beforeUpload` leaves that file in the list and lets later files proceed. Use `abort(file)` to cancel one file, `cancel()` to stop the entire queue, or `removeFile(index)` to remove an entry.
+
+`uploading` stays true from validation through request completion. To stop a file before the request leaves the application, call `abort(file)` synchronously when `changed` first reports the `"uploading"` state. Once the request finishes, you can clear successful entries or retry failed ones in `changed`. Replacing `fileList` to remove the active file or change its URL cancels the old request. The remaining queued files continue uploading.
+
+With `addDirectories()`, `file.relativePath` is relative to the selected directory. Selecting `photos` gives `2026/a.jpg` for `photos/2026/a.jpg`. Local file and directory URLs must omit queries and fragments.
 
 Call `app.message.open("Saved")` to display a message. The complete window in section 3.2 demonstrates showing messages from a button. You can also retrieve the current instance's managers with `app.useApp()`. Place `EApp` inside a window; your application implements persistence and service calls.
 
@@ -380,6 +411,8 @@ EECharts {
 ```
 
 ECharts scripts, HTML, and bridge resources are bundled locally in the plugin; loading the chart engine does not require a CDN. Whether remote data or images require network access depends on your `option`. Options must be JSON-compatible, so JavaScript formatter functions cannot pass through the bridge. Read `ready` / `errorString`, use methods such as `setOption()` and `dispatchAction()`, and handle `clicked`, `legendSelected`, and `dataZoomed`.
+
+If ECharts rejects an option, handle `failed(message)` and call `clear()` to reset the chart or `setOption(validOption)` to replace it. Wait for `ready` before sending actions to the chart.
 
 For `EECharts`, initialize WebEngine **before** creating `QGuiApplication`:
 
@@ -449,7 +482,7 @@ Animations control visual appearance; application logic manages `visible`, `enab
 
 ### 4.8 Desktop components introduced in 1.2.0
 
-The desktop components below were introduced in software version `1.2.0`. When a catalog entry's `introducedIn` matches the current build version, Gallery navigation shows a green **New** badge and the overview lists those components together; component details retain the introduction version. The current `1.3.3` is a fix release, so components introduced in `1.2.0` and `1.3.0` do not show current-version badges.
+The desktop components below were introduced in software version `1.2.0`. When a catalog entry's `introducedIn` matches the current build version, Gallery navigation shows a green **New** badge and the overview lists those components together; component details retain the introduction version. In `1.4.0`, components introduced in `1.2.0` and `1.3.0` retain their original version numbers without a **New** badge.
 
 | Component | Purpose | Main API |
 | --- | --- | --- |
@@ -479,6 +512,8 @@ Version `1.3.0` introduced 26 public types, including ECompare, EScheduler, ETas
 Avatar, carousel, image preview, upload, image comparison, and visual effect examples use local images bundled with the Gallery, without downloading remote sample images. Preview thumbnails load only when the preview is open and thumbnails are enabled; the error example runs only when requested.
 
 URLs under `qrc:/example/images/gallery/...` belong to Gallery resources. When copying an example into your application, replace them with your own local or qrc URLs and declare those images in your application's resource file. Image components do not require copying all Gallery images. See the [image asset notes](../assets/images/gallery/README.md) for sources and licensing.
+
+Use `downloadPreview(fileUrl)` on `EImage` or `EImageViewer` to save the original image. You can pass the file URL returned by the save picker. During a network download, `downloadBusy` is `true`. The file is ready to read when `downloaded` is emitted. A failed download emits `downloadFailed`, preserves the existing file, and allows a retry.
 
 ![EUI 1.3.2 image examples using bundled local assets](screenshots/1.3.2/image-en.png)
 

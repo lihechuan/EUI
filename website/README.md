@@ -28,6 +28,7 @@ npm run preview
 | 首页布局与样式 | `.vitepress/theme/` |
 | 快速开始与内容转换 | `scripts/generate.mjs` |
 | 版本对比与下载地址 | `scripts/generate.mjs` |
+| Qt Widgets 版本与更新记录 | 从同一提交同步 `CHANGELOG.md` 到 `content/qtwidgets/`，并在 `source.json` 中记录版本、提交和仓库地址。中英文更新记录分别位于 `/qtwidgets/changelog` 和 `/en/qtwidgets/changelog`。 |
 | Python 发行版本号、指南与更新记录 | `content/pyside6/`，来源提交记录在 `source.json` |
 | 构建、接入、功能、Gallery 及常见问题 | `../docs/guide.zh-CN.md`、`../docs/guide.en.md` |
 | 组件分类、名称、示例入口与引入版本 | `../example/src/ExampleCatalog.cpp` |

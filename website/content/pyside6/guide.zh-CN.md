@@ -37,7 +37,7 @@ macOS 使用 `python3 -m venv .venv`，后续将 `.\.venv\Scripts\python.exe` �
 从 [GitHub Releases](https://github.com/lihechuan/EUI-PySide6/releases) 下载 `.whl`，在应用自己的环境中安装：
 
 ```powershell
-python -m pip install ./eui_pyside6-1.3.3-py3-none-any.whl
+python -m pip install ./eui_pyside6-1.4.0-py3-none-any.whl
 ```
 
 开发时使用 `python -m pip install -e /path/to/EUI-PySide6` 安装源码目录。发行包名为 `EUI-PySide6`，Python 导入名为 `eui`；`eui_gallery` 是独立示例包。接入组件库无需让自己的应用加载 Gallery。
@@ -129,8 +129,9 @@ EApplicationWindow {
 
                 onClicked: {
                     window.clickCount += 1
-                    app.message.open(window.english ? "Clicked " + window.clickCount + " times"
-                        : "已点击 " + window.clickCount + " 次")
+                    app.message.open(!window.english ? "已点击 " + window.clickCount + " 次"
+                        : window.clickCount === 1 ? "Clicked once"
+                        : "Clicked " + window.clickCount + " times")
                 }
             }
         }
@@ -145,6 +146,10 @@ EApplicationWindow {
 ### 3.3 接入已有项目
 
 保留现有 `QGuiApplication` 和 QML 引擎，在 `engine.load(...)` 前调用 `initialize(engine, language="zh", dark=False)`，返回值包含 EUI 服务。QML 顶部添加 `import EUI 1.0`，放入所需控件。使用消息管理器时将内容放在 `EApp` 内。尝试第 4 节组件时替换示例内部内容，将 import 保留在文件顶部。使用 `EECharts` 时按第 4.5 节初始化 WebEngine。
+
+每个 QML 引擎都需要单独初始化。新引擎默认使用中文和浅色主题，可通过 `language` 和 `dark` 指定初始设置。对同一引擎再次调用会返回原有服务，只更新显式传入的设置。例如，`initialize(engine, dark=True)` 会让已创建的组件切换主题，并保留该引擎的当前语言。EUI 的字体在每个应用中注册一次，并保留应用自定义的字体。
+
+请在使用窗口期间保留对 `engine` 的引用。引擎销毁时也会销毁它的服务，即使 Python 代码仍保留着 `initialize()` 返回的字典。重建引擎后，请用新引擎重新调用 `initialize()` 获取服务。
 
 ## 4. 常用功能：是什么、何时用、如何用
 
@@ -249,6 +254,16 @@ ESelect {
 
 日期选择使用 `EDatePicker.value`，格式为 `yyyy-MM-dd`；`minDate` / `maxDate` 限制范围，`disabledDate(date)` 接收 JavaScript `Date`。内嵌日期面板用 `EDatePickerPanel`。
 
+将 `ETimeSelect` 的 `editable` 设为 `true` 后，可以输入时间并按回车或移走焦点来确认。只接受 `timeOptions()` 中列出的时间。例如，选项从 `08:00` 开始，每隔 30 分钟一项，输入 `09:15` 会恢复原值。显示格式由 `format` 控制，`value` 始终使用 `HH:mm`。
+
+使用 `ESwitch` 时，布尔状态可绑定到 `checked`，业务值可绑定到 `value`。用 `activeValue` 和 `inactiveValue` 指定开、关对应的值。运行中修改映射会保留开关状态，并更新当前值。需要把校验通过的变化写回模型时，在 `onValueChanged` 中处理。
+
+`beforeChange` 可以返回布尔值或 Promise。返回 `false` 会保留原值。回调抛出异常或 Promise 被拒绝时，开关退出加载状态并发出 `changeRejected(message)`，用户可以重试。等待期间重复操作不会发起新请求。外部模型改变 `value` 或 `checked`、修改映射、替换回调、禁用开关或把 `loading` 设为 `false` 都会取消等待，迟到的结果会被忽略。
+
+给 `ETransfer` 的每一行提供唯一的 `key`。数字 `1` 和字符串 `"1"` 是不同的键。用 `value` 绑定右侧的键列表。移动或排序后，绑定仍然有效。排序会保留暂未加载的选中项及其位置。刷新数据时，组件会清除已移到另一侧、已禁用或已移除条目的勾选。
+
+`filterMethod(query, row)` 接收搜索文字和原始行数据。回调抛出异常时只隐藏当前行，设回 `null` 可恢复默认搜索。`moved(value, direction, keys)` 中的 `keys` 只包含实际移动的键，每个键只出现一次。没有条目移动时不会发出 `moved` 或 `changed`。
+
 ### 4.3 表格、树与长列表
 
 **是什么：** `ETable` 将行模型与列配置分开；`ETree` 展示父子节点；`EListy` 为长列表提供按需创建与复用的委托。
@@ -275,6 +290,12 @@ ETable {
 `columns[].prop` 对应行对象字段，`label` 是列标题。设置固定的视口高度，行委托通过 `ListView` 创建。`sort("score", "ascending")` / `sort("score", "descending")` 排序，空排序字符串清除排序；列需配置 `sortable: true`。
 
 `currentRowIndex` 和 `selectRow(index)` 使用原始模型索引，排序后仍保持该含义。`currentRow` 返回选择的行，`clearSelection()` 清除选择。替换整个 `model` 数组以通知 QML 数据更新。编辑、筛选、树行、工具栏和导出等配置见 Gallery 的 `ETable` 页面。
+
+表格导入、导出和保存 PDF 时，请用 `QUrl.fromLocalFile(path)` 构造本地文件 URL。文件名中的 `#` 会自动编码。带查询参数或片段的 `file:` 地址会被拒绝，原文件和表格数据保持不变。
+
+调用 `table.importData(fileUrl, {type: "xlsx"})` 后，通过返回的 Promise 获取导入结果。组件按工作簿的标签顺序读取第一张数据工作表，并跳过图表页。只有图表页的工作簿会触发 `operationFailed`，表格保留当前行。
+
+导入 XLSX 时，标记为 `t="d"` 的 ISO 日期和时间保留为文本，省略坐标的单元格按行内顺序读入下一列。非空行末尾省略的单元格按空值处理。坐标重复或与所在行不符时，导入失败并保留当前行。导出 XLSX 会保留单元格中的原始换行。文本含有 XML 禁用字符时，导出失败并保留原文件。
 
 ```qml
 import EUI 1.0
@@ -326,13 +347,23 @@ EUpload {
     maxFileSize: 5 * 1024 * 1024
     nameFilters: ["Images (*.png *.jpg)"]
 
-    onSelected: console.log("已选择", files.length)
-    onFailed: console.log(file.name, message)
-    onSucceeded: console.log(file.name, response)
+    onSelected: function(files) { console.log("已选择", files.length) }
+    onFailed: function(url, message) { console.log(String(url), message) }
+    onSucceeded: function(url, response) { console.log(String(url), response) }
 }
 ```
 
-默认 `autoUpload: false`，上述示例仅选择本地文件。真正上传需要配置你的 HTTP(S) `action` 地址，再调用 `upload(index)` 或 `submit()`，也可以开启 `autoUpload`。请求默认使用 multipart，字段名是 `fieldName`（默认 `"file"`），可提供 `headers`。`maxFileSize` 单位为字节，`limit: 0` 表示不限制数量。`fileList` 提供文件及状态；`cancel()` 中止当前上传，`removeFile(index)` 移除条目。
+`succeeded` 和 `failed` 的第一个参数是文件 URL。需要文件名、上传进度或状态时，在 `onChanged: function(file, files) { ... }` 中读取 `file.name`、`file.percentage` 和 `file.status`。
+
+默认 `autoUpload: false`，示例只选择本地文件。`maxFileSize` 以字节为单位，`limit: 0` 表示不限数量。设置 HTTP(S) 地址 `action` 后，调用 `submit()` 提交所有待上传和失败的文件，或调用 `upload(index)` 重试指定文件。
+
+内置请求使用 multipart，`fieldName` 默认为 `"file"`。可用 `headers` 设置请求头，用 `data` 添加字段。字段值为对象或数组时会按 JSON 发送。请求头或字段名无效时会触发 `failed`，修正后可以重新提交。
+
+开启 `autoUpload` 后，上传过程中新增的文件会排队。`beforeUpload` 返回 `false` 时，当前文件保留在列表中，后续文件继续上传。`abort(file)` 只取消一项，`cancel()` 停止整个队列，`removeFile(index)` 移除指定项。
+
+从开始校验到请求结束，`uploading` 保持为 `true`。首次收到 `changed` 且文件状态为 `"uploading"` 时，同步调用 `abort(file)` 可以阻止该文件的请求发出。请求完成后，可在 `changed` 中清除成功项或重试失败项。应用直接替换 `fileList` 并移除当前文件或更改其 URL 时，旧任务会取消，其余排队文件继续上传。
+
+使用 `addDirectories()` 添加目录时，`file.relativePath` 从所选目录内部开始。例如，选择 `photos` 后，`photos/2026/a.jpg` 的相对路径为 `2026/a.jpg`。文件或目录的本地 URL 不能带查询参数或片段。
 
 用 `app.message.open("已保存")` 显示消息，第 3.2 节的完整窗口演示了按钮触发消息的用法。也可通过 `app.useApp()` 获取当前实例的管理器。`EApp` 是内容容器，需放入已有窗口；保存数据或调用服务的逻辑由应用实现。
 
@@ -380,6 +411,8 @@ EECharts {
 ```
 
 该组件的 ECharts 脚本、HTML 和桥接资源在插件内本地打包，加载图表引擎不需要 CDN；远程数据或图片是否需要网络由你的 `option` 决定。`option` 必须能通过 JSON 传输，因此 JavaScript formatter 函数不能通过此桥接发送。读取 `ready` / `errorString`，使用 `setOption()`、`dispatchAction()` 等方法，并监听 `clicked`、`legendSelected`、`dataZoomed`。
+
+如果 ECharts 拒绝配置，可在收到 `failed(message)` 后调用 `clear()` 恢复为空图表，或调用 `setOption(validOption)` 替换配置。等到 `ready` 为真后再发送图表操作。
 
 使用 `EECharts` 时，在创建 `QGuiApplication` **之前**初始化 WebEngine：
 
@@ -450,7 +483,7 @@ EAnimation.play(card, "slideInUp", { duration: 300, distance: 24 })
 
 ### 4.8 1.2.0 桌面应用组件
 
-以下桌面组件在软件版本 `1.2.0` 中引入。组件目录的 `introducedIn` 与当前构建版本一致时，Gallery 导航显示绿色“新增”标签，总览集中列出这些组件；详情保留引入版本。当前 `1.3.3` 是修复版本，`1.2.0` 和 `1.3.0` 引入的组件不会显示当前版本的新增标记。
+以下桌面组件在软件版本 `1.2.0` 中引入。组件目录的 `introducedIn` 与当前构建版本一致时，Gallery 导航显示绿色“新增”标签，总览集中列出这些组件；详情保留引入版本。在 `1.4.0` 中，`1.2.0` 和 `1.3.0` 引入的组件保留原引入版本，不显示“新增”标签。
 
 | 组件 | 用途 | 关键接口 |
 | --- | --- | --- |
@@ -523,6 +556,8 @@ EWizard {
 头像、轮播、图片预览、上传、图片对比和视觉效果示例使用随 Gallery 打包的本地图片，无需下载远程示例图片。图片预览只在打开并启用缩略图时加载缩略图；错误示例需点击后才触发。
 
 示例中的 `qrc:/example/images/gallery/...` 属于 Gallery 资源。复制到自己的应用时，将图片 URL 替换为自己的本地或 qrc 资源，并在应用的资源文件中声明；接入图片组件不需要复制 Gallery 的全部图片。资源来源与许可见[图片资源说明](../assets/images/gallery/README.md)。
+
+`EImage` 和 `EImageViewer` 的 `downloadPreview(fileUrl)` 将预览中的原图保存到本地文件。可直接传入保存选择器返回的文件 URL。保存网络图片时，`downloadBusy` 为 `true`。收到 `downloaded` 后即可读取文件。下载失败会发出 `downloadFailed`，保留原文件，允许重试。
 
 ![EUI 1.3.2 使用本地资源的图片示例](screenshots/1.3.2/image-zh.png)
 

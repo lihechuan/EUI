@@ -52,20 +52,27 @@ for (const theme of ['home', 'overview-dark']) {
 }
 for (const prefix of ['', '/en']) {
   for (const route of ['/guide/getting-started', '/guide/prerequisites', '/guide/build', '/guide/integration', '/guide/features', '/guide/gallery', '/guide/troubleshooting', '/changelog']) {
-    for (const edition of ['', '/pyside6']) {
+    const editions = new Map([['', 'C++ / Qt Quick'], ['/pyside6', 'Python / PySide6']])
+    if (route === '/changelog') editions.set('/qtwidgets', 'C++ / Qt Widgets')
+    for (const [edition, label] of editions) {
       const page = pages.get(`${prefix}${edition}${route}.html`)
       assert(page, `Missing edition page: ${prefix}${edition}${route}`)
       assert.match(page.html, /<nav class="edition-switch"/, 'Guides and changelogs must identify the selected edition')
       const navigation = page.html.match(/<nav class="edition-switch"[^>]*>(.*?)<\/nav>/)[1]
       const links = [...navigation.matchAll(/href="([^"]+)"/g)].map(([, target]) => target)
-      assert.equal(links.length, 2)
+      assert.equal(links.length, editions.size)
       for (const base of ['/', '/EUI/', '/preview/docs/']) {
         const current = `https://eui.invalid${base}${page.relative.replace(/\.md$/, '.html')}`
-        for (const [index, target] of ['', '/pyside6'].entries()) assert.equal(new URL(links[index], current).pathname, `${base.slice(0, -1)}${prefix}${target}${route}.html`, `Edition switching must preserve chapter, language and deployment directory: ${page.relative}`)
+        for (const [index, target] of [...editions.keys()].entries()) assert.equal(new URL(links[index], current).pathname, `${base.slice(0, -1)}${prefix}${target}${route}.html`, `Edition switching must preserve chapter, language and deployment directory: ${page.relative}`)
       }
-      assert(page.html.includes(`aria-current="page">${edition ? 'Python / PySide6' : 'C++ / Qt Quick'}</a>`), `Wrong active edition: ${page.relative}`)
+      assert(page.html.includes(`aria-current="page">${label}</a>`), `Wrong active edition: ${page.relative}`)
     }
   }
+  const widgetsLog = pages.get(`${prefix}/qtwidgets/changelog.html`).text
+  const widgetsSource = readFileSync(path.join(repository, 'website/content/qtwidgets/CHANGELOG.md'), 'utf8')
+  assert(widgetsLog.includes('EUI-QtWidgets') && !widgetsLog.includes('English:'))
+  assert.deepEqual(widgetsLog.match(/^## .+$/gm), widgetsSource.match(/^## .+$/gm))
+  assert(pages.get(`${prefix}/versions.html`).text.includes(`${prefix}/qtwidgets/changelog`))
   const pythonStart = pages.get(`${prefix}/pyside6/guide/getting-started.html`).text
   const pythonIntegration = pages.get(`${prefix}/pyside6/guide/integration.html`).text
   const pythonLog = pages.get(`${prefix}/pyside6/changelog.html`).text
