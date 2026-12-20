@@ -50,6 +50,7 @@ Control {
             delegate: EInput {
                 leftPadding: 4
                 rightPadding: 4
+                passwordRules: []
                 size: control.size
                 width: implicitHeight
                 objectName: "otpDigit" + index

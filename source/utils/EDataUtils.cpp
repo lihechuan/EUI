@@ -3,14 +3,13 @@
 #include <QDebug>
 #include <vector>
 #include <QCollator>
+#include <QMetaType>
 #include <algorithm>
 #include <QQmlEngine>
 #include <QQuickItem>
 #include <QStringList>
 #include <private/qjsvalue_p.h>
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 #include <private/qv4sequenceobject_p.h>
-#endif
 
 #include "EDataUtils.h"
 
@@ -54,7 +53,9 @@ bool isArrayValue(const QJSValue &value)
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
     return QJSValuePrivate::asManagedType<QV4::Sequence>(&value) != nullptr;
 #else
-    return false;
+    const auto *data   = QJSValuePrivate::getValue(&value);
+    const auto *object = data ? data->as<QV4::Object>() : nullptr;
+    return object && QV4::SequencePrototype::metaTypeForSequence(object) > QMetaType::UnknownType;
 #endif
 }
 

@@ -46,6 +46,7 @@ Item {
             wrapMode: Text.WordWrap
             visible: text.length > 0
             color: GalleryStyle.muted
+            height: Math.round(implicitHeight)
             font.pixelSize: GalleryStyle.bodySize
             lineHeight: GalleryStyle.bodyLineHeight
             text: control.introduction.length > 0 ? control.introduction : control.description

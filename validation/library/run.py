@@ -95,6 +95,7 @@ def run(args):
         HERE / "tst_public_components.qml",
         HERE / "tst_slot_regressions.qml",
         HERE / "tst_control_regressions.qml",
+        HERE / "tst_lazy_rows.qml",
         HERE / "tst_calendar_regressions.qml",
         HERE / "tst_backdrop_regressions.qml",
         HERE / "tst_ripple_regressions.qml",

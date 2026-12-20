@@ -21,6 +21,7 @@ ExamplePage {
         TableAvatarExample { }
     }
     ExampleSection {
+        exampleCount: 3
         componentName: "ETable"
 
         ExampleCard {
@@ -1218,6 +1219,7 @@ ExamplePage {
         }
     }
     ExampleSection {
+        exampleCount: 2
         componentName: "ETable"
 
         ExampleCard {

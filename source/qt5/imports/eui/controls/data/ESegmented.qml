@@ -17,7 +17,7 @@ Control {
     property int size: EControlConfig.sizeFor(control)
 
     readonly property var currentValue: itemValue(currentItem)
-    readonly property var currentItem: Array.isArray(model)
+    readonly property var currentItem: EDataUtils.isArray(model)
         && currentIndex >= 0
         && currentIndex < model.length
         ? model[currentIndex] : null
@@ -33,7 +33,7 @@ Control {
     }
 
     function selectValue(key) {
-        if (!Array.isArray(model))
+        if (!EDataUtils.isArray(model))
             return false
         return select(model.findIndex(function(item) {
             return itemValue(item) === key
@@ -50,7 +50,7 @@ Control {
     }
 
     function select(index) {
-        if (!enabled || !Array.isArray(model) || !isFinite(index) || Math.floor(index) !== Number(index)
+        if (!enabled || !EDataUtils.isArray(model) || !isFinite(index) || Math.floor(index) !== Number(index)
                 || index < 0 || index >= model.length || itemDisabled(model[index]))
             return false
         currentIndex = index
@@ -60,7 +60,7 @@ Control {
     }
 
     function moveSelection(offset) {
-        if (!Array.isArray(model) || model.length === 0)
+        if (!EDataUtils.isArray(model) || model.length === 0)
             return false
         for (let step = 1; step <= model.length; ++step) {
             const index = (currentIndex + offset * step + model.length * (step + 1)) % model.length
@@ -83,10 +83,10 @@ Control {
 
         spacing: 3
         columns: control.direction === "vertical" ? 1
-            : Math.max(1, Array.isArray(control.model) ? control.model.length : 1)
+            : Math.max(1, EDataUtils.isArray(control.model) ? control.model.length : 1)
 
         Repeater {
-            model: Array.isArray(control.model) ? control.model : []
+            model: EDataUtils.isArray(control.model) ? control.model : []
 
             ETextButton {
                 id: segment
@@ -119,9 +119,9 @@ Control {
                         text: segment.text
                         anchors.fill: parent
                         elide: Text.ElideRight
-                        visible: !customSlot.active
                         verticalAlignment: Text.AlignVCenter
                         horizontalAlignment: Text.AlignHCenter
+                        visible: width > 0 && !customSlot.active
                         color: EPaletteManager.StatePalette.computeTextColor(
                             EPaletteManager.createStateObject(this, EStyle.Color)
                                 .setDark(ETheme.dark)
@@ -155,7 +155,7 @@ Control {
     Keys.onLeftPressed: moveSelection(-1)
     Keys.onRightPressed: moveSelection(1)
     onValueChanged: {
-        if (value !== undefined && Array.isArray(model)) {
+        if (value !== undefined && EDataUtils.isArray(model)) {
             const index = model.findIndex(function(item) {
                 return itemValue(item) === value
             })
@@ -164,11 +164,11 @@ Control {
         }
     }
     onModelChanged: {
-        if (!Array.isArray(model)
+        if (!EDataUtils.isArray(model)
             || currentIndex < 0
             || currentIndex >= model.length
             || itemDisabled(model[currentIndex]))
-            currentIndex = Array.isArray(model) ? model.findIndex(function(item) {
+            currentIndex = EDataUtils.isArray(model) ? model.findIndex(function(item) {
                 return !itemDisabled(item)
             }) : -1
     }

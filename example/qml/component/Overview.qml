@@ -16,6 +16,9 @@ Flickable {
     readonly property var newComponents: groups.reduce(function(items, group) {
         return items.concat(group.children.filter(function(entry) { return entry.isNew }))
     }, [])
+    readonly property int libraryComponentCount: groups.reduce(function(total, group) {
+        return total + group.children.filter(function(entry) { return !entry.demo }).length
+    }, 0)
     readonly property var featuredEntries: [{
         "component": "EInput",
         "color": GalleryStyle.accent,
@@ -67,8 +70,10 @@ Flickable {
             }
             EText {
                 color: GalleryStyle.muted
+                objectName: "galleryOverviewSummary"
                 font.pixelSize: GalleryStyle.captionSize
-                text: control.componentCount + ELocale.texts.ComponentsInteractiveQtQuickExamples
+                text: (control.libraryComponentCount === 1 ? ELocale.texts.ComponentCount : ELocale.texts.ComponentsCount)
+                        .arg(control.libraryComponentCount) + " · " + exampleData.ui.InteractiveExamples
             }
         }
         Column {

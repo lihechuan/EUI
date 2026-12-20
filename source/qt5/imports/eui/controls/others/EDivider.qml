@@ -147,7 +147,7 @@ Item {
         color: control.textColor
         objectName: "dividerLabel"
         anchors.verticalCenter: parent.verticalCenter
-        visible: control.hasContent && !control.contentComponent
+        visible: width > 0 && control.hasContent && !control.contentComponent
         width: Math.min(Math.max(implicitWidth, (contentLoader.item ? contentLoader.item.implicitWidth
             : 0)), control.availableContentWidth)
         x: control.effectiveContentPosition === EPlacement.Left

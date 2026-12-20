@@ -68,6 +68,7 @@ Item {
                         visible: text.length > 0
                         color: GalleryStyle.muted
                         text: control.description
+                        height: Math.round(implicitHeight)
                         font.pixelSize: GalleryStyle.bodySize
                         lineHeight: GalleryStyle.bodyLineHeight
                     }

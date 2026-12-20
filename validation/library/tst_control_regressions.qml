@@ -62,6 +62,25 @@ TestCase {
         verify(!fixture.anchor.scrollTo(0))
     }
 
+    function test_cppSequenceCheck() {
+        verify(EDataUtils.isArray(EAnimation.effects))
+        verify(EDataUtils.isArray([]))
+        verify(!EDataUtils.isArray(null))
+        verify(!EDataUtils.isArray("not a list"))
+        verify(!EDataUtils.isArray({length: 2}))
+        verify(!EDataUtils.isArray(Object.create(Array.prototype)))
+    }
+
+    function test_otpMasking() {
+        const otp = createTemporaryObject(otpComponent, testCase)
+        const first = findChild(otp, "otpDigit0")
+        compare(first.passwordRequirements.length, 0)
+        otp.masked = true
+        compare(first.echoMode, TextInput.Password)
+        otp.masked = false
+        compare(first.echoMode, TextInput.Normal)
+    }
+
     function test_dynamicDialogCompletion_data() {
         const rows = []
         for (const duration of [0, 30]) {
@@ -71,6 +90,17 @@ TestCase {
             }
         }
         return rows
+    }
+
+    function test_timeRangeDisplay() {
+        const times = createTemporaryObject(presetTimeRange, testCase)
+        compare(times.text, "09:00 — 16:30")
+        times.format = "HH:mm:ss"
+        compare(times.text, "09:00:00 — 16:30:00")
+        times.format = ""
+        times.showSeconds = false
+        compare(times.text, "09:00 — 16:30")
+        compare(times.value, ["09:00:00", "16:30:00"])
     }
 
     function test_infiniteScrollAppendPosition() {
@@ -85,6 +115,17 @@ TestCase {
         list.forceLayout()
         wait(30)
         compare(list.contentY - list.originY, 120)
+    }
+
+    function test_lazyImageCreation() {
+        const image = createTemporaryObject(lazyImageComponent, testCase, {lazy: true, visible: false})
+        compare(image.status, Image.Null)
+        image.loadNow()
+        tryCompare(image, "status", Image.Ready)
+        image.source = "qrc:/qt/qml/EUI/font/icons/APPLE_LIGHT.svg"
+        compare(image.status, Image.Null)
+        image.visible = true
+        tryCompare(image, "status", Image.Ready)
     }
 
     function test_tooltipUnloadedDuringDelay() {
@@ -109,6 +150,21 @@ TestCase {
         image.source = ""
         tryCompare(image, "status", 0)
         tryVerify(function() { return findChild(image, "errorContent") === null })
+    }
+
+    function test_affixTeleport() {
+        const view = createTemporaryObject(affixFixture, testCase)
+        tryCompare(view.bar, "y", 80)
+        view.bar.teleported = true
+        view.contentY = 90
+        verify(view.bar.fixed)
+        compare(view.label.mapToItem(view, 0, 0).x, 40)
+        view.contentX = 25
+        compare(view.label.mapToItem(view, 0, 0).x, 15)
+        view.bar.x = 70
+        compare(view.label.mapToItem(view, 0, 0).x, 45)
+        view.bar.target = null
+        verify(!view.bar.fixed)
     }
 
     function test_tooltipDetachedDuringDelay() {
@@ -139,6 +195,51 @@ TestCase {
         tryCompare(group, "open", false)
     }
 
+    function test_dateRangeDisplay() {
+        const dates = createTemporaryObject(presetDateRange, testCase)
+        compare(dates.text, "11/10/2026 — 20/10/2026")
+        dates.type = "dates"
+        compare(dates.text, "11/10/2026, 20/10/2026")
+        dates.type = "daterange"
+        dates.rangeSeparator = " ~ "
+        dates.format = "YYYY.MM.DD"
+        compare(dates.text, "2026.10.11 ~ 2026.10.20")
+        verify(!dates.commitInput("2026.10.20 ~ 2026.10.11"))
+        compare(dates.text, "2026.10.11 ~ 2026.10.20")
+        compare(dates.value, ["2026-10-11", "2026-10-20"])
+    }
+
+    function test_paginationPreset() {
+        const pager = createTemporaryObject(presetPagination, testCase)
+        compare(pager.pageCount, 18)
+        compare(pager.currentPage, 3)
+        const last = createTemporaryObject(presetPagination, testCase, {currentPage: 99})
+        compare(last.currentPage, 18)
+        pager.currentPage = Qt.binding(function() { return last.currentPage })
+        verify(last.previous())
+        compare(pager.currentPage, 17)
+        pager.total = 21
+        compare(pager.currentPage, 2)
+        pager.currentPage = 0
+        compare(pager.currentPage, 1)
+    }
+
+    function test_cppSegmentedList() {
+        const row = createTemporaryObject(narrowLabelsComponent, testCase)
+        const group = findChild(row, "shortGroup")
+        const labels = EAnimation.effects
+        group.model = labels
+        compare(group.currentItem, labels[1])
+        verify(group.selectValue(labels[0]))
+        compare(group.currentIndex, 0)
+        verify(group.moveSelection(-1))
+        compare(group.currentValue, labels[labels.length - 1])
+        group.model = []
+        verify(!group.select(0))
+        group.model = {0: "text", length: 1}
+        verify(!group.select(0))
+    }
+
     function test_collapseContentRemoved() {
         const collapse = createTemporaryObject(collapseComponent, testCase)
         const empty = createTemporaryObject(collapseComponent, testCase, {contentDelegate: null})
@@ -163,6 +264,24 @@ TestCase {
         tryCompare(timeline, "implicitHeight", height)
     }
 
+    function test_affixLayout() {
+        const view = createTemporaryObject(affixFixture, testCase)
+        tryCompare(view.bar, "y", 80)
+        compare(view.bar.targetPosition.y, 80)
+        verify(!view.bar.fixed)
+        view.contentY = 90
+        verify(view.bar.fixed)
+        compare(view.label.mapToItem(view, 0, 0).y, 12)
+        view.gap.height = 120
+        tryCompare(view.bar, "y", 140)
+        verify(!view.bar.fixed)
+        compare(view.label.mapToItem(view, 0, 0).y, 50)
+        view.contentY = 0
+        view.bar.position = EPlacement.Bottom
+        verify(view.bar.fixed)
+        compare(view.label.mapToItem(view, 0, 0).y, 118)
+    }
+
     function test_wizardStepsFollowPage() {
         const wizard = createTemporaryObject(wizardComponent, testCase)
         const steps = findChild(wizard, "wizardSteps")
@@ -181,6 +300,35 @@ TestCase {
         wizard.model = [{title: "New first"}, {title: "New last"}]
         verify(wizard.next())
         compare(steps.active, 1)
+    }
+
+    function test_narrowLabels() {
+        const row = createTemporaryObject(narrowLabelsComponent, testCase)
+        const link = findChild(row, "shortLink")
+        const group = findChild(row, "shortGroup")
+        const divider = findChild(row, "dividerLabel")
+        verify(waitForItemPolished(group.contentItem))
+        const text = group.contentItem.children[0].contentItem.children[0]
+        verify(!link.contentItem.visible && !divider.visible && !text.visible)
+        row.width = 300
+        tryVerify(function() { return link.contentItem.visible && divider.visible && text.visible })
+        compare(group.currentIndex, 1)
+    }
+
+    function test_cppPreviewList() {
+        const viewer = createTemporaryObject(listViewerComponent, testCase)
+        const paths = EAnimation.effects
+        viewer.urlList = paths
+        compare(viewer.previewSources.length, paths.length)
+        compare(viewer.previewSources[0], paths[0])
+        verify(viewer.source.toString().endsWith(paths[0]))
+        viewer.urlList = []
+        compare(viewer.previewSources.length, 0)
+        compare(viewer.source.toString(), "")
+        viewer.urlList = "photo.png"
+        compare(viewer.previewSources.length, 0)
+        viewer.urlList = {0: "photo.png", length: 1}
+        compare(viewer.previewSources.length, 0)
     }
 
     function test_terminalCompletionOnce() {
@@ -280,6 +428,30 @@ TestCase {
         compare(tags.value.length, 1)
         mouseClick(clear, 10, 10)
         compare(tags.value.length, 0)
+    }
+
+    function test_tourReplaceTarget() {
+        const pane = createTemporaryObject(guideComponent, testCase)
+        const tour = findChild(pane, "guide")
+        const first = findChild(pane, "firstTarget")
+        const second = findChild(pane, "secondTarget")
+        verify(tour.start())
+        tryCompare(pane, "contentY", 480)
+        tryCompare(tour, "targetPosition", first.mapToItem(tour.parent, 0, 0))
+        mouseClick(first, 30, 18)
+        compare(pane.clicks, 0)
+        tour.targetAreaClickable = true
+        mouseClick(first, 30, 18)
+        compare(pane.clicks, 1)
+        tour.steps = [{target: second}]
+        tryCompare(pane, "contentY", 40)
+        tryCompare(tour, "targetPosition", second.mapToItem(tour.parent, 0, 0))
+        mouseClick(second, 30, 18)
+        compare(pane.clicks, 2)
+        tour.steps = [{target: first}]
+        tour.close()
+        wait(0)
+        compare(pane.contentY, 40)
     }
 
     function test_selectCustomDelegate() {
@@ -498,6 +670,78 @@ TestCase {
     when: windowShown
     name: "RestorationRegressions"
 
+    Component {
+        id: presetDateRange
+
+        EDatePicker {
+            readOnly: false
+            type: "daterange"
+            format: "DD/MM/YYYY"
+            valueFormat: "YYYY-MM-DD"
+            value: ["2026-10-11", "2026-10-20"]
+        }
+    }
+    Component {
+        id: presetTimeRange
+
+        ETimePicker {
+            isRange: true
+            format: "HH:mm"
+            valueFormat: "HH:mm:ss"
+            value: ["09:00:00", "16:30:00"]
+        }
+    }
+    Component {
+        id: affixFixture
+
+        Flickable {
+            id: view
+
+            property alias bar: bar
+            property alias gap: gap
+            property alias label: label
+
+            width: 200
+            height: 160
+            contentWidth: 400
+            contentHeight: 480
+
+            Column {
+                spacing: 20
+
+                Item {
+                    id: gap
+
+                    width: 1
+                    height: 60
+                }
+                EAffix {
+                    id: bar
+
+                    x: 40
+                    offset: 12
+                    target: view
+                    appendTo: view
+
+                    Item {
+                        id: label
+
+                        width: 60
+                        height: 30
+                    }
+                }
+            }
+        }
+    }
+    Component {
+        id: presetPagination
+
+        EPagination {
+            total: 360
+            pageSize: 20
+            currentPage: 3
+        }
+    }
     Component {
         id: chartBridgeComponent
 
@@ -734,6 +978,87 @@ TestCase {
         }
     }
     Component {
+        id: lazyImageComponent
+
+        EImage {
+            source: "qrc:/qt/qml/EUI/font/icons/APPLE_DARK.svg"
+        }
+    }
+    Component {
+        id: narrowLabelsComponent
+
+        Column {
+            width: 60
+
+            ELink {
+                text: "Link"
+                objectName: "shortLink"
+                width: parent.width / 4
+            }
+            EDivider {
+                text: "Section"
+                contentSpacing: 30
+                width: parent.width
+            }
+            ESegmented {
+                block: true
+                currentIndex: 1
+                width: parent.width
+                objectName: "shortGroup"
+                model: ["Daily", "Weekly", "Monthly"]
+            }
+        }
+    }
+    Component {
+        id: guideComponent
+
+        Flickable {
+            id: pane
+
+            property int clicks: 0
+
+            x: 80
+            y: 60
+            clip: true
+            width: 300
+            height: 180
+            contentHeight: 800
+
+            MouseArea {
+                id: first
+
+                y: 480
+                height: 36
+                width: 100
+                objectName: "firstTarget"
+
+                onClicked: ++pane.clicks
+            }
+            MouseArea {
+                y: 40
+                x: 150
+                height: 36
+                width: 100
+                objectName: "secondTarget"
+
+                onClicked: ++pane.clicks
+            }
+            ETour {
+                objectName: "guide"
+                steps: [{target: first}]
+                scrollIntoViewOptions: ({block: "start"})
+            }
+        }
+    }
+    Component {
+        id: listViewerComponent
+
+        EImageViewer {
+            lazy: true
+            visible: false
+        }
+    }
+    Component {
         id: imageComponent
 
         EImage {
@@ -815,5 +1140,10 @@ TestCase {
                 model: [{text: "First", target: first}, {text: "Last", target: last}]
             }
         }
+    }
+    Component {
+        id: otpComponent
+
+        EInputOtp {}
     }
 }

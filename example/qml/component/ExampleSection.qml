@@ -48,7 +48,12 @@ Item {
         interval: 0
         running: control.selected && !control.activated && control.inViewport
 
-        onTriggered: control.activated = true
+        onTriggered: {
+            const column = control.parent
+            if (column && typeof column.forceLayout === "function")
+                column.forceLayout()
+            control.activated = control.selected && control.inViewport
+        }
     }
     Loader {
         id: cardLoader

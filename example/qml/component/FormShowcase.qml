@@ -375,6 +375,7 @@ Column {
                             labelWidth: 100
                             width: parent.width
                             labelPosition: "left"
+                            inheritFormConfig: false
                             label: ELocale.texts.ProjectName
                             helpText: ELocale.texts.Use3To20Characters
                             rules: [{min: 3, max: 20, message: ELocale.texts.Enter3To20Characters}]
@@ -420,6 +421,7 @@ Column {
                         labelWidth: 100
                         width: parent.width
                         labelPosition: "left"
+                        inheritFormConfig: false
                         label: ELocale.texts.ProjectName
                         helpText: ELocale.texts.Use3To20Characters
                         rules: [{min: 3, max: 20, message: ELocale.texts.Enter3To20Characters}]
@@ -475,6 +477,7 @@ Column {
                             width: parent.width
                             showSuccessState: true
                             validateOnChange: true
+                            inheritFormConfig: false
                             label: ELocale.texts.ProjectName
                             helpText: ELocale.texts.Use3To20Characters
                             rules: [{min: 3, max: 20, message: ELocale.texts.Enter3To20Characters}]
@@ -520,6 +523,7 @@ Column {
                         width: parent.width
                         showSuccessState: true
                         validateOnChange: true
+                        inheritFormConfig: false
                         label: ELocale.texts.ProjectName
                         helpText: ELocale.texts.Use3To20Characters
                         rules: [{min: 3, max: 20, message: ELocale.texts.Enter3To20Characters}]
@@ -575,6 +579,7 @@ Column {
                             formDisabled: true
                             width: parent.width
                             hideRequiredAsterisk: true
+                            inheritFormConfig: false
                             label: ELocale.texts.ProjectName
                             helpText: ELocale.texts.Use3To20Characters
                             rules: [{min: 3, max: 20, message: ELocale.texts.Enter3To20Characters}]
@@ -620,6 +625,7 @@ Column {
                         formDisabled: true
                         width: parent.width
                         hideRequiredAsterisk: true
+                        inheritFormConfig: false
                         label: ELocale.texts.ProjectName
                         helpText: ELocale.texts.Use3To20Characters
                         rules: [{min: 3, max: 20, message: ELocale.texts.Enter3To20Characters}]

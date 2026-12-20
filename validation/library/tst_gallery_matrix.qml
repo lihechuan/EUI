@@ -19,15 +19,6 @@ TestCase {
             {tag: "dark-en", dark: true, language: "en"}]
     }
 
-    function test_navigationHover_data() {
-        const rows = []
-        for (const state of test_navigationFonts_data()) {
-            for (const component of ["EBadge", "EInputGroup"])
-                rows.push({tag: state.tag + "-" + component, dark: state.dark, language: state.language, component})
-        }
-        return rows
-    }
-
     function descendants(root) {
         const result = []
         const pending = [root]
@@ -46,6 +37,15 @@ TestCase {
         for (const dark of [false, true]) {
             for (const component of ["", "EAnimation", "EIcon", "EInput", "EForm", "ETable", "EFlex"])
                 rows.push({tag: (dark ? "dark-" : "light-") + (component || "overview"), dark, component})
+        }
+        return rows
+    }
+
+    function test_navigationHover_data() {
+        const rows = []
+        for (const state of test_navigationFonts_data()) {
+            for (const component of ["EBadge", "EInputGroup", "ERotatingIcon"])
+                rows.push({tag: state.tag + "-" + component, dark: state.dark, language: state.language, component})
         }
         return rows
     }
@@ -363,6 +363,16 @@ TestCase {
                 tryCompare(button, "hovered", true)
                 tryCompare(entry, "hovered", false)
             }
+            verifyNavigationPixels(window, entry, data.dark)
+            const previous = entry.parent.childAt(entry.x + 60, entry.y - entry.height / 2)
+            verify(previous !== null)
+            mouseMove(previous, 60, previous.height / 2, 5)
+            tryCompare(previous, "hovered", true)
+            verifyNavigationPixels(window, entry, data.dark)
+            mouseMove(window.contentItem, window.width / 2, window.height / 2, 5)
+            tryCompare(previous, "hovered", false)
+            window.update()
+            verify(waitForRendering(window.contentItem))
             verifyNavigationPixels(window, entry, data.dark)
         } finally {
             window.close()

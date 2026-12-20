@@ -378,17 +378,19 @@ ExamplePage {
                 type: EStyle.Default
                 placement: EPlacement.Top
                 styleType: EStyle.Primary
+                objectName: "galleryMessageCenter"
                 textColor: EPaletteManager.BasePalette.transparent
                 backgroundColor: EPaletteManager.BasePalette.transparent
             }
             Flow {
                 spacing: 10
                 width: parent.width
+                objectName: "galleryMessageActions"
 
                 EButton {
                     text: ELocale.texts.DefaultMessage
 
-                    onClicked: messageCenter.openELocale.texts.ThisIsADefaultMessage
+                    onClicked: messageCenter.open(ELocale.texts.ThisIsADefaultMessage)
                 }
                 EButton {
                     styleType: EStyle.Success
@@ -415,13 +417,13 @@ ExamplePage {
                     onClicked: {
                         messageCenter.placement = EPlacement.BottomRight
                         messageCenter.grouping = true
-                        messageCenter.openELocale.texts.RepeatedMessagesAreGrouped
+                        messageCenter.open(ELocale.texts.RepeatedMessagesAreGrouped)
                     }
                 }
                 EButton {
                     text: ELocale.texts.CloseSelectedMessage
 
-                    onClicked: messageCenter.closeELocale.texts.SaveSuccess
+                    onClicked: messageCenter.close(ELocale.texts.SaveSuccess)
                 }
                 EButton {
                     styleType: EStyle.Danger

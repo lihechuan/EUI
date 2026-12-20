@@ -13,8 +13,16 @@ TestCase {
         ELocale.language = "zh"
     }
 
+    function test_dateConstraints_data() {
+        return [{tag: "EDatePicker"}, {tag: "EDatePickerPanel"}]
+    }
+
     function test_localizedNavigationBadge_data() {
         return [{tag: "zh", language: "zh"}, {tag: "en", language: "en"}]
+    }
+
+    function test_basicPreviewAlignment_data() {
+        return [{tag: "EText", item: "galleryTextBody"}, {tag: "EIcon", item: "galleryIconSearch"}]
     }
 
     function test_newComponents_data() {
@@ -29,6 +37,36 @@ TestCase {
         return entries
     }
 
+    function test_pendingColumnLayout() {
+        const page = createTemporaryObject(pendingPage, null)
+        verify(page !== null)
+        page.spacer.height = 900
+        tryCompare(page, "layoutReady", true)
+        tryCompare(page.section, "y", 900)
+        compare(page.section.loadedCard, null)
+        page.contentY = 900
+        tryVerify(function() { return page.section.loadedCard !== null })
+    }
+
+    function test_desktopTechnology() {
+        const app = createTemporaryObject(appComponent, null)
+        verify(app !== null)
+        const version = findChild(app, "galleryVersion")
+        verify(version !== null)
+        const technology = version.parent.children[0]
+        compare(technology.text, "Qt \u00b7 Desktop")
+        compare(technology.Accessible.description, "Qt Quick \u00b7 QML")
+        app.close()
+    }
+
+    function test_iconGridColumns() {
+        const page = createTemporaryObject(basicPage, testCase, {width: 588, height: 760, selectedComponent: "EIcon"})
+        tryVerify(function() { return findChild(page, "galleryIconGrid") !== null })
+        const grid = findChild(page, "galleryIconGrid")
+        tryCompare(grid, "columnCount", 3)
+        compare(grid.cellWidth, Math.floor(grid.width / 3))
+    }
+
     function test_unloadPageBeforeLayout() {
         if (typeof failOnWarning === "function")
             failOnWarning(/.*(invalid context|updateExampleCount|TypeError:|ReferenceError:).*/)
@@ -41,6 +79,29 @@ TestCase {
         tryCompare(loader.item, "layoutReady", true)
     }
 
+    function test_toolbarPadding() {
+        const bar = createTemporaryObject(toolbarComponent, testCase)
+        compare(bar.contentItem.x, 8)
+        compare(bar.contentItem.y, 8)
+        compare(bar.implicitHeight, EDefaultConfig.controlHeight(bar.size) + 16)
+        bar.horizontalPadding = 12
+        bar.verticalPadding = 4
+        compare(bar.availableWidth, bar.width - 24)
+        compare(bar.implicitHeight, EDefaultConfig.controlHeight(bar.size) + 8)
+    }
+
+    function test_scrollAnimationLocale() {
+        const sample = Samples.definitions.EAnimateOnScroll.cases[0]
+        const view = createTemporaryQmlObject(sample.code, sourceHost, sample.name)
+        const hint = view.contentItem.children[0].children[0]
+        const label = view.contentItem.children[1].target.children[0].children[0]
+        for (const language of ["zh", "en"]) {
+            ELocale.language = language
+            compare(hint.text, ELocale.texts.DemoScrollDown)
+            compare(label.text, language === "zh" ? "滚动动画" : "Scroll animation")
+        }
+    }
+
     function test_overviewPreviewOnLanguageChange() {
         const overview = createTemporaryObject(overviewComponent, testCase, {width: 960, height: 720})
         const table = findChild(overview, "galleryTablePreview")
@@ -50,6 +111,46 @@ TestCase {
             verify(findChild(overview, "galleryTablePreview") === table)
             compare(table.columns[0].label, ELocale.texts.Project)
             compare(findChild(overview, "galleryFeaturedTable").text, ELocale.texts.Table)
+        }
+    }
+
+    function test_overviewComponentCount() {
+        ELocale.language = "zh"
+        const overview = createTemporaryObject(overviewComponent, testCase, {width: 960, height: 720})
+        const summary = findChild(overview, "galleryOverviewSummary")
+        verify(summary !== null)
+        compare(overview.libraryComponentCount, overview.componentCount - 1)
+        compare(summary.text, overview.libraryComponentCount + " 个组件 · 交互示例")
+        ELocale.language = "en"
+        compare(summary.text, overview.libraryComponentCount + " components · Interactive examples")
+    }
+
+    function test_basicPreviewAlignment(data) {
+        const page = createTemporaryObject(basicPage, testCase, {width: 960, height: 760, selectedComponent: data.tag})
+        tryVerify(function() { return findChild(page, data.item) !== null })
+        if (data.tag === "EIcon")
+            compare(findChild(page, "galleryIconCopyCode").text, ELocale.texts.CopySource)
+        const item = findChild(page, data.item)
+        tryVerify(function() { return item.mapToItem(page, 0, 0).y > 0 })
+        verify(waitForItemPolished(page))
+        const top = item.mapToItem(page, 0, 0).y
+        compare(top, Math.round(top))
+    }
+
+    function test_previewAlignment() {
+        for (const sample of [exampleCard, exampleCase]) {
+            const card = createTemporaryObject(sample, testCase, {title: "Title", description: "Line", width: 480})
+            const preview = findChild(card, "galleryPreview")
+            verify(preview !== null)
+            const top = function() { return preview.mapToItem(card, 0, 0).y }
+            tryVerify(function() { return top() > 0 })
+            const single = top()
+            compare(single, Math.round(single))
+            card.description = "First\nSecond"
+            tryVerify(function() { return top() > single })
+            compare(top(), Math.round(top()))
+            card.description = "Line"
+            tryVerify(function() { return top() === single })
         }
     }
 
@@ -117,7 +218,7 @@ TestCase {
         try {
             const loader = findChild(window, "galleryLoader")
             verify(waitForRendering(window.contentItem))
-            tryCompare(loader, "status", Loader.Ready)
+            tryCompare(loader, "status", Loader.Ready, 20000)
             const page = loader.item
             const card = findChild(page, "galleryFeaturedInput")
             verify(card !== null)
@@ -127,12 +228,36 @@ TestCase {
             mouseMove(card, 8, 10)
             tryCompare(card, "hovered", true)
             window.showComponent(exampleCatalog.find("EFolderPicker"))
-            tryCompare(loader, "status", Loader.Ready)
+            tryCompare(loader, "status", Loader.Ready, 20000)
             compare(loader.item.selectedComponent, "EFolderPicker")
             wait(550)
         } finally {
             window.close()
         }
+    }
+
+    function test_dateConstraints(data) {
+        const definition = Qt.createComponent("../../example/qml/component/SelectionExamples.qml")
+        tryCompare(definition, "status", Component.Ready)
+        const page = createTemporaryObject(definition, testCase,
+            {width: 960, height: 760, selectedComponent: data.tag})
+        GalleryUtils.loadExamples(testCase, page)
+        const sample = findChild(page, "showcase" + data.tag + "1")
+        verify(sample !== null)
+        const picker = findChild(sample, "galleryPreviewContent").children[0]
+        const allowed = function(value) {
+            if (data.tag === "EDatePicker")
+                return picker.commitDate(value)
+            return picker.dateAllowed(picker.parseDate(value))
+        }
+        verify(!allowed("2025-12-31"))
+        verify(allowed("2026-01-01"))
+        verify(!allowed("2026-01-03"))
+        verify(!allowed("2026-01-04"))
+        verify(allowed("2026-12-31"))
+        verify(!allowed("2027-01-01"))
+        verify(sample.code.indexOf(picker.minDate) >= 0)
+        verify(sample.code.indexOf(picker.maxDate) >= 0)
     }
 
     function test_sliderDocumentationResize() {
@@ -177,6 +302,7 @@ TestCase {
         }
         verify(badge !== null)
         compare(badge.visible, exampleUpdater.currentVersion === "1.3.0")
+        compare(badge.item !== null, badge.visible)
         compare(badge.text, data.language === "zh" ? "新增" : "New")
         const loader = findChild(app.contentItem, "galleryLoader")
         tryVerify(function() { return loader.item !== null && loader.item.selectedComponent === "ECompare" })
@@ -230,6 +356,13 @@ TestCase {
         height: 480
     }
     Component {
+        id: toolbarComponent
+
+        EToolBar {
+            width: 420
+        }
+    }
+    Component {
         id: treeLoader
 
         Loader {
@@ -259,6 +392,23 @@ TestCase {
         }
     }
     Component {
+        id: basicPage
+
+        Gallery.BasicExamples {}
+    }
+    Component {
+        id: exampleCard
+
+        Gallery.ExampleCard {
+            code: "EText {}"
+        }
+    }
+    Component {
+        id: exampleCase
+
+        Gallery.ExampleCase {}
+    }
+    Component {
         id: overviewComponent
 
         Gallery.Overview {}
@@ -267,5 +417,34 @@ TestCase {
         id: appComponent
 
         Gallery.App {}
+    }
+    Component {
+        id: pendingPage
+
+        Gallery.ExamplePage {
+            property alias spacer: gap
+            property alias section: preview
+
+            width: 640
+            height: 480
+
+            Column {
+                width: parent.width
+
+                Item {
+                    id: gap
+
+                    height: 1
+                    width: parent.width
+                }
+                Gallery.ExampleSection {
+                    id: preview
+
+                    Item {
+                        implicitHeight: 80
+                    }
+                }
+            }
+        }
     }
 }

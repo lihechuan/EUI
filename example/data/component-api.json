@@ -24578,8 +24578,8 @@
         "owner": "EImage",
         "source": "source/qt5/imports/eui/controls/data/EImage.qml",
         "description": {
-          "zh": "图片预览地址数组。",
-          "en": "Array of image URLs for preview."
+          "zh": "按预览顺序传入图片地址数组或C++ 的 QStringList。列表为空时使用 source 指定的图片。",
+          "en": "Pass image URLs in preview order as an array or a C++ QStringList. An empty list falls back to source."
         },
         "default": {
           "zh": "[]",
@@ -24757,7 +24757,7 @@
       {
         "name": "previewSources",
         "type": "var",
-        "binding": "Array.isArray(previewSrcList) && previewSrcList.length > 0 ? previewSrcList : source.toString().length > 0 ? [source] : []",
+        "binding": "EDataUtils.isArray(previewSrcList) && previewSrcList.length > 0 ? previewSrcList : source.toString().length > 0 ? [source] : []",
         "readonly": true,
         "owner": "EImage",
         "source": "source/qt5/imports/eui/controls/data/EImage.qml",
@@ -25175,8 +25175,8 @@
         "owner": "EImage",
         "source": "source/qt5/imports/eui/controls/data/EImage.qml",
         "description": {
-          "zh": "图片预览地址数组。",
-          "en": "Array of image URLs for preview."
+          "zh": "与 urlList 共用同一份图片地址列表。设置其中一个即可。",
+          "en": "Shares the image URL list with urlList. Set either property."
         },
         "default": {
           "zh": "[]",
@@ -25206,7 +25206,7 @@
       {
         "name": "source",
         "type": "url",
-        "binding": "Array.isArray(previewSrcList) && previewSrcList.length > 0 ? previewSrcList[Math.max(0, Math.min(previewSrcList.length - 1, initialIndex))] : \"\"",
+        "binding": "EDataUtils.isArray(previewSrcList) && previewSrcList.length > 0 ? previewSrcList[Math.max(0, Math.min(previewSrcList.length - 1, initialIndex))] : \"\"",
         "readonly": false,
         "owner": "EImage",
         "source": "source/qt5/imports/eui/controls/data/EImage.qml",
@@ -25243,8 +25243,8 @@
         "owner": "EImageViewer",
         "source": "source/qt5/imports/eui/controls/data/EImageViewer.qml",
         "description": {
-          "zh": "图片预览地址数组。",
-          "en": "Array of image URLs for preview."
+          "zh": "预览图片的地址列表，支持数组和C++ 的 QStringList。用 initialIndex 指定打开时显示的图片。",
+          "en": "Supply image URLs as an array or a C++ QStringList. Set initialIndex to choose the first image shown."
         },
         "default": {
           "zh": "别名：control.previewSrcList",
@@ -25370,7 +25370,7 @@
       {
         "name": "previewSources",
         "type": "var",
-        "binding": "Array.isArray(previewSrcList) && previewSrcList.length > 0 ? previewSrcList : source.toString().length > 0 ? [source] : []",
+        "binding": "EDataUtils.isArray(previewSrcList) && previewSrcList.length > 0 ? previewSrcList : source.toString().length > 0 ? [source] : []",
         "readonly": true,
         "owner": "EImage",
         "source": "source/qt5/imports/eui/controls/data/EImage.qml",
@@ -39686,8 +39686,8 @@
         "owner": "ESegmented",
         "source": "source/qt5/imports/eui/controls/data/ESegmented.qml",
         "description": {
-          "zh": "文字、数值或选项对象组成的数组。",
-          "en": "Array of text, numbers or option objects."
+          "zh": "按显示顺序传入文字、数值或选项对象数组。纯文字选项也可使用C++ 的 QStringList。",
+          "en": "Provide text, numbers or option objects in display order. For text options you can also use a C++ QStringList."
         },
         "default": {
           "zh": "[]",
@@ -39829,7 +39829,7 @@
       {
         "name": "currentItem",
         "type": "var",
-        "binding": "Array.isArray(model) && currentIndex >= 0 && currentIndex < model.length ? model[currentIndex] : null",
+        "binding": "EDataUtils.isArray(model) && currentIndex >= 0 && currentIndex < model.length ? model[currentIndex] : null",
         "readonly": true,
         "owner": "ESegmented",
         "source": "source/qt5/imports/eui/controls/data/ESegmented.qml",
@@ -46282,8 +46282,8 @@
         "owner": "ETable",
         "source": "source/qt5/imports/eui/controls/data/ETable.qml",
         "description": {
-          "zh": "按需创建内容或加载数据；数据控件使用 load / lazyLoad。",
-          "en": "Create content or load data on demand; data controls use load / lazyLoad."
+          "zh": "展开标有 hasChildren 且尚无子行的行时调用 load。用 rowKey 指定唯一且稳定的行键。",
+          "en": "Load children on expansion for rows marked hasChildren with no child rows yet. Set a stable, unique key with rowKey."
         },
         "default": {
           "zh": "false",
@@ -46318,12 +46318,16 @@
         "owner": "ETable",
         "source": "source/qt5/imports/eui/controls/data/ETable.qml",
         "description": {
-          "zh": "懒加载回调，接收节点与 resolve；使用 resolve(children) 提供子节点。",
-          "en": "Lazy-load callback receiving a node and resolve; call resolve(children) to provide children."
+          "zh": "调用 resolve(children)，或返回子行数组或 Promise。空数组表示没有子行。",
+          "en": "Call resolve(children) or return an array of child rows or a Promise. An empty array marks a leaf."
         },
         "default": {
           "zh": "null",
           "en": "null"
+        },
+        "details": {
+          "zh": "load(row, entry, resolve)\n抛出异常或 Promise 被拒绝时会触发 operationFailed(\"load\", message)。再次展开可重试。",
+          "en": "load(row, entry, resolve)\nThrowing an error or rejecting the Promise emits operationFailed(\"load\", message). Expand again to retry."
         }
       },
       {
@@ -55429,8 +55433,8 @@
         "owner": "ETree",
         "source": "source/qt5/imports/eui/controls/data/ETree.qml",
         "description": {
-          "zh": "按需创建内容或加载数据；数据控件使用 load / lazyLoad。",
-          "en": "Create content or load data on demand; data controls use load / lazyLoad."
+          "zh": "展开节点时按需加载子节点。已有子节点或标有 isLeaf 的节点不会重复请求。",
+          "en": "Load children when a node expands. Nodes with children and nodes marked isLeaf skip the request."
         },
         "default": {
           "zh": "false",
@@ -55449,12 +55453,16 @@
         "owner": "ETree",
         "source": "source/qt5/imports/eui/controls/data/ETree.qml",
         "description": {
-          "zh": "懒加载回调，接收节点与 resolve；使用 resolve(children) 提供子节点。",
-          "en": "Lazy-load callback receiving a node and resolve; call resolve(children) to provide children."
+          "zh": "控件初始化时若模型为空，会用 null 请求根节点。调用 resolve(children) 提交子节点，空数组表示叶节点。",
+          "en": "An empty model at startup requests the root with a null node. Call resolve(children) with the children or an empty array for a leaf."
         },
         "default": {
           "zh": "null",
           "en": "null"
+        },
+        "details": {
+          "zh": "load(node, resolve, reject)\n调用 reject(error) 触发 loadFailed。再次展开或调用 loadNode(key) 可重试。",
+          "en": "load(node, resolve, reject)\nCall reject(error) to emit loadFailed. Expand again or call loadNode(key) to retry."
         }
       },
       {

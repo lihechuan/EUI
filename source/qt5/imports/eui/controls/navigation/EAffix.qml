@@ -40,6 +40,8 @@ Item {
     implicitWidth: contentHost.childrenRect.width
     implicitHeight: contentHost.childrenRect.height
 
+    onXChanged: update()
+    onYChanged: update()
     onFixedChanged: changed(fixed)
 
     Connections {
@@ -56,8 +58,9 @@ Item {
         width: control.width
         height: control.height
         z: control.fixed ? control.zIndex : 0
-        x: parent === control ? 0 : control.mapToItem(parent, 0, 0).x
         parent: control.fixed && control.teleported && control.appendTo ? control.appendTo : control
+        x: parent === control || !control.target ? 0
+            : control.target.mapToItem(parent, control.targetPosition.x, control.targetPosition.y).x
         y: (parent === control ? 0 : control.mapToItem(parent, 0, 0).y)
             + (!control.fixed ? 0 : control.position === EPlacement.Bottom
             ? control.target.height - Math.max(0, control.offset) - control.height - control.targetPosition.y

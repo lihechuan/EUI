@@ -411,6 +411,8 @@ Control {
         syncColor()
     }
     onColorFormatChanged: {
+        if (!internal.format)
+            return
         const parsed = parseColor(value, internal.format)
         internal.format = colorFormat
         if (parsed)
@@ -420,8 +422,8 @@ Control {
     QtObject {
         id: internal
 
+        property string format: ""
         property bool editing: false
-        property string format: "hex"
         property var originalValue: ""
         property color color: EPaletteManager.ThemePalette.fetchColorForStyle(EStyle.Primary).toString()
     }

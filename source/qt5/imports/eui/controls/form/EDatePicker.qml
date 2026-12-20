@@ -221,8 +221,10 @@ FormControls.EInput {
 
     onCleared: clearValue()
     onValueChanged: syncText()
-    onFormatChanged: syncText()
+    onIsRangeChanged: syncText()
     onValueFormatChanged: syncText()
+    onDisplayFormatChanged: syncText()
+    onCanonicalFormatChanged: syncText()
     onEnabledChanged: if (!enabled)
         close()
     onCalendarLocaleChanged: if (control)

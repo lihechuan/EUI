@@ -81,10 +81,6 @@ Control {
         return setExpanded(key, !isExpanded(key))
     }
 
-    function isLoading(key) {
-        return loadingKeys.indexOf(String(key)) >= 0
-    }
-
     function isChecked(key) {
         return checkSummary.states[String(key)] === 2
     }
@@ -104,6 +100,10 @@ Control {
 
     function remove(node) {
         return enabled && changeModel(resolveKey(node), "remove", null)
+    }
+
+    function isLoading(key) {
+        return loadingKeys.indexOf(key === null ? "" : String(key)) >= 0
     }
 
     function filter(value) {
@@ -370,51 +370,48 @@ Control {
     }
 
     function loadNode(key) {
-        const entry = key === null ? null : findEntry(key)
-        const loadKey = entry ? entry.key : ""
-        if (!lazy
-            || typeof load !== "function"
-            || isLoading(loadKey)
-            || loadedChildren[loadKey] !== undefined)
+        if (!enabled || !lazy || typeof load !== "function")
             return false
-        loadingKeys = loadingKeys.concat([loadKey])
-        const sourceModel = model
-        const wasChecked = entry && isChecked(entry.key)
-        let settled = false
-        const resolve = function(children) {
-            if (settled)
+        const root = key === null || arguments.length === 0
+        const entry = root ? null : findEntry(key)
+        if (!root && (!entry || entry.disabled || !entry.hasChildren))
+            return false
+        const loadKey = entry ? entry.key : ""
+        const declared = entry && option(entry.node, "children", "children")
+        if (loads.pending.has(loadKey) || entry && loadedChildren[loadKey] !== undefined
+            || Array.isArray(declared) && declared.length)
+            return false
+        const node = entry ? entry.node : null
+        const current = loads.begin(loadKey)
+        if (!current())
+            return false
+        const reject = function(error) {
+            if (!current())
                 return
-            settled = true
-            loadingKeys = loadingKeys.filter(function(value) {
-                return value !== loadKey
-            })
-            if (model !== sourceModel && (!entry || findNode(entry.key) !== entry.node))
+            loads.finish(loadKey)
+            control.loadFailed(node, error)
+        }
+        const resolve = function(children) {
+            if (!current())
                 return
             if (!Array.isArray(children)) {
-                control.loadFailed(entry ? entry.node : null, "load must resolve an array")
+                reject("load must resolve an array")
                 return
             }
+            loads.pending.delete(loadKey)
             if (entry) {
                 const next = Object.assign(Object.create(null), loadedChildren)
                 next[loadKey] = children
                 loadedChildren = next
-                if (wasChecked)
-                    setChecked(loadKey, true, true)
+                if (loadedChildren === next && !checkStrictly && isChecked(loadKey))
+                    setChecked(loadKey, true)
             } else {
                 model = children
             }
-        }
-        const reject = function(error) {
-            if (settled)
-                return
-            settled = true
-            loadingKeys = loadingKeys.filter(function(value) {
-                return value !== loadKey
-            })
-            control.loadFailed(entry ? entry.node : null, error)
+            loads.sync()
         }
         try {
-            load(entry ? entry.node : null, resolve, reject)
+            load(node, resolve, reject)
         } catch (error) {
             reject(error)
         }
@@ -562,6 +559,7 @@ Control {
         const paths = []
         const counters = []
         let path = null
+        let targetIndex = -1
         for (let index = 0; index < allNodes.length; ++index) {
             const entry = allNodes[index]
             counters.length = entry.level + 1
@@ -569,6 +567,7 @@ Control {
             paths.length = entry.level
             paths.push(counters[entry.level])
             if (entry.key === String(key)) {
+                targetIndex = index
                 path = paths.slice()
                 break
             }
@@ -624,8 +623,16 @@ Control {
                 }
             }
         }
+        if (lazy && operation === "children") {
+            loads.clearBranch(allNodes, targetIndex, nextLoaded)
+            nextLoaded[key] = data
+            loads.updatedModel = changed
+        }
         model = changed
-        loadedChildren = nextLoaded
+        loads.updatedModel = null
+        if (model === changed)
+            loadedChildren = nextLoaded
+        loads.sync()
         return true
     }
 
@@ -663,9 +670,21 @@ Control {
         }
     }
 
-    onModelChanged: {
+    onLazyChanged: loads.reset()
+    onLoadChanged: loads.reset()
+    onPropsChanged: {
+        loads.reset()
         loadedChildren = Object.create(null)
-        loadingKeys = []
+    }
+    onNodeKeyChanged: {
+        loads.reset()
+        loadedChildren = Object.create(null)
+    }
+    onModelChanged: {
+        if (!loads.updatedModel || loads.updatedModel !== model) {
+            loads.reset()
+            loadedChildren = Object.create(null)
+        }
     }
     onAllNodesChanged: {
         if (currentKey && !findEntry(currentKey))
@@ -686,5 +705,13 @@ Control {
             })
         if (lazy && Array.isArray(model) && model.length === 0)
             loadNode(null)
+    }
+
+    Private.LazyRequests {
+        id: loads
+
+        property var updatedModel: null
+
+        owner: control
     }
 }

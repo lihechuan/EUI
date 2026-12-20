@@ -176,13 +176,16 @@ Popup {
 
     function revealTarget() {
         clearScrollAnimations()
-        if (!scrollIntoView || effectiveScrollOptions === false || !target)
+        if (!target)
+            return
+        if (visible)
+            watchTargetPositions()
+        if (!scrollIntoView || effectiveScrollOptions === false)
             return
         const options = effectiveScrollOptions && typeof effectiveScrollOptions === "object"
             ? effectiveScrollOptions
             : ({block: "start", inline: "nearest"})
         scrollState.options = options
-        watchTargetPositions()
         scrollAncestor(target.parent, options, scrollState.revision)
     }
 
@@ -423,9 +426,25 @@ Popup {
     }
 
     onClosed: clearScrollAnimations()
-    onOpened: Qt.callLater(revealTarget)
-    onCurrentStepChanged: Qt.callLater(revealTarget)
+    onOpened: Qt.callLater(scrollState.revealIfOpen)
+    onTargetChanged: Qt.callLater(scrollState.revealIfOpen)
+    onCurrentStepChanged: Qt.callLater(scrollState.revealIfOpen)
 
+    QtObject {
+        id: tourMask
+
+        function contains(position: point): bool {
+            const area = control.highlight
+            return position.x < area.x || position.y < area.y
+                || position.x >= area.x + area.width || position.y >= area.y + area.height
+                || stepCard.contains(stepCard.mapFromItem(control.contentItem, position.x, position.y))
+        }
+    }
+    Binding {
+        property: "containmentMask"
+        value: control.targetAreaClickable ? tourMask : null
+        target: control.contentItem ? control.contentItem.parent : null
+    }
     Component {
         id: primaryHeader
 
@@ -444,6 +463,11 @@ Popup {
         property var options: ({})
         property var animations: []
         property int positionRevision: 0
+
+        function revealIfOpen() {
+            if (control.opened)
+                control.revealTarget()
+        }
     }
     Component {
         id: scrollAnimation

@@ -26,8 +26,7 @@ Item {
             return
         selectedIcon = icon
         exampleClipboard.setText(completeCode ? exampleCode : reference)
-        feedback = ELocale.texts.Copied
-            + (completeCode ? "EIcon QML" : reference)
+        feedback = ELocale.texts.Copied + (completeCode ? "EIcon" : reference)
         feedbackTimer.restart()
         copyMessage.open(feedback)
     }
@@ -46,6 +45,7 @@ Item {
             width: parent.width
             wrapMode: Text.WordWrap
             color: GalleryStyle.muted
+            height: Math.round(implicitHeight)
             objectName: "galleryIconDescription"
             font.pixelSize: GalleryStyle.bodySize
             lineHeight: GalleryStyle.bodyLineHeight
@@ -88,9 +88,9 @@ Item {
             cacheBuffer: cellHeight
             model: control.filteredIcons
             objectName: "galleryIconGrid"
-            cellWidth: width / columnCount
             ScrollBar.vertical: ScrollHandle { }
             boundsBehavior: Flickable.StopAtBounds
+            cellWidth: Math.max(1, Math.floor(width / columnCount))
             height: count === 0 ? emptyState.implicitHeight
                 : Math.min(4, Math.ceil(count / columnCount)) * cellHeight
             delegate: ETextButton {
@@ -218,7 +218,7 @@ Item {
                         plain: true
                         font.bold: false
                         iconSource: EIcons.CODE
-                        text: ELocale.texts.CopyQML
+                        text: ELocale.texts.CopySource
                         objectName: "galleryIconCopyCode"
 
                         onClicked: control.copyIcon(control.selectedIcon, true)

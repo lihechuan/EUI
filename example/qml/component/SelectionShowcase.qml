@@ -269,8 +269,8 @@ Column {
 
                 EDatePicker {
                     type: "date"
-                    minDate: new Date(2026, 0, 1)
-                    maxDate: new Date(2026, 11, 31)
+                    maxDate: "2026-12-31"
+                    minDate: "2026-01-01"
                     width: Math.min(480, parent.width)
                     disabledDate: function(date) { return date.getDay() === 0 || date.getDay() === 6 }
                 }
@@ -278,8 +278,8 @@ Column {
 
             EDatePicker {
                 type: "date"
-                minDate: new Date(2026, 0, 1)
-                maxDate: new Date(2026, 11, 31)
+                maxDate: "2026-12-31"
+                minDate: "2026-01-01"
                 width: Math.min(480, parent.width)
                 disabledDate: function(date) { return date.getDay() === 0 || date.getDay() === 6 }
             }
@@ -523,8 +523,8 @@ Column {
 
                 EDatePickerPanel {
                     type: "date"
-                    minDate: new Date(2026, 0, 1)
-                    maxDate: new Date(2026, 11, 31)
+                    maxDate: "2026-12-31"
+                    minDate: "2026-01-01"
                     width: Math.min(480, parent.width)
                     disabledDate: function(date) { return date.getDay() === 0 || date.getDay() === 6 }
                 }
@@ -532,8 +532,8 @@ Column {
 
             EDatePickerPanel {
                 type: "date"
-                minDate: new Date(2026, 0, 1)
-                maxDate: new Date(2026, 11, 31)
+                maxDate: "2026-12-31"
+                minDate: "2026-01-01"
                 width: Math.min(480, parent.width)
                 disabledDate: function(date) { return date.getDay() === 0 || date.getDay() === 6 }
             }

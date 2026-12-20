@@ -509,6 +509,7 @@ ExamplePage {
                         wrapMode: Text.WordWrap
                         color: GalleryStyle.text
                         objectName: "galleryTextHeading"
+                        height: Math.round(implicitHeight)
                         text: ELocale.texts.MakeInformationEasyToRead
                     }
                     EText {

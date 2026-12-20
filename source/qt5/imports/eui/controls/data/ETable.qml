@@ -515,15 +515,6 @@ Control {
         return configured ? configured.order : sortProp === prop ? sortOrder : ""
     }
 
-    function updateKeyChildren(key, children) {
-        if (!EDataUtils.isArray(children) || !rowEntry(key))
-            return false
-        const loaded = Object.assign(Object.create(null), lazyChildren)
-        loaded[String(key)] = children
-        lazyChildren = loaded
-        return true
-    }
-
     function chartData(labelField, valueField, records) {
         return (records || Operations.visibleRecords(control)).map(function(row) {
             return {label: String(Logic.valueAt(row, labelField)), value: Number(Logic.valueAt(row, valueField)) || 0}
@@ -649,6 +640,19 @@ Control {
                 column = index
         if (row >= 0 && column >= 0)
             selectCell(row, column, true)
+    }
+
+    function updateKeyChildren(key, children) {
+        const entry = rowEntry(key)
+        if (!entry || !EDataUtils.isArray(children))
+            return false
+        const loaded = Object.assign(Object.create(null), lazyChildren)
+        if (entry.treeIndex !== undefined)
+            loads.clearBranch(allRows, entry.treeIndex, loaded)
+        loaded[String(entryKey(entry))] = children
+        lazyChildren = loaded
+        loads.sync()
+        return true
     }
 
     function exportData(url, options) {
@@ -1227,36 +1231,40 @@ Control {
         })
         if (opened)
             keys.push(key)
+        const revision = modelRevision
         expandRowKeys = keys
         emitRowEvent("expandChange", [entry.row, opened])
         const declaredChildren = entry.row[treeProps.children || "children"]
-        if (opened
-            && lazy
-            && entry.hasChildren
+        if (opened && lazy && revision === modelRevision && isExpanded(key)
+            && entry.hasChildren && typeof load === "function"
             && !(EDataUtils.isArray(declaredChildren) && declaredChildren.length)
             && Logic.ownValue(lazyChildren, String(key)) === undefined
-                && typeof load === "function"
-                && loadingKeys.indexOf(key) < 0) {
-            loadingKeys = loadingKeys.concat([key])
-            const revision = modelRevision
-            const resolve = function(children) {
-                loadingKeys = loadingKeys.filter(function(value) {
-                    return value !== key
-                })
-                if (revision !== modelRevision || !EDataUtils.isArray(children))
+            && !loads.pending.has(key)) {
+            const current = loads.begin(key)
+            if (!current())
+                return false
+            const reject = function(error) {
+                if (!current())
                     return
-                updateKeyChildren(key, children)
+                loads.finish(key)
+                operationFailed("load", String(error && error.message || error))
+            }
+            const resolve = function(children) {
+                if (!current())
+                    return
+                if (!EDataUtils.isArray(children))
+                    reject("load must resolve an array")
+                else if (!updateKeyChildren(key, children))
+                    loads.finish(key)
             }
             try {
                 const result = load(entry.row, entry, resolve)
                 if (EDataUtils.isArray(result))
                     resolve(result)
                 else if (result && typeof result.then === "function")
-                    result.then(resolve, function() {
-                        resolve([])
-                    })
+                    result.then(resolve, reject)
             } catch (error) {
-                resolve([])
+                reject(error)
                 return false
             }
         }
@@ -1496,8 +1504,18 @@ Control {
         }
     }
 
+    onLazyChanged: loads.reset()
+    onLoadChanged: loads.reset()
+    onRowKeyChanged: {
+        loads.reset()
+        lazyChildren = ({})
+    }
     Keys.onPressed: function(event) {
         handleCellKey(event)
+    }
+    onTreePropsChanged: {
+        loads.reset()
+        lazyChildren = ({})
     }
     onEffectiveTotalChanged: if (currentPage > pageCount)
         currentPage = pageCount
@@ -1540,6 +1558,7 @@ Control {
     }
     onModelChanged: {
         ++modelRevision
+        loads.reset()
         if (!internalMutation) {
             ++queryRevision
             loading = false
@@ -1554,7 +1573,6 @@ Control {
         clearPreservedExpansions()
         lazyChildren = ({})
         expansionHeights = new Map()
-        loadingKeys = []
         if (!EDataUtils.isArray(model) || currentRowIndex >= model.length)
             currentRowIndex = -1
         if (!(selectionColumn && selectionColumn.reserveSelection && rowKey)) {
@@ -1563,6 +1581,11 @@ Control {
         }
     }
 
+    Private.LazyRequests {
+        id: loads
+
+        owner: control
+    }
     Item {
         id: retainedExpansions
 

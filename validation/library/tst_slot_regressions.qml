@@ -166,7 +166,7 @@ TestCase {
         const rows = []
         const scenes = [
             {name: "EDeferred", cases: 5, prefix: "PrimeDeferredCase", labelKey: "DemoScrollDown"},
-            {name: "EAnimateOnScroll", cases: 5, prefix: "PrimeAnimateOnScrollCase", text: "Scroll down ↓"},
+            {name: "EAnimateOnScroll", cases: 5, prefix: "PrimeAnimateOnScrollCase", labelKey: "DemoScrollDown"},
             {name: "ERipple", cases: 5, prefix: "PrimeRippleCase", labelKey: "DemoClickAnywhere"},
             {name: "EDropdown", cases: 1, prefix: "PrimeDropdownCase", text: "Right-click anywhere"}
         ]

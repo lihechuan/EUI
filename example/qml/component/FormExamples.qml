@@ -764,7 +764,7 @@ ExamplePage {
                 requiredMessage: ELocale.texts.EnterYourEmail
                 helpText: ELocale.texts.UsedForAccountNotifications
                 validator: function(value) {
-                    return String(value).indexOfELocale.texts.Symbol7 > 0
+                    return String(value).indexOf(ELocale.texts.Symbol7) > 0
                         || ELocale.texts.EnterAValidEmailAddress
                 }
 

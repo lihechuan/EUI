@@ -14,7 +14,7 @@ EImage {
     width: 0
     height: 0
     preview: true
-    source: Array.isArray(previewSrcList) && previewSrcList.length > 0
+    source: EDataUtils.isArray(previewSrcList) && previewSrcList.length > 0
         ? previewSrcList[Math.max(0, Math.min(previewSrcList.length - 1, initialIndex))] : ""
 
     onLoaded: Qt.callLater(openWhenReady)

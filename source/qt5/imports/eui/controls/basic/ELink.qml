@@ -18,6 +18,7 @@ ETextButton {
         font: control.font
         text: control.text
         elide: Text.ElideRight
+        visible: control.availableWidth > 0
         verticalAlignment: Text.AlignVCenter
         color: EPaletteManager.StatePalette.computeEffectiveTextColor(
             EPaletteManager.createStateObject(this, EStyle.TextColor)

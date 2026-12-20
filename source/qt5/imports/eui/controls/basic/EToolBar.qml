@@ -96,6 +96,10 @@ ToolBar {
     clip: true
     padding: 8
     spacing: 6
+    topPadding: verticalPadding
+    bottomPadding: verticalPadding
+    leftPadding: horizontalPadding
+    rightPadding: horizontalPadding
     Accessible.role: Accessible.ToolBar
     implicitWidth: naturalWidth + leftPadding + rightPadding
     implicitHeight: EDefaultConfig.controlHeight(size) + topPadding + bottomPadding

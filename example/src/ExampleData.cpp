@@ -327,10 +327,12 @@ const Sample Samples[] = {
      R"qml(EMention {
     width: 360
     options: exampleData.models.Members
+    placeholderText: ELocale.texts.TypeAliceOrBob
 })qml",
      R"qml(EMention {
     width: 360
     options: exampleData.models.Members
+    placeholderText: ELocale.texts.TypeAliceOrBob
 })qml"},
     {"OverlayExamplesSample1",
      R"qml(EDialog {
@@ -592,12 +594,16 @@ ESwitch {
 })qml"},
     {"SelectionExamplesSample1",
      R"qml(EAutocomplete {
+    width: 280
     clearable: true
-    model: ["QML", "Qt Quick", "Qt Widgets"]
+    model: exampleData.models.Technologies
+    placeholderText: ELocale.texts.TypeQtOrQml
 })qml",
      R"qml(EAutocomplete {
+    width: 280
     clearable: true
-    model: ["QML", "Qt Quick", "Qt Widgets"]
+    model: exampleData.models.Technologies
+    placeholderText: ELocale.texts.TypeQtOrQml
 })qml"},
     {"Chart",
      R"qml(EChart {
@@ -4241,6 +4247,8 @@ void ExampleData::rebuild()
                         QString::fromUtf8(chinese ? "输入本地文件地址或媒体网址播放音频或视频，使用操作栏暂停、跳转和静音。"
                                    : "Enter a local file URL or media URL to play audio or video. Use the controls to "
                                                     "pause, seek and mute.")},
+                       {QStringLiteral("InteractiveExamples"),
+                        QString::fromUtf8(chinese ? "交互示例" : "Interactive examples")},
                        {QStringLiteral("CatalogIntroduction"),
                         QString::fromUtf8(chinese ? "选择组件查看交互示例和 QML 源码。也可以用左侧搜索快速查找。"
                                    : "Choose a component to try its behavior and view the QML source. Use the search "
