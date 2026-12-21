@@ -10,6 +10,7 @@ const site = JSON.parse(readFileSync(path.join(source, 'site.json')))
 const api = JSON.parse(readFileSync(path.join(repository, 'example/data/component-api.json')))
 const widgets = JSON.parse(readFileSync(path.join(repository, 'website/content/qtwidgets/source.json')))
 const widgetsRevision = `${widgets.repository}/blob/${widgets.revision}`
+const editions = new Map([['', 'C++ / Qt Quick'], ['/pyside6', 'Python / PySide6'], ['/qtwidgets', 'C++ / Qt Widgets']])
 assert.equal(widgets.repository, 'https://github.com/lihechuan/EUI-QtWidgets')
 assert.match(widgets.revision, /^[a-f0-9]{40}$/)
 const renderer = await createMarkdownRenderer(source)
@@ -39,12 +40,27 @@ for (const [url, heading, language] of [['/versions.html', '选择版本', 'zh-C
   const page = pages.get(url)
   assert(page, `Missing version selector: ${url}`)
   assert.match(page.text, new RegExp(`^# ${heading}$`, 'm'))
-  assert(page.text.includes('EUI-PySide6') && page.text.includes('C++ / Qt Quick'))
+  const options = page.html.match(/<div class="version-options">([\s\S]*?)<\/section>\s*<\/div>/)?.[0] || ''
+  const cards = [...options.matchAll(/<section class="version-option" id="([^"]+)">([\s\S]*?)<\/section>/g)]
+  assert.deepEqual(cards.map(([, id]) => id), ['cpp', 'python', 'qtwidgets'], `Missing edition cards in ${url}`)
+  for (const [index, [edition, label]] of [...editions].entries()) {
+    const [, id, card] = cards[index]
+    const version = edition === '/qtwidgets' ? widgets.version : site.releases[id]
+    assert(card.includes(`<h2>${label}<span>v${version}</span>`), `Wrong edition heading in ${url}#${id}`)
+    assert(card.includes(`href=".${edition}/guide/getting-started.html"`), `Missing guide in ${id}`)
+    assert(card.includes(`href=".${edition}/changelog.html"`), `Missing changelog in ${id}`)
+  }
+  const widgetsCard = cards[2][2]
+  assert(widgetsCard.includes(`href="${widgets.repository}/archive/${widgets.revision}.zip"`))
+  assert(widgetsCard.includes(`href="${widgets.repository}"`))
+  assert(widgetsCard.includes('href="./qtwidgets/components/"'))
+  assert(widgetsCard.includes('href="./qtwidgets/guide/integration.html"'))
+  assert(!widgetsCard.includes('/releases'), 'Qt Widgets is distributed from source')
   assert(page.text.includes('https://github.com/lihechuan/EUI/releases'))
   assert(page.text.includes('https://github.com/lihechuan/EUI-PySide6/releases'))
   assert(page.text.includes('Windows x64') && page.text.includes('macOS Intel') && page.text.includes('Apple Silicon'))
   const prefix = language === 'en' ? '/en' : ''
-  assert(page.text.includes(`${prefix}/pyside6/guide/getting-started`), 'Python guide must stay on the documentation site in the matching language')
+  for (const edition of editions.keys()) assert(page.text.includes(`](${prefix}${edition}/guide/getting-started)`), `Missing development path: ${edition}`)
   for (const [edition, repo] of [['cpp', 'EUI'], ['python', 'EUI-PySide6']]) {
     assert(page.ids.has(edition), `Missing download anchor: ${edition}`)
     const release = site.releases[edition]
@@ -62,8 +78,8 @@ for (const [url, heading, language] of [['/versions.html', '选择版本', 'zh-C
   }
 }
 const home = readFileSync(path.join(repository, 'website/.vitepress/theme/DocsHome.vue'), 'utf8')
-assert(home.includes("url('/pyside6/guide/getting-started')"), 'The Python home card must open the on-site Python guide')
-assert(!home.includes("url('/changelog')") && !home.includes("url('/pyside6/changelog')"), 'The home content must not duplicate the navigation changelog entry')
+assert.deepEqual(site.editions.map(edition => [edition.path, edition.label]), [...editions])
+assert(home.includes('v-for="edition in site.editions"'), 'Home must list every edition')
 assert(!home.includes('EUI-PySide6/blob/master/docs/guide.'), 'Home guide links must not leave the documentation site')
 assert(home.includes('site.screenshotVersion'), 'Home images must use the screenshot index version')
 for (const name of ['overview', 'table', 'task-board', 'echarts-mixed']) {
@@ -73,8 +89,6 @@ for (const name of ['overview', 'table', 'task-board', 'echarts-mixed']) {
 }
 for (const prefix of ['', '/en']) {
   for (const route of ['/guide/getting-started', '/guide/prerequisites', '/guide/build', '/guide/integration', '/guide/features', '/guide/gallery', '/guide/troubleshooting', '/changelog']) {
-    const editions = new Map([['', 'C++ / Qt Quick'], ['/pyside6', 'Python / PySide6']])
-    if (route === '/changelog') editions.set('/qtwidgets', 'C++ / Qt Widgets')
     for (const [edition, label] of editions) {
       const page = pages.get(`${prefix}${edition}${route}.html`)
       assert(page, `Missing edition page: ${prefix}${edition}${route}`)
@@ -85,6 +99,11 @@ for (const prefix of ['', '/en']) {
         for (const heading of headings) assert.match(heading, /^## \d{4}-\d{2}-\d{2} · \d+\.\d+\.\d+$/, page.relative)
         if (edition === '/qtwidgets') assert.equal(headings.at(-1), '## 2026-11-11 · 1.3.2')
         if (edition === '/pyside6') assert.equal(headings.at(-1), '## 2026-10-22 · 1.3.2')
+      }
+      if (edition === '/qtwidgets' && route !== '/changelog') {
+        const guide = prefix ? 'guide.en.md' : 'guide.zh-CN.md'
+        assert(page.text.includes(`sourceUrl: "${widgetsRevision}/docs/${guide}"`), `Wrong source: ${page.relative}`)
+        assert(!page.text.includes('import EUI 1.0') && !page.text.includes('from eui import initialize'))
       }
       assert.match(page.html, /<nav class="edition-switch"/, 'Guides and changelogs must identify the selected edition')
       const navigation = page.html.match(/<nav class="edition-switch"[^>]*>(.*?)<\/nav>/)[1]
@@ -99,19 +118,28 @@ for (const prefix of ['', '/en']) {
   }
   const widgetsLog = pages.get(`${prefix}/qtwidgets/changelog.html`).text
   assert(widgetsLog.includes('EUI-QtWidgets') && !widgetsLog.includes('English:'))
-  const versions = pages.get(`${prefix}/versions.html`).html
-  const guide = prefix ? 'guide.en.md' : 'guide.zh-CN.md'
-  assert(versions.includes(`href="${widgets.repository}"`), 'Missing Widgets repository link')
-  assert(versions.includes(`href="${widgetsRevision}/docs/${guide}"`), 'Widgets guide must match the language and revision')
   assert(widgetsLog.includes(`sourceUrl: "${widgetsRevision}/CHANGELOG.md"`), 'Widgets changelog must link to its source revision')
-  assert(pages.get(`${prefix}/versions.html`).text.includes(`${prefix}/qtwidgets/changelog`))
+  assert(widgetsLog.includes(`${prefix}/versions#qtwidgets`))
+  const widgetsStart = pages.get(`${prefix}/qtwidgets/guide/getting-started.html`).text
+  const widgetsIntegration = pages.get(`${prefix}/qtwidgets/guide/integration.html`).text
+  assert(widgetsStart.includes('QWidget') && widgetsStart.includes(`${prefix}/versions#qtwidgets`))
+  assert(widgetsIntegration.includes('EUI::Widgets') && widgetsIntegration.includes(`${widgetsRevision}/example/integration/main.cpp`))
+  const catalog = pages.get(`${prefix}/qtwidgets/components/`)
+  assert(catalog && !catalog.text.includes('<QmlPlayground'))
+  const declarations = [...catalog.html.matchAll(/href="([^"]+\.h#L\d+)"/g)].map(([, href]) => href)
+  assert.equal(new Set(declarations).size, site.componentCount)
+  assert(declarations.every(link => link.startsWith(`${widgetsRevision}/source/controls/`)))
+  for (const route of ['/components/', '/playground.html']) {
+    const text = pages.get(prefix + route).text
+    assert(text.includes('QML') && text.includes('Qt Widgets'), `Unclear QML scope: ${prefix}${route}`)
+  }
   const pythonStart = pages.get(`${prefix}/pyside6/guide/getting-started.html`).text
   const pythonIntegration = pages.get(`${prefix}/pyside6/guide/integration.html`).text
   const pythonLog = pages.get(`${prefix}/pyside6/changelog.html`).text
   assert(pythonStart.includes('EUI-PySide6') && pythonStart.includes('Python'))
   assert(pythonIntegration.includes('from eui import initialize') && pythonIntegration.includes('initialize(engine,'))
   assert(!pythonIntegration.includes('CMakeLists.txt'), 'Python integration must not show the C++ setup')
-  assert(pythonLog.includes(site.pythonVersion) && pythonLog.includes('Python/PySide6'))
+  assert(pythonLog.includes(site.pythonVersion) && pythonLog.includes('Python / PySide6'))
   assert(!pythonLog.includes('2026-10-20') && !pythonLog.includes('asynchronous form validation'), 'Python changelog must not reuse C++ release notes or dates')
 }
 assert(pages.get('/guide/getting-started.html').text.includes('/versions'), 'Chinese quick start must link to version selection')

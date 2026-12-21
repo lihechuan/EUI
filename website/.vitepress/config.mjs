@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vitepress'
 
-const { groups } = JSON.parse(readFileSync(new URL('../.generated/site.json', import.meta.url)))
+const { groups, editions } = JSON.parse(readFileSync(new URL('../.generated/site.json', import.meta.url)))
 const base = process.env.EUI_DOCS_BASE || '/EUI/'
 if (!base.startsWith('/') || !base.endsWith('/')) throw new Error('EUI_DOCS_BASE must start and end with /')
 
@@ -12,25 +12,25 @@ function navigation(language) {
     label: chinese ? '简体中文' : 'English',
     lang: chinese ? 'zh-CN' : 'en',
     description: chinese
-      ? 'EUI 是面向 C++ 和 Python 的开源 Qt Quick 桌面组件库。查阅 QML 组件 API、在线运行示例，或下载 Windows 和 macOS 版 Gallery。'
-      : 'Open-source Qt Quick components for C++ and Python desktop apps. Browse QML APIs, run examples online or download the Gallery for Windows and macOS.',
+      ? 'EUI 是开源 Qt 桌面组件库，提供 C++ / Qt Quick、Python / PySide6 和 C++ / Qt Widgets 三种实现。查阅接入指南、QML 示例和原生 QWidget 接口。'
+      : 'Open-source Qt desktop components for C++ / Qt Quick, Python / PySide6 and C++ / Qt Widgets. Explore integration guides, QML examples and native QWidget APIs.',
     themeConfig: {
       nav: [
-        { text: chinese ? '指南' : 'Guide', link: `${prefix}/guide/getting-started`, activeMatch: `^${prefix}/(pyside6/)?guide/` },
-        { text: chinese ? '组件' : 'Components', link: `${prefix}/components/`, activeMatch: `^${prefix}/components/` },
-        { text: chinese ? '在线体验' : 'Playground', link: `${prefix}/playground` },
-        { text: chinese ? '更新记录' : 'Changelog', link: `${prefix}/changelog`, activeMatch: `^${prefix}/(pyside6/|qtwidgets/)?changelog` },
-        { text: chinese ? '版本下载' : 'Downloads', link: `${prefix}/versions` }
+        { component: 'EditionLink', props: { text: chinese ? '指南' : 'Guide', section: 'guide' } },
+        { component: 'EditionLink', props: { text: chinese ? '组件' : 'Components', section: 'components' } },
+        { text: chinese ? 'QML 在线体验' : 'QML playground', link: `${prefix}/playground` },
+        { component: 'EditionLink', props: { text: chinese ? '更新记录' : 'Changelog', section: 'changelog' } },
+        { component: 'EditionLink', props: { text: chinese ? '版本下载' : 'Downloads', section: 'versions' } }
       ],
       sidebar: {
-        ...Object.fromEntries(['', '/pyside6'].map(edition => [`${prefix}${edition}/guide/`, [
+        ...Object.fromEntries(editions.map(({ id, label, path: edition }) => [`${prefix}${edition}/guide/`, [
           {
-            text: edition ? 'Python / PySide6' : 'C++ / Qt Quick',
+            text: label,
             items: [
-              { text: chinese ? '选择版本' : 'Choose a version', link: `${prefix}/versions` },
+              { text: chinese ? '选择版本' : 'Choose a version', link: `${prefix}/versions#${id}` },
               { text: chinese ? '快速开始' : 'Quick start', link: `${prefix}${edition}/guide/getting-started` },
               { text: chinese ? '环境准备' : 'Prerequisites', link: `${prefix}${edition}/guide/prerequisites` },
-              { text: edition ? (chinese ? '安装与运行' : 'Install and run') : (chinese ? '构建 EUI' : 'Build EUI'), link: `${prefix}${edition}/guide/build` },
+              { text: id === 'python' ? (chinese ? '安装与运行' : 'Install and run') : (chinese ? '构建组件库' : 'Build the library'), link: `${prefix}${edition}/guide/build` },
               { text: chinese ? '接入应用' : 'Application integration', link: `${prefix}${edition}/guide/integration` }
             ]
           },
@@ -43,6 +43,15 @@ function navigation(language) {
             ]
           }
         ]])),
+        [`${prefix}/qtwidgets/components/`]: [{
+          text: 'C++ / Qt Widgets',
+          items: [
+            { text: chinese ? '全部组件' : 'All components', link: `${prefix}/qtwidgets/components/` },
+            { text: chinese ? '接入应用' : 'Application integration', link: `${prefix}/qtwidgets/guide/integration` },
+            { text: chinese ? '使用 Gallery' : 'Use the Gallery', link: `${prefix}/qtwidgets/guide/gallery` },
+            { text: chinese ? 'QML 组件目录' : 'QML components', link: `${prefix}/components/` }
+          ]
+        }],
         [`${prefix}/components/`]: [
           { text: chinese ? '全部组件' : 'All components', link: `${prefix}/components/` },
           ...groups.map(group => ({
@@ -69,7 +78,7 @@ function navigation(language) {
       },
       footer: {
         message: chinese ? '基于 MIT 许可发布 · 第三方资源遵循其各自许可' : 'Released under the MIT License. Third-party assets retain their own licenses.',
-        copyright: 'EUI · Qt Quick / QML'
+        copyright: 'EUI · Qt Quick · PySide6 · Qt Widgets'
       }
     }
   }
@@ -103,6 +112,14 @@ export default defineConfig({
     search: {
       provider: 'local',
       options: {
+        _render(source, env, md) {
+          const html = md.render(source, env)
+          if (env.frontmatter?.search === false) return ''
+          const route = '/' + env.relativePath.replace(/^en\//, '')
+          const edition = editions.find(item => route.startsWith(item.path + '/guide/') || route === item.path + '/changelog.md')
+          if (!edition || (edition.path && route.endsWith('/guide/getting-started.md'))) return html
+          return html.replace(/<h1\b[^>]*>/, `$&${edition.label} · `)
+        },
         miniSearch: {
           options: {
             tokenize: text => [...new Intl.Segmenter('zh', { granularity: 'word' }).segment(text)]

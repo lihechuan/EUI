@@ -4,6 +4,8 @@
 
 EUI 是面向 Qt Quick / QML 桌面应用的组件库，提供表单、数据表格、导航、图表、图片对比、事件排程、任务看板、富文本编辑和统一的明暗主题。Gallery 包含交互示例、可复制的 QML 源码和 API 参考。
 
+[版本对比与下载](https://easy-ui.cn/versions.html#cpp) · [Python / PySide6](https://github.com/lihechuan/EUI-PySide6) · [C++ / Qt Widgets](https://github.com/lihechuan/EUI-QtWidgets)
+
 ## 界面预览
 
 ![EUI Gallery 交互演示：编辑表格、切换明暗主题并查看 QML 源码](screenshots/1.4.1/gallery-demo-zh.gif)

@@ -27,9 +27,9 @@ npm run preview
 | --- | --- |
 | 首页布局与样式 | `.vitepress/theme/` |
 | 快速开始与内容转换 | `scripts/generate.mjs` |
-| 已发布的 C++ 和 Python 版本号 | `content/releases.json` |
+| Qt Quick 和 PySide6 已发布的二进制版本号 | `content/releases.json` |
 | 版本对比、分平台下载地址与 Python 安装示例中的 wheel 文件名 | `scripts/generate.mjs` |
-| Qt Widgets 版本与更新记录 | 从同一提交同步 `CHANGELOG.md` 到 `content/qtwidgets/`，并在 `source.json` 中记录版本、提交和仓库地址。中英文更新记录分别位于 `/qtwidgets/changelog` 和 `/en/qtwidgets/changelog`。 |
+| Qt Widgets 版本、指南、C++ 类声明位置与更新记录 | `content/qtwidgets/`，从 `source.json` 指定的提交同步 |
 | Python 发行版本号、指南与更新记录 | `content/pyside6/`，来源提交记录在 `source.json` |
 | 构建、接入、功能、Gallery 及常见问题 | `../docs/guide.zh-CN.md`、`../docs/guide.en.md` |
 | 组件分类、名称、示例入口与引入版本 | `../example/src/ExampleCatalog.cpp` |
@@ -41,11 +41,30 @@ npm run preview
 
 `dev`、`check` 和 `build` 会先生成 `.generated/`。修改内容来源后重新运行命令即可更新生成页面。开发服务器运行期间修改上游文档或 API 数据后，重新启动 `npm run dev`。
 
-C++ / Qt Quick 指南和更新记录使用 `/guide/`、`/changelog`；Python / PySide6 使用 `/pyside6/guide/`、`/pyside6/changelog`，英文路径统一增加 `/en`。页面顶部可切换实现，并保留当前章节与语言。两版版本号和更新内容分别维护。
+## 三种实现
 
-Python 内容是独立仓库已提交文档的本地快照，构建时无需访问网络或相邻仓库。同步时，从同一提交提取 `docs/guide.zh-CN.md`、`docs/guide.en.md` 和 `CHANGELOG.md` 到 `content/pyside6/`，并更新 `source.json` 的版本号与提交。当前两版指南使用的截图（含深色主题）内容相同，复用 `../docs/screenshots/1.4.1/`；同步新文档时需同时核对引用图片。文档来源链接指向快照对应的 Python 仓库提交。
+| 实现 | 指南 | 组件目录 | 更新记录 | 下载页锚点 |
+| --- | --- | --- | --- | --- |
+| C++ / Qt Quick | `/guide/` | `/components/` | `/changelog` | `#cpp` |
+| Python / PySide6 | `/pyside6/guide/` | `/components/` | `/pyside6/changelog` | `#python` |
+| C++ / Qt Widgets | `/qtwidgets/guide/` | `/qtwidgets/components/` | `/qtwidgets/changelog` | `#qtwidgets` |
 
-下载版本与源码、指南版本可以不同。更新 `content/releases.json` 前，核对 [C++ 发行页](https://github.com/lihechuan/EUI/releases) 和 [Python 发行页](https://github.com/lihechuan/EUI-PySide6/releases) 的公开附件。生成器使用对应的发行版本号生成下载链接和 Python 安装命令，保留原始指南快照。平台、架构或命名变化时，一并更新 `scripts/generate.mjs` 中的下载列表和 `scripts/check.mjs` 的校验。
+英文路径统一增加 `/en`。三套指南都包含快速开始和六个章节。切换实现时保留语言与章节。顶栏根据当前实现链接到对应的指南、组件、更新记录和下载卡片。在线体验仅运行 Qt Quick 和 PySide6 共用的 QML 示例。
+
+Python 和 Qt Widgets 均使用已提交的文档快照，网站构建无需访问相邻仓库。同步 Python 版时，从同一提交提取 `docs/guide.zh-CN.md`、`docs/guide.en.md` 和 `CHANGELOG.md` 到 `content/pyside6/`，并更新 `source.json` 的版本号与提交。Qt Quick 和 PySide6 的明暗主题截图共用 `../docs/screenshots/1.4.1/`，同步时需核对引用图片。
+
+同步 Qt Widgets 版时，先更新 `content/qtwidgets/source.json` 中的版本号和完整提交号，再在 `website/` 下执行以下命令。最后一个参数是本机的 Qt Widgets 仓库路径。
+
+```powershell
+node scripts/sync-qtwidgets.mjs ../../EUI-QtWidgets
+npm run check
+```
+
+脚本用 `git show` 读取指定提交的中英文指南、更新记录、公开组件清单和头文件，生成 `components.json` 中的声明位置。原生目录共用 Gallery 的分类和中英文名称，组件链接指向对应提交的 C++ 头文件行号。Qt Widgets 卡片提供该提交的源码 ZIP，当前没有独立发行附件。
+
+下载版本与源码、指南版本可以不同。更新 `content/releases.json` 前，核对 [Qt Quick 发行页](https://github.com/lihechuan/EUI/releases) 和 [PySide6 发行页](https://github.com/lihechuan/EUI-PySide6/releases) 的公开附件。生成器使用对应的发行版本号生成下载链接和 Python 安装命令，保留原始指南快照。平台、架构或命名变化时，一并更新 `scripts/generate.mjs` 中的下载列表和 `scripts/check.mjs` 的校验。
+
+## 浏览器检查
 
 生产预览启动后，可运行以下检查。需要安装 Python Playwright、Chromium 和 Pillow，也可通过 `CHROMIUM_EXECUTABLE` 指定浏览器。各脚本接受可选的预览地址参数，默认访问 `http://127.0.0.1:4173/EUI/`。
 

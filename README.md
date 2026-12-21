@@ -4,6 +4,8 @@ English | [简体中文](docs/README.zh-CN.md) · [Changelog](CHANGELOG.md)
 
 EUI is a Qt Quick / QML component library for desktop applications, with forms, data tables, navigation, charts, image comparison, a scheduler, a task board, a rich text editor, and shared light and dark themes. The Gallery provides interactive examples, copyable QML source, and API references.
 
+[Compare and download](https://easy-ui.cn/en/versions.html#cpp) · [Python / PySide6](https://github.com/lihechuan/EUI-PySide6) · [C++ / Qt Widgets](https://github.com/lihechuan/EUI-QtWidgets)
+
 ## Preview
 
 ![EUI Gallery interaction demo: edit a table, switch themes, and explore QML source](docs/screenshots/1.4.1/gallery-demo-en.gif)
