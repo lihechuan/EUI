@@ -513,6 +513,10 @@ ETree {
 
 Give each node a unique string `id` for a stable key. Use `select(key)` and `setExpanded(key, expanded)`, and read `currentKey` / `currentNode`. Disabling a parent disables its descendants.
 
+For lazy loading, set `lazy: true` and give each item a unique, stable key. Set the table's `rowKey` to the key field. Expanding a row with `hasChildren: true` calls `load(row, entry, resolve)`. Call `resolve(children)` or return an array of child rows or a Promise. If the load fails, the table emits `operationFailed("load", message)`. Collapse and expand the row to retry.
+
+Trees use `load(node, resolve, reject)`. Call `resolve(children)` on success or `reject(error)` on failure. Mark leaves with `isLeaf: true` to avoid extra requests. Both controls ignore pending responses after you replace `model` or `load`.
+
 Choose a list component according to data size and presentation needs:
 
 | Component | Usage |
@@ -708,7 +712,7 @@ Animations control visual appearance; application logic manages `visible`, `enab
 
 ### 4.8 Desktop components introduced in 1.2.0
 
-The desktop components below were introduced in software version `1.2.0`. When a catalog entry's `introducedIn` matches the current build version, Gallery navigation shows a green **New** badge and the overview lists those components together; component details retain the introduction version. Components introduced in `1.2.0` and `1.3.0` do not carry the **New** badge in `1.4.0`.
+The desktop components below were introduced in software version `1.2.0`. When a catalog entry's `introducedIn` matches the current build version, Gallery navigation shows a green **New** badge and the overview lists those components together; component details retain the introduction version. Components introduced in `1.2.0` and `1.3.0` do not carry the **New** badge in `1.4.1`.
 
 | Component | Purpose | Main API |
 | --- | --- | --- |
@@ -741,14 +745,14 @@ URLs under `qrc:/example/images/gallery/...` belong to Gallery resources. When c
 
 Use `downloadPreview(fileUrl)` on `EImage` or `EImageViewer` to save the original image. You can pass the file URL returned by the save picker. During a network download, `downloadBusy` is `true`. The file is ready to read when `downloaded` is emitted. A failed download emits `downloadFailed`, preserves the existing file, and allows a retry.
 
-![EUI 1.3.2 image examples using bundled local assets](screenshots/1.3.2/image-en.png)
+![EUI 1.4.1 image examples using bundled local assets](screenshots/1.4.1/image-en.png)
 
 
 ## 5. Learn components with the Gallery
 
 The Gallery offers category navigation and name search on the left; `Ctrl+K` focuses search. The upper-right controls change language and theme. Component pages contain interactive examples, source actions, and API documentation below the examples.
 
-![Button source panel showing interactive controls, expanded QML, and a copy-source action](screenshots/1.3.2/source-en.png)
+![Button source panel showing interactive controls, expanded QML, and a copy-source action](screenshots/1.4.1/source-en.png)
 
 Recommended workflow:
 

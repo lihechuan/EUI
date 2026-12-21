@@ -6,7 +6,7 @@ EUI is a Qt Quick / QML component library for desktop applications, with forms, 
 
 ## Preview
 
-![EUI Gallery interaction demo: edit a table, switch themes, and explore QML source](docs/screenshots/1.3.2/gallery-demo-en.gif)
+![EUI Gallery interaction demo: edit a table, switch themes, and explore QML source](docs/screenshots/1.4.1/gallery-demo-en.gif)
 
 Edit a table, switch between light and dark themes, and open the example's QML source. See [all screenshots](docs/screenshots/README.md) for more components.
 
@@ -14,16 +14,16 @@ Edit a table, switch between light and dark themes, and open the example's QML s
 
 Download a package for your system and architecture from [GitHub Releases](https://github.com/lihechuan/EUI/releases). Use the installer, or extract the complete portable package and launch the Gallery. Keep its libraries and subdirectories together; packaged applications do not require a Qt SDK.
 
-Direct downloads for [v1.4.0](https://github.com/lihechuan/EUI/releases/tag/v1.4.0):
+Direct downloads for [v1.4.1](https://github.com/lihechuan/EUI/releases/tag/v1.4.1):
 
 | System | Architecture | Installer | Portable |
 | --- | --- | --- | --- |
-| Windows | x64 | [EXE](https://github.com/lihechuan/EUI/releases/download/v1.4.0/EUI-Gallery-1.4.0-windows-x64-setup.exe) | [ZIP](https://github.com/lihechuan/EUI/releases/download/v1.4.0/EUI-Gallery-1.4.0-windows-x64-portable.zip) |
-| Windows | x86 (32-bit) | [EXE](https://github.com/lihechuan/EUI/releases/download/v1.4.0/EUI-Gallery-1.4.0-windows-x86-setup.exe) | [ZIP](https://github.com/lihechuan/EUI/releases/download/v1.4.0/EUI-Gallery-1.4.0-windows-x86-portable.zip) |
-| macOS | Apple Silicon (arm64) | [DMG](https://github.com/lihechuan/EUI/releases/download/v1.4.0/EUI-Gallery-1.4.0-macos-arm64.dmg) | [ZIP](https://github.com/lihechuan/EUI/releases/download/v1.4.0/EUI-Gallery-1.4.0-macos-arm64-portable.zip) |
-| macOS | Intel (x64) | [DMG](https://github.com/lihechuan/EUI/releases/download/v1.4.0/EUI-Gallery-1.4.0-macos-x64.dmg) | [ZIP](https://github.com/lihechuan/EUI/releases/download/v1.4.0/EUI-Gallery-1.4.0-macos-x64-portable.zip) |
+| Windows | x64 | [EXE](https://github.com/lihechuan/EUI/releases/download/v1.4.1/EUI-Gallery-1.4.1-windows-x64-setup.exe) | [ZIP](https://github.com/lihechuan/EUI/releases/download/v1.4.1/EUI-Gallery-1.4.1-windows-x64-portable.zip) |
+| Windows | x86 (32-bit) | [EXE](https://github.com/lihechuan/EUI/releases/download/v1.4.1/EUI-Gallery-1.4.1-windows-x86-setup.exe) | [ZIP](https://github.com/lihechuan/EUI/releases/download/v1.4.1/EUI-Gallery-1.4.1-windows-x86-portable.zip) |
+| macOS | Apple Silicon (arm64) | [DMG](https://github.com/lihechuan/EUI/releases/download/v1.4.1/EUI-Gallery-1.4.1-macos-arm64.dmg) | [ZIP](https://github.com/lihechuan/EUI/releases/download/v1.4.1/EUI-Gallery-1.4.1-macos-arm64-portable.zip) |
+| macOS | Intel (x64) | [DMG](https://github.com/lihechuan/EUI/releases/download/v1.4.1/EUI-Gallery-1.4.1-macos-x64.dmg) | [ZIP](https://github.com/lihechuan/EUI/releases/download/v1.4.1/EUI-Gallery-1.4.1-macos-x64-portable.zip) |
 
-Verify downloads against [SHA256SUMS.txt](https://github.com/lihechuan/EUI/releases/download/v1.4.0/SHA256SUMS.txt). This release does not include a Linux package.
+Verify downloads against [SHA256SUMS.txt](https://github.com/lihechuan/EUI/releases/download/v1.4.1/SHA256SUMS.txt). This release does not include a Linux package.
 
 Search for a component, try its examples, and select **Show source** or **Copy source**. The API below each example explains its properties, methods, and signals. Use the language and theme controls to switch appearance.
 
@@ -82,25 +82,25 @@ The [application integration guide](docs/guide.en.md#3-integrate-a-qt-quick-appl
 
 ## More components
 
-![Task board with task columns, filtering, and draggable cards](docs/screenshots/1.3.2/task-board-en.png)
+![Task board with task columns, filtering, and draggable cards](docs/screenshots/1.4.1/task-board-en.png)
 
-![Image comparison with bundled local photos](docs/screenshots/1.3.2/compare-en.png)
+![Image comparison with bundled local photos](docs/screenshots/1.4.1/compare-en.png)
 
-![Apache ECharts with a combined bar and line chart and dual axes](docs/screenshots/1.3.2/echarts-mixed-en.png)
+![Apache ECharts with a combined bar and line chart and dual axes](docs/screenshots/1.4.1/echarts-mixed-en.png)
 
-![Apache ECharts Sankey diagram in the dark theme](docs/screenshots/1.3.2/echarts-sankey-dark-en.png)
+![Apache ECharts Sankey diagram in the dark theme](docs/screenshots/1.4.1/echarts-sankey-dark-en.png)
 
-![Apache ECharts sunburst chart for hierarchical data](docs/screenshots/1.3.2/echarts-sunburst-en.png)
+![Apache ECharts sunburst chart for hierarchical data](docs/screenshots/1.4.1/echarts-sunburst-en.png)
 
-![Business table with avatars, cell editing, sorting, and pagination](docs/screenshots/1.3.2/table-en.png)
+![Business table with avatars, cell editing, sorting, and pagination](docs/screenshots/1.4.1/table-en.png)
 
-![Littlest Tokyo rendered with Qt Quick 3D, shown as a visual demo](docs/screenshots/1.3.2/quick3d-en.png)
+![Littlest Tokyo rendered with Qt Quick 3D, shown as a visual demo](docs/screenshots/1.4.1/quick3d-en.png)
 
 The 3D scene is a visual demo with orbit, zoom, and playback controls. It is not an EUI component.
 
-![Command search and selection](docs/screenshots/1.3.2/command-palette-en.png)
+![Command search and selection](docs/screenshots/1.4.1/command-palette-en.png)
 
-![Step-by-step setup](docs/screenshots/1.3.2/wizard-en.png)
+![Step-by-step setup](docs/screenshots/1.4.1/wizard-en.png)
 
 See [all screenshots](docs/screenshots/README.md) for more chart types, forms, source previews, and other components.
 

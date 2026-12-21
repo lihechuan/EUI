@@ -4,6 +4,15 @@
 
 Features, fixes, and compatibility changes for each version.
 
+## 2026-12-21 · 1.4.1
+
+1. 修复表格和树在更换数据或加载函数后仍显示旧请求结果的问题。表格加载失败后可重新展开行重试，树节点加载完成后按最新勾选状态联动。
+2. 修复分页初始页码被重置、日期与时间范围显示不完整、颜色选择器首次打开时透明度不正确的问题。
+3. 图片预览和分段选择器支持 C++ 的 `QStringList`。修复引导步骤切换目标后仍跟随旧目标滚动的问题。
+4. 调整 Gallery 的侧栏定位、图标网格和窄窗口布局。滚动动画示例随界面语言切换。
+
+English: Ignore stale table and tree responses after the model or loader changes. Retry failed table loads on expansion and apply the current parent selection to newly loaded tree nodes. Preserve the initial page number, display both ends of date and time ranges and show the correct opacity when the color picker opens. Accept C++ `QStringList` values in image previews and segmented controls. Keep tours attached to the current target when scrolling. Improve sidebar positioning, icon grids and narrow layouts in the Gallery. Localize the scroll animation examples.
+
 ## 2026-12-15 · 1.4.0
 
 1. Gallery 的 API 表支持选中复制，窄窗口中说明自动换行到属性下方。补充或改写 103 个组件的 523 项属性说明。
