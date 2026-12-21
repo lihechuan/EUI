@@ -1,5 +1,17 @@
 # 更新记录 / Changelog
 
+## 2026-12-21 · 1.4.1
+
+1. 修复表格和树在更换数据或加载函数后仍显示旧请求结果的问题。表格加载失败后支持重试，树节点加载完成后按最新勾选状态联动。
+2. 保留预设页码，修正日期与时间范围和颜色透明度的初始显示。修复引导步骤切换目标后的定位和点击问题。
+3. 修正二维码的模块排列和边界处理，改进瀑布流布局在窗口缩放和内容替换后的列宽与位置计算。
+4. 修复背景模糊时相邻颜色通道相互影响的问题，调整示例源码高亮、侧栏定位和中英文布局。
+
+1. Ignore stale table and tree responses after the model or loader changes. Allow retries after failed table loads and apply the current parent selection to newly loaded tree nodes.
+2. Preserve the initial page number and show date ranges, time ranges and opacity correctly. Fix positioning and click handling when a tour changes targets.
+3. Correct QR code module placement and bounds. Recalculate masonry column widths and item positions when the window or content changes.
+4. Keep color channels separate during background blur and improve source highlighting, sidebar positioning and bilingual layouts in the Gallery.
+
 ## 2026-12-15 · 1.4.0
 
 1. 每个 QML 引擎独立管理服务，重复初始化时保留未指定的设置和应用字体。打包资源兼容 Qt 6.12 的属性覆盖规则。

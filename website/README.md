@@ -43,7 +43,7 @@ npm run preview
 
 C++ / Qt Quick 指南和更新记录使用 `/guide/`、`/changelog`；Python / PySide6 使用 `/pyside6/guide/`、`/pyside6/changelog`，英文路径统一增加 `/en`。页面顶部可切换实现，并保留当前章节与语言。两版版本号和更新内容分别维护。
 
-Python 内容是独立仓库已提交文档的本地快照，构建时无需访问网络或相邻仓库。同步时，从同一提交提取 `docs/guide.zh-CN.md`、`docs/guide.en.md` 和 `CHANGELOG.md` 到 `content/pyside6/`，并更新 `source.json` 的版本号与提交。当前两版指南使用的截图（含深色主题）内容相同，复用 `../docs/screenshots/1.3.2/`；同步新文档时需同时核对引用图片。文档来源链接指向快照对应的 Python 仓库提交。
+Python 内容是独立仓库已提交文档的本地快照，构建时无需访问网络或相邻仓库。同步时，从同一提交提取 `docs/guide.zh-CN.md`、`docs/guide.en.md` 和 `CHANGELOG.md` 到 `content/pyside6/`，并更新 `source.json` 的版本号与提交。当前两版指南使用的截图（含深色主题）内容相同，复用 `../docs/screenshots/1.4.1/`；同步新文档时需同时核对引用图片。文档来源链接指向快照对应的 Python 仓库提交。
 
 下载版本与源码、指南版本可以不同。更新 `content/releases.json` 前，核对 [C++ 发行页](https://github.com/lihechuan/EUI/releases) 和 [Python 发行页](https://github.com/lihechuan/EUI-PySide6/releases) 的公开附件。生成器使用对应的发行版本号生成下载链接和 Python 安装命令，保留原始指南快照。平台、架构或命名变化时，一并更新 `scripts/generate.mjs` 中的下载列表和 `scripts/check.mjs` 的校验。
 

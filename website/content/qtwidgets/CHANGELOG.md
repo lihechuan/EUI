@@ -1,5 +1,14 @@
 # 更新记录 / Changelog
 
+## 2026-12-21 · 1.4.1
+
+1. 减少 Gallery 启动时加载的示例数据，缩短打开概览和直接进入组件页的等待时间。
+2. 改进 Windows 下小字号中文的清晰度，修正链接、图标名称和多行文本在窄窗口中的裁剪与换行。
+3. 调整表格、日程、任务看板和图表的示例布局，补齐表格头像资源。修正树与表格的延迟加载和引导步骤的点击行为。
+4. 统一侧栏定位、示例卡片间距和中英文界面文字，更新对应的 C++ 示例及接口说明。
+
+English: Load less example data at startup so the Gallery opens the overview and individual components faster. Improve small Chinese text on Windows and fix clipping and wrapping of links, icon names and multiline text in narrow windows. Refine table, scheduler, task board and chart examples and include the table avatar assets. Fix lazy loading in trees and tables and click handling in guided tours. Align sidebar positioning, example spacing and bilingual labels with the other editions. Update the corresponding C++ examples and API descriptions.
+
 ## 2026-12-15 · 1.4.0
 
 1. 修复消息和通知在创建内容期间再次打开、切换宿主窗口或销毁管理器后，队列上限和卡片位置不正确的问题。

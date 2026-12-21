@@ -37,7 +37,7 @@ macOS 使用 `python3 -m venv .venv`，后续将 `.\.venv\Scripts\python.exe` �
 从 [GitHub Releases](https://github.com/lihechuan/EUI-PySide6/releases) 下载 `.whl`，在应用自己的环境中安装：
 
 ```powershell
-python -m pip install ./eui_pyside6-1.4.0-py3-none-any.whl
+python -m pip install ./eui_pyside6-1.4.1-py3-none-any.whl
 ```
 
 开发时使用 `python -m pip install -e /path/to/EUI-PySide6` 安装源码目录。发行包名为 `EUI-PySide6`，Python 导入名为 `eui`；`eui_gallery` 是独立示例包。接入组件库无需让自己的应用加载 Gallery。
@@ -317,6 +317,10 @@ ETree {
 
 给节点提供唯一字符串 `id` 作为稳定 key。通过 `select(key)` 选择节点，`setExpanded(key, expanded)` 设置展开状态；读取 `currentKey` / `currentNode` 获取选择。父节点禁用时，后代也会禁用。
 
+按需加载子项时，设置 `lazy: true` 并为每条数据提供唯一且稳定的键。表格通过 `rowKey` 指定键字段，展开带有 `hasChildren: true` 的行时调用 `load(row, entry, resolve)`。可以调用 `resolve(children)`，也可以返回子行数组或 Promise。加载失败时会触发 `operationFailed("load", message)`，收起后重新展开即可重试。
+
+树使用 `load(node, resolve, reject)`，成功时调用 `resolve(children)`，失败时调用 `reject(error)`。将叶节点标为 `isLeaf: true` 可避免多余请求。表格和树在替换 `model` 或 `load` 后都会忽略之前请求的响应。
+
 列表组件按数据量和展示需求选择：
 
 | 组件 | 用法 |
@@ -483,7 +487,7 @@ EAnimation.play(card, "slideInUp", { duration: 300, distance: 24 })
 
 ### 4.8 1.2.0 桌面应用组件
 
-以下桌面组件在软件版本 `1.2.0` 中引入。组件目录的 `introducedIn` 与当前构建版本一致时，Gallery 导航显示绿色“新增”标签，总览集中列出这些组件；详情保留引入版本。在 `1.4.0` 中，`1.2.0` 和 `1.3.0` 引入的组件保留原引入版本，不显示“新增”标签。
+以下桌面组件在软件版本 `1.2.0` 中引入。组件目录的 `introducedIn` 与当前构建版本一致时，Gallery 导航显示绿色“新增”标签，总览集中列出这些组件；详情保留引入版本。在 `1.4.1` 中，`1.2.0` 和 `1.3.0` 引入的组件保留原引入版本，不显示“新增”标签。
 
 | 组件 | 用途 | 关键接口 |
 | --- | --- | --- |
@@ -559,14 +563,14 @@ EWizard {
 
 `EImage` 和 `EImageViewer` 的 `downloadPreview(fileUrl)` 将预览中的原图保存到本地文件。可直接传入保存选择器返回的文件 URL。保存网络图片时，`downloadBusy` 为 `true`。收到 `downloaded` 后即可读取文件。下载失败会发出 `downloadFailed`，保留原文件，允许重试。
 
-![EUI 1.3.2 使用本地资源的图片示例](screenshots/1.3.2/image-zh.png)
+![EUI 1.4.1 使用本地资源的图片示例](screenshots/1.4.1/image-zh.png)
 
 
 ## 5. 使用 Gallery 学习组件
 
 Gallery 左侧提供分类导航和名称搜索；`Ctrl+K` 聚焦搜索框。右上角切换语言和主题。每个组件页面包含可操作的示例卡片、源码按钮及页面下方的 API 文档。
 
-![按钮页的源码面板：交互预览、展开源码与复制源码](screenshots/1.3.2/source-zh.png)
+![按钮页的源码面板：交互预览、展开源码与复制源码](screenshots/1.4.1/source-zh.png)
 
 推荐按以下顺序学习：
 
