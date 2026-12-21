@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 
 const checkout = process.argv[2]
 const output = new URL('../content/qtwidgets/', import.meta.url)
@@ -8,8 +8,8 @@ const { version, revision } = JSON.parse(readFileSync(new URL('source.json', out
 assert(checkout, 'Usage: node scripts/sync-qtwidgets.mjs <EUI-QtWidgets checkout>')
 assert.match(revision, /^[a-f0-9]{40}$/)
 
-function read(file) {
-  return execFileSync('git', ['show', `${revision}:${file}`], { cwd: checkout, encoding: 'utf8' })
+function read(file, encoding = 'utf8') {
+  return execFileSync('git', ['show', `${revision}:${file}`], { cwd: checkout, encoding })
 }
 
 assert(read('CMakeLists.txt').includes(`project(EUI-QtWidgets VERSION ${version} `), 'Check the Widgets version and revision')
@@ -31,4 +31,11 @@ const files = {
   'guide.zh-CN.md': read('docs/guide.zh-CN.md'),
   'components.json': JSON.stringify(components, null, 2) + '\n'
 }
+for (const image of ['image', 'source']) {
+  for (const variant of ['zh', 'en', 'dark-zh', 'dark-en']) {
+    const name = `${image}-${variant}.png`
+    files[`screenshots/${name}`] = read(`docs/screenshots/${version}/${name}`, null)
+  }
+}
+mkdirSync(new URL('screenshots/', output), { recursive: true })
 for (const [name, content] of Object.entries(files)) writeFileSync(new URL(name, output), content)

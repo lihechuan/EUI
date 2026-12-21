@@ -27,7 +27,7 @@ npm run preview
 | --- | --- |
 | 首页布局与样式 | `.vitepress/theme/` |
 | 快速开始与内容转换 | `scripts/generate.mjs` |
-| Qt Quick 和 PySide6 已发布的二进制版本号 | `content/releases.json` |
+| 三个版本已发布的二进制版本号 | `content/releases.json` |
 | 版本对比、分平台下载地址与 Python 安装示例中的 wheel 文件名 | `scripts/generate.mjs` |
 | Qt Widgets 版本、指南、C++ 类声明位置与更新记录 | `content/qtwidgets/`，从 `source.json` 指定的提交同步 |
 | Python 发行版本号、指南与更新记录 | `content/pyside6/`，来源提交记录在 `source.json` |
@@ -60,9 +60,11 @@ node scripts/sync-qtwidgets.mjs ../../EUI-QtWidgets
 npm run check
 ```
 
-脚本用 `git show` 读取指定提交的中英文指南、更新记录、公开组件清单和头文件，生成 `components.json` 中的声明位置。原生目录共用 Gallery 的分类和中英文名称，组件链接指向对应提交的 C++ 头文件行号。Qt Widgets 卡片提供该提交的源码 ZIP，当前没有独立发行附件。
+脚本用 `git show` 读取指定提交的中英文指南、更新记录、公开组件清单和头文件，生成 `components.json` 中的声明位置。指南中图片预览和源码面板的中英文、明暗主题截图同步到 `content/qtwidgets/screenshots/`，与 Qt Quick 截图分开存放。原生目录共用 Gallery 的分类和中英文名称，组件链接指向对应提交的 C++ 头文件行号。
 
-下载版本与源码、指南版本可以不同。更新 `content/releases.json` 前，核对 [Qt Quick 发行页](https://github.com/lihechuan/EUI/releases) 和 [PySide6 发行页](https://github.com/lihechuan/EUI-PySide6/releases) 的公开附件。生成器使用对应的发行版本号生成下载链接和 Python 安装命令，保留原始指南快照。平台、架构或命名变化时，一并更新 `scripts/generate.mjs` 中的下载列表和 `scripts/check.mjs` 的校验。
+Qt Widgets 卡片提供该提交的源码 ZIP 和正式发行版下载。Widgets 的 Windows 包使用 `-qt5`，macOS 包使用 `-qt6`，文件名与内置更新器保持一致。
+
+下载版本与源码、指南版本可以不同。更新 `content/releases.json` 前，核对 [Qt Quick 发行页](https://github.com/lihechuan/EUI/releases)、[PySide6 发行页](https://github.com/lihechuan/EUI-PySide6/releases) 和 [Qt Widgets 发行页](https://github.com/lihechuan/EUI-QtWidgets/releases) 的公开附件。生成器使用对应的发行版本号生成下载链接和 Python 安装命令，保留原始指南快照。平台、架构或命名变化时，一并更新 `scripts/generate.mjs` 中的下载列表和 `scripts/check.mjs` 的校验。
 
 ## 浏览器检查
 

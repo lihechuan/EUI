@@ -45,23 +45,22 @@ for (const [url, heading, language] of [['/versions.html', '选择版本', 'zh-C
   assert.deepEqual(cards.map(([, id]) => id), ['cpp', 'python', 'qtwidgets'], `Missing edition cards in ${url}`)
   for (const [index, [edition, label]] of [...editions].entries()) {
     const [, id, card] = cards[index]
-    const version = edition === '/qtwidgets' ? widgets.version : site.releases[id]
+    const version = site.releases[id]
     assert(card.includes(`<h2>${label}<span>v${version}</span>`), `Wrong edition heading in ${url}#${id}`)
     assert(card.includes(`href=".${edition}/guide/getting-started.html"`), `Missing guide in ${id}`)
     assert(card.includes(`href=".${edition}/changelog.html"`), `Missing changelog in ${id}`)
   }
   const widgetsCard = cards[2][2]
   assert(widgetsCard.includes(`href="${widgets.repository}/archive/${widgets.revision}.zip"`))
-  assert(widgetsCard.includes(`href="${widgets.repository}"`))
-  assert(widgetsCard.includes('href="./qtwidgets/components/"'))
-  assert(widgetsCard.includes('href="./qtwidgets/guide/integration.html"'))
-  assert(!widgetsCard.includes('/releases'), 'Qt Widgets is distributed from source')
+  assert(page.text.includes(widgets.repository + '/releases'))
+  assert(!/仅提供源码|source only/i.test(page.text), 'All three editions offer Gallery packages')
   assert(page.text.includes('https://github.com/lihechuan/EUI/releases'))
   assert(page.text.includes('https://github.com/lihechuan/EUI-PySide6/releases'))
   assert(page.text.includes('Windows x64') && page.text.includes('macOS Intel') && page.text.includes('Apple Silicon'))
   const prefix = language === 'en' ? '/en' : ''
   for (const edition of editions.keys()) assert(page.text.includes(`](${prefix}${edition}/guide/getting-started)`), `Missing development path: ${edition}`)
-  for (const [edition, repo] of [['cpp', 'EUI'], ['python', 'EUI-PySide6']]) {
+  for (const path of ['components/', 'guide/integration']) assert(page.text.includes(`](${prefix}/qtwidgets/${path})`))
+  for (const [edition, repo] of [['cpp', 'EUI'], ['python', 'EUI-PySide6'], ['qtwidgets', 'EUI-QtWidgets']]) {
     assert(page.ids.has(edition), `Missing download anchor: ${edition}`)
     const release = site.releases[edition]
     const download = `https://github.com/lihechuan/${repo}/releases/download/v${release}/`
@@ -69,7 +68,14 @@ for (const [url, heading, language] of [['/versions.html', '选择版本', 'zh-C
     assert.equal(assets.length, 9, `Unexpected package count: ${repo}`)
     assert.equal(new Set(assets).size, assets.length, `Duplicate packages: ${repo}`)
     assert(assets.includes(download + 'SHA256SUMS.txt'))
-    assert.equal(assets.some(link => link.includes('windows-x86')), edition === 'cpp')
+    assert.equal(assets.some(link => link.includes('windows-x86')), edition !== 'python')
+    if (edition === 'qtwidgets') {
+      for (const platform of ['windows-x64-qt5', 'windows-x86-qt5', 'macos-arm64-qt6', 'macos-x64-qt6']) {
+        const base = `${download}EUI-QtWidgets-Gallery-${release}-${platform}`
+        assert(assets.includes(base + (platform.startsWith('windows') ? '-setup.exe' : '.dmg')))
+        assert(assets.includes(base + '-portable.zip'))
+      }
+    }
     if (edition === 'python') {
       const wheel = `eui_pyside6-${release}-py3-none-any.whl`
       assert(assets.includes(download + wheel))
@@ -124,6 +130,12 @@ for (const prefix of ['', '/en']) {
   const widgetsIntegration = pages.get(`${prefix}/qtwidgets/guide/integration.html`).text
   assert(widgetsStart.includes('QWidget') && widgetsStart.includes(`${prefix}/versions#qtwidgets`))
   assert(widgetsIntegration.includes('EUI::Widgets') && widgetsIntegration.includes(`${widgetsRevision}/example/integration/main.cpp`))
+  for (const [chapter, image] of [['features', 'image'], ['gallery', 'source']]) {
+    const page = pages.get(`${prefix}/qtwidgets/guide/${chapter}.html`)
+    const src = `/qtwidgets/screenshots/${widgets.version}/${image}-${prefix ? 'en' : 'zh'}.png`
+    assert(page.html.includes(`src="${src}"`), `Missing native Widgets screenshot in ${page.relative}`)
+  }
+  assert(pages.get(`${prefix}/qtwidgets/guide/gallery.html`).text.includes(`${widgetsRevision}/docs/screenshots/README.md`))
   const catalog = pages.get(`${prefix}/qtwidgets/components/`)
   assert(catalog && !catalog.text.includes('<QmlPlayground'))
   const declarations = [...catalog.html.matchAll(/href="([^"]+\.h#L\d+)"/g)].map(([, href]) => href)

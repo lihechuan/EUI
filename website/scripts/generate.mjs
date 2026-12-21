@@ -112,11 +112,7 @@ function guidePages(language, edition, quickStart) {
     assert.equal(Number(heading[1]), index + 1, `Unexpected chapter order: ${source}`)
     const route = '/guide/' + guideNames[index]
     const chapter = text.slice(heading.index, headings[index + 1]?.index ?? text.length).trim().replace(/^(#{2,}) /gm, (_, marks) => marks.slice(1) + ' ')
-    let body = rewriteLinks(chapter, `docs/${file}`, language, edition.path)
-    if (edition.id === 'qtwidgets' && route === '/guide/troubleshooting') {
-      body = body.replace('上表中的可选模块', `[构建选项](${prefix}/guide/build)中的可选模块`)
-        .replace('corresponding optional module above', `corresponding [optional module](${prefix}/guide/build)`)
-    }
+    const body = rewriteLinks(chapter, `docs/${file}`, language, edition.path)
     page(prefix + route, editionNavigation(language, edition.path, route) + body, source, meta)
   }
 }
@@ -126,8 +122,8 @@ function downloadPage(language) {
   const prefix = chinese ? '' : '/en'
   const heading = chinese ? '选择版本' : 'Choose a version'
   const intro = chinese
-    ? '按项目使用的语言和界面框架选择版本。Qt Quick 和 PySide6 提供桌面 Gallery 下载，Qt Widgets 提供源码和本地构建指南。'
-    : 'Choose your language and UI framework. Download the Gallery for Qt Quick or PySide6, or build the native Qt Widgets Gallery from source.'
+    ? '按项目使用的语言和界面框架选择版本。三个版本均提供 Windows 和 macOS 的 Gallery 安装包与免安装包。'
+    : 'Choose your language and UI framework. All three editions offer Gallery installers and portable packages for Windows and macOS.'
   const help = chinese
     ? `## 开始开发
 
@@ -141,7 +137,7 @@ Qt Quick 和 PySide6 共用 [QML 组件与 API](/components/)，可[在线运行
 
 - Gallery 安装包和免安装包自带运行环境。请按系统和处理器架构选择，免安装包需完整解压。
 - 可用对应发行版的 SHA256SUMS.txt 校验附件。当前没有 Linux 安装包。
-- Qt Widgets 仅提供源码。解压源码后，请按[环境准备](/qtwidgets/guide/prerequisites)配置 Qt Kit 和编译工具。`
+- 开发 Qt Widgets 应用时，可从 [GitHub](${widgetsSource.repository}) 获取源码，按[构建指南](/qtwidgets/guide/build)配置 Qt Kit。`
     : `## Start developing
 
 - [C++ / Qt Quick](${prefix}/guide/getting-started) — Build the QML plugin with CMake or [link EUI statically](${prefix}/guide/integration#36-link-eui-statically).
@@ -154,7 +150,7 @@ Qt Quick and PySide6 share the [QML API](${prefix}/components/) and [online QML 
 
 - Gallery installers and portable packages include the runtime. Choose your system and processor, then extract the entire archive if using a portable build.
 - Verify release assets with the matching SHA256SUMS.txt. No Linux installer is available.
-- Qt Widgets is available as source only. Extract the source and [set up your Qt Kit and compiler](${prefix}/qtwidgets/guide/prerequisites).`
+- To develop Qt Widgets applications, get the source from [GitHub](${widgetsSource.repository}) and [configure your Qt Kit](${prefix}/qtwidgets/guide/build).`
   return `# ${heading}
 
 ${intro}
@@ -171,7 +167,7 @@ ${help}`
 function packageRows(language, edition) {
   const chinese = language === 'zh'
   const python = edition.id === 'python'
-  const name = python ? 'EUI-PySide6' : 'EUI'
+  const name = path.posix.basename(edition.repository)
   const release = releases[edition.id]
   const download = `${edition.repository}/releases/download/v${release}`
   const platforms = [
@@ -181,8 +177,9 @@ function packageRows(language, edition) {
     ['macos-x64', 'macOS Intel']
   ]
   const rows = platforms.filter(([platform]) => !python || platform !== 'windows-x86').map(([platform, label]) => {
-    const url = `${download}/${name}-Gallery-${release}-${platform}`
     const mac = platform.startsWith('macos')
+    const qt = edition.id === 'qtwidgets' ? (mac ? '-qt6' : '-qt5') : ''
+    const url = `${download}/${name}-Gallery-${release}-${platform}${qt}`
     const installer = mac ? 'DMG' : 'EXE'
     const portable = chinese ? '免安装' : 'Portable'
     return `<li><strong>${label}</strong>
@@ -193,46 +190,28 @@ function packageRows(language, edition) {
   return rows.join('\n')
 }
 
-function widgetsRows(chinese) {
-  const guide = './qtwidgets/guide'
-  return `<li><strong>EUI-QtWidgets v${widgetsSource.version}</strong>
-<a href="${widgetsSource.repository}/archive/${widgetsSource.revision}.zip">${chinese ? '源码 ZIP' : 'Source ZIP'}</a>
-<a href="${widgetsSource.repository}">GitHub</a></li>
-<li><strong>${chinese ? '本地构建' : 'Local build'}</strong>
-<a href="${guide}/prerequisites.html">${chinese ? '环境准备' : 'Prerequisites'}</a>
-<a href="${guide}/build.html">${chinese ? '构建步骤' : 'Build steps'}</a></li>
-<li><strong>${chinese ? '接入应用' : 'Application integration'}</strong>
-<a href="${guide}/integration.html">${chinese ? 'CMake 接入' : 'CMake'}</a>
-<a href="${widgetsRevision}/example/integration/main.cpp">${chinese ? 'C++ 示例' : 'C++ example'}</a></li>
-<li><strong>${chinese ? '原生组件' : 'Native widgets'}</strong>
-<a href="./qtwidgets/components/">${chinese ? '组件目录' : 'Components'}</a>
-<a href="${guide}/gallery.html">${chinese ? '使用 Gallery' : 'Gallery guide'}</a></li>`
-}
-
 function downloadSection(language, edition) {
   const chinese = language === 'zh'
   const { id, label, repository: repo, version: documentation } = edition
-  const widgets = id === 'qtwidgets'
-  const release = widgets ? documentation : releases[id]
+  const release = releases[id]
   const description = {
     cpp: chinese ? '用 CMake 构建 QML 插件，支持 Qt 5.15.2 和 Qt 6.5+。' : 'Build the QML plugin with CMake for Qt 5.15.2 or Qt 6.5+.',
     python: chinese ? '使用 Python 3.10+ 安装 wheel，通过 PySide6 初始化 QML 引擎。' : 'Install the wheel with Python 3.10+ and initialize QML with PySide6.',
-    qtwidgets: chinese ? '用 C++17 和 Qt 5.15 或 Qt 6 构建原生 QWidget 应用。仅提供源码。' : 'Build native QWidget apps with C++17 and Qt 5.15 or Qt 6. Source only.'
+    qtwidgets: chinese ? '用 C++17 和 Qt 5.15 或 Qt 6 构建原生 QWidget 应用。' : 'Build native QWidget apps with C++17 and Qt 5.15 or Qt 6.'
   }
-  const extra = widgets
-    ? `<a href="${widgetsRevision}/docs/migration.${chinese ? 'zh-CN' : 'en'}.md">${chinese ? '迁移说明' : 'Migration'}</a>
-<a href="./qtwidgets/guide/troubleshooting.html">${chinese ? '常见问题' : 'Troubleshooting'}</a>`
-    : `<a href="${repo}/releases">${chinese ? '全部发行版' : 'Releases'}</a>
-<a href="${repo}">${chinese ? '源码' : 'Source'}</a>
-<a href="${repo}/releases/download/v${release}/SHA256SUMS.txt">SHA256</a>`
+  const source = id === 'qtwidgets'
+    ? `<a href="${repo}/archive/${edition.revision}.zip">${chinese ? '源码 ZIP' : 'Source ZIP'}</a>`
+    : `<a href="${repo}">${chinese ? '源码' : 'Source'}</a>`
   return `<section class="version-option" id="${id}">
 <h2>${label}<span>v${release}</span></h2>
 <p>${description[id]}</p>
-<ul>${widgets ? widgetsRows(chinese) : packageRows(language, edition)}</ul>
+<ul>${packageRows(language, edition)}</ul>
 <div class="version-option-actions">
 <a href=".${edition.path}/guide/getting-started.html">${chinese ? '使用指南' : 'Guide'} v${documentation}</a>
 <a href=".${edition.path}/changelog.html">${chinese ? '更新记录' : 'Changelog'}</a>
-${extra}
+<a href="${repo}/releases">${chinese ? '全部发行版' : 'Releases'}</a>
+${source}
+<a href="${repo}/releases/download/v${release}/SHA256SUMS.txt">SHA256</a>
 </div>
 </section>`
 }
@@ -255,7 +234,7 @@ function changelogPage(language, edition) {
     : '# Changelog\n\nFeatures, fixes, and compatibility changes for each version.'
   const prefix = chinese ? '' : '/en'
   const implementation = `${path.posix.basename(edition.repository)} · ${label} · v${edition.version}`
-  const download = id === 'qtwidgets' ? (chinese ? '获取源码' : 'Get source') : `${chinese ? '下载发行版' : 'Download release'} v${releases[id]}`
+  const download = `${chinese ? '下载发行版' : 'Download release'} v${releases[id]}`
   const body = editionNavigation(language, folder, '/changelog') + introduction + `\n\n**${implementation}**　[${download}](${prefix}/versions#${id})\n\n` + entries.join('\n\n')
   const meta = { titleTemplate: `${label} | EUI` }
   if (revision) meta.sourceUrl = `${edition.repository}/blob/${revision}/CHANGELOG.md`
@@ -303,10 +282,10 @@ function rewriteLinks(text, source, language, edition = '') {
         route = `${prefix}${edition}/changelog${hash}`
       } else if (resolved === 'docs/primevue-completion.md' && !edition) {
         route = `${prefix}/guide/extensions${hash}`
-      } else if (resolved === 'docs/screenshots/README.md') {
+      } else if (resolved === 'docs/screenshots/README.md' && edition !== '/qtwidgets') {
         route = `${prefix}/guide/screenshots${hash}`
       } else if (/^docs\/screenshots\/[^/]+\/[^/]+\.png$/.test(resolved)) {
-        route = '/' + resolved.replace(/^docs\//, '')
+        route = (edition === '/qtwidgets' ? edition : '') + resolved.slice('docs'.length)
         if (label.startsWith('!')) return screenshotMarkup(route, label.slice(2, -1))
       } else {
         if (!edition) assert(existsSync(path.join(root, resolved)), `Missing document target: ${source} -> ${target}`)
@@ -523,13 +502,17 @@ for (const [file, name] of [
   ['website/.vitepress/theme/fonts/NotoSansSC-OFL.txt', 'NotoSansSC-OFL.txt']
 ]) copyFileSync(path.join(root, file), path.join(output, 'public/playground/licenses', name))
 copyFileSync(path.join(root, 'assets/eui-mark.svg'), path.join(output, 'public/eui-mark.svg'))
-const screenshotDirectory = path.join(root, `docs/screenshots/${screenshotVersion}`)
-assert(existsSync(screenshotDirectory), `No screenshots for EUI ${screenshotVersion}; refresh them before building the site`)
-for (const file of readdirSync(screenshotDirectory)) {
-  if (!file.endsWith('.png')) continue
-  const target = path.join(output, `public/screenshots/${screenshotVersion}`, file)
-  mkdirSync(path.dirname(target), { recursive: true })
-  copyFileSync(path.join(screenshotDirectory, file), target)
+for (const [directory, destination] of [
+  [`docs/screenshots/${screenshotVersion}`, `screenshots/${screenshotVersion}`],
+  ['website/content/qtwidgets/screenshots', `qtwidgets/screenshots/${widgetsSource.version}`]
+]) {
+  const source = path.join(root, directory)
+  assert(existsSync(source), `Missing ${directory}; refresh the screenshots before building the site`)
+  const target = path.join(output, 'public', destination)
+  mkdirSync(target, { recursive: true })
+  for (const file of readdirSync(source)) {
+    if (file.endsWith('.png')) copyFileSync(path.join(source, file), path.join(target, file))
+  }
 }
 
 let exampleCount = 0
@@ -596,20 +579,28 @@ ${chinese ? '在[组件目录](/components/)中查看用法、属性、信号和
 
 EUI-QtWidgets v${widgetsSource.version} 用于 C++17 的原生 QWidget 应用。通过 CMake 链接 \`EUI::Widgets\`，无需 QML 引擎。
 
-## 构建并运行 Gallery {#build-gallery}
+## 体验 Gallery
 
-从[版本下载](/versions#qtwidgets)获取并解压源码。按[环境准备](/qtwidgets/guide/prerequisites)安装 Qt 5.15 或 Qt 6、CMake 3.20+ 和 Ninja。在源码根目录打开开发者 PowerShell，将 \`$qtKit\` 改为实际的 Qt 目录。
+[下载 Gallery v${releases.qtwidgets}](/versions#qtwidgets)，选择与你的系统和架构匹配的安装包或免安装包。安装或完整解压后即可[浏览组件示例](/qtwidgets/guide/gallery)，无需安装 Qt SDK。
 
-以下配置只需要 Widgets、Network 和 PrintSupport。需要图表和媒体播放时，请按[构建指南](/qtwidgets/guide/build)安装可选模块并开启相应选项。`
+## 从源码构建 Gallery {#build-gallery}
+
+下载并解压[源码 ZIP](${widgetsSource.repository}/archive/${widgetsSource.revision}.zip)。按[环境准备](/qtwidgets/guide/prerequisites)安装 Qt 5.15 或 Qt 6、CMake 3.20+ 和 Ninja。在源码根目录打开开发者 PowerShell，将 \`$qtKit\` 改为实际的 Qt 目录。
+
+以下配置只需要 Widgets、Network 和 PrintSupport。需要 Apache ECharts 和媒体播放时，请按[构建指南](/qtwidgets/guide/build)安装可选模块并开启相应选项。`
     : `# Qt Widgets quick start
 
 Build native QWidget apps with EUI-QtWidgets v${widgetsSource.version} and C++17. Link \`EUI::Widgets\` with CMake. No QML engine is required.
 
-## Build and run the Gallery {#build-gallery}
+## Try the Gallery
 
-[Download and extract the source](/en/versions#qtwidgets). Follow the [prerequisites](/en/qtwidgets/guide/prerequisites) to set up Qt 5.15 or Qt 6, CMake 3.20+ and Ninja. Open Developer PowerShell in the source directory and replace \`$qtKit\` with your Qt path.
+[Download the Gallery v${releases.qtwidgets}](/en/versions#qtwidgets) for your system and architecture. Install the app or extract the complete portable ZIP to [explore the examples](/en/qtwidgets/guide/gallery). No Qt SDK is required.
 
-This configuration needs only Widgets, Network and PrintSupport. For charts and media playback, [install and enable the optional modules](/en/qtwidgets/guide/build).`
+## Build the Gallery from source {#build-gallery}
+
+Download and extract the [source ZIP](${widgetsSource.repository}/archive/${widgetsSource.revision}.zip). Follow the [prerequisites](/en/qtwidgets/guide/prerequisites) to set up Qt 5.15 or Qt 6, CMake 3.20+ and Ninja. Open Developer PowerShell in the source directory and replace \`$qtKit\` with your Qt path.
+
+This configuration needs only Widgets, Network and PrintSupport. For Apache ECharts and media playback, [install and enable the optional modules](/en/qtwidgets/guide/build).`
   const widgetsCommands = `
 
 \`\`\`powershell
@@ -623,7 +614,7 @@ cmake --build build/local --target example --parallel
 
 `
   const widgetsSteps = chinese
-    ? `启动后会打开表格示例。点击“展开源码”查看 C++ 代码，或在 [Gallery](/qtwidgets/guide/gallery) 中搜索[组件目录](/qtwidgets/components/)里的类名。
+    ? `启动后会打开表格示例。点击“显示源代码”查看 C++ 代码，或在 [Gallery](/qtwidgets/guide/gallery) 中搜索[组件目录](/qtwidgets/components/)里的类名。
 
 ## 接入应用
 

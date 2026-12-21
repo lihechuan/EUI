@@ -153,13 +153,13 @@ function screenshot(theme) {
                 <rect x="23" y="31" width="16" height="7" rx="2" fill="white" opacity=".75"/>
               </svg>
               <h3>{{ edition.label }}</h3>
-              <span>v{{ site.releases[edition.id] || edition.version }}</span>
+              <span>v{{ site.releases[edition.id] }}</span>
             </div>
             <p>{{ summaries[edition.id][language] }}</p>
             <div class="version-card-actions">
               <a :href="url('/versions#' + edition.id)">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg>
-                {{ edition.id === 'qtwidgets' ? (chinese ? '获取源码' : 'Get source') : (chinese ? '下载 Gallery' : 'Get Gallery') }}
+                {{ chinese ? '下载 Gallery' : 'Get Gallery' }}
               </a>
               <a :href="url(edition.path + '/guide/getting-started')">{{ chinese ? '使用指南' : 'Guide' }}</a>
               <a :href="integration(edition.id)">
@@ -234,7 +234,7 @@ function screenshot(theme) {
               {{ chinese ? '下载 Gallery' : 'Get Gallery' }}
             </a>
             <a :href="url('/guide/gallery')">{{ chinese ? '使用指南' : 'Gallery guide' }}</a>
-            <a :href="url('/qtwidgets/guide/getting-started#build-gallery')">{{ chinese ? '构建 Qt Widgets Gallery' : 'Build the Qt Widgets Gallery' }}</a>
+            <a :href="url('/versions#qtwidgets')">{{ chinese ? '下载 Qt Widgets Gallery' : 'Get the Qt Widgets Gallery' }}</a>
           </div>
           <p class="gallery-note">
             <a :href="url('/playground')">{{ chinese ? '在线体验 QML' : 'Try QML online' }}</a>{{ chinese

@@ -6,8 +6,9 @@
 2. 改进 Windows 下小字号中文的清晰度，修正链接、图标名称和多行文本在窄窗口中的裁剪与换行。
 3. 调整表格、日程、任务看板和图表的示例布局，补齐表格头像资源。修正树与表格的延迟加载和引导步骤的点击行为。
 4. 统一侧栏定位、示例卡片间距和中英文界面文字，更新对应的 C++ 示例及接口说明。
+5. 新增 Windows 和 macOS 的 Gallery 安装包与免安装包，应用内更新改用 Qt Widgets 独立发行版。
 
-English: Load less example data at startup so the Gallery opens the overview and individual components faster. Improve small Chinese text on Windows and fix clipping and wrapping of links, icon names and multiline text in narrow windows. Refine table, scheduler, task board and chart examples and include the table avatar assets. Fix lazy loading in trees and tables and click handling in guided tours. Align sidebar positioning, example spacing and bilingual labels with the other editions. Update the corresponding C++ examples and API descriptions.
+English: Load less example data at startup so the Gallery opens the overview and individual components faster. Improve small Chinese text on Windows and fix clipping and wrapping of links, icon names and multiline text in narrow windows. Refine table, scheduler, task board and chart examples and include the table avatar assets. Fix lazy loading in trees and tables and click handling in guided tours. Align sidebar positioning, example spacing and bilingual labels with the other editions. Update the corresponding C++ examples and API descriptions. Add Gallery installers and portable archives for Windows and macOS. Check for updates in the Qt Widgets repository.
 
 ## 2026-12-15 · 1.4.0
 

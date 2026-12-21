@@ -1,16 +1,50 @@
-# EUI-QtWidgets usage guide
+# EUI-QtWidgets Usage Guide
 
-English · [简体中文](guide.zh-CN.md) · [Project overview](../README.md) · [Component index](component-alignment.en.md) · [Changelog](../CHANGELOG.md)
+[简体中文](guide.zh-CN.md) | English · [Back to the project](../README.md)
+
+Link `EUI::Widgets` with CMake and create the components in a C++ Qt Widgets application.
+
+| Goal | Follow in order | Success looks like |
+| --- | --- | --- |
+| Try existing components | [Download the Gallery](https://github.com/lihechuan/EUI-QtWidgets/releases) → [Use the Gallery](#5-use-the-gallery) | You can try a component and view its C++ source |
+| Create an application | [Prerequisites](#1-prerequisites) → [Click counter](../README.md#use-in-your-application) | Each click increases the number on the button |
+| Share a library across projects | [Build the library](#2-build-the-library) → [Application integration](#3-application-integration) | The standalone example uses the installed SDK and displays a Save button |
+
+See the [component index](component-alignment.en.md) for C++ declarations and the [changelog](../CHANGELOG.md) for version history.
+
+## Contents
+
+- [1. Prerequisites](#1-prerequisites)
+- [2. Build the library](#2-build-the-library)
+- [3. Application integration](#3-application-integration)
+- [4. Themes, forms, and common features](#4-themes-forms-and-common-features)
+- [5. Use the Gallery](#5-use-the-gallery)
+- [6. Troubleshooting](#6-troubleshooting)
 
 ## 1. Prerequisites
+
+### 1.1 Install the tools and select a Qt Kit
 
 Use C++17, CMake 3.20+, Ninja, and a desktop Qt Kit. Qt 5.15 and Qt 6 are supported. Match the compiler and architecture to the Kit.
 
 Widgets, Network, and PrintSupport are required. The default build also uses WebEngineWidgets and WebChannel for Apache ECharts and MultimediaWidgets for media playback. The library and Gallery run without a QML engine or the original EUI plugin.
 
+On Windows, open a Visual Studio developer PowerShell matching the Qt Kit. Use Qt 5.15.2 with MSVC 2019 or Qt 6.8.3 with MSVC 2022 for a full build. On macOS, install the Xcode command line tools and the Qt 6.8.3 macOS Kit. To try the components, [download the Gallery](https://github.com/lihechuan/EUI-QtWidgets/releases) and skip to [Use the Gallery](#5-use-the-gallery).
+
+### 1.2 Get the source
+
+```sh
+git clone https://github.com/lihechuan/EUI-QtWidgets.git
+cd EUI-QtWidgets
+```
+
+If you downloaded the source ZIP, extract it and open the directory with the top-level `CMakeLists.txt`. Run the following commands there.
+
 ## 2. Build the library
 
-Run these commands from the repository root in a Windows developer PowerShell with your Qt Kit path. If you used the [minimal build](../README.md#build-the-gallery), use a fresh build directory or explicitly set both optional modules to `ON` to replace the cached settings.
+### 2.1 Try the Gallery
+
+Run these commands from the repository root in a Windows developer PowerShell with your Qt Kit path. If you used the [minimal build](../README.md#build-from-source), use a fresh build directory or explicitly set both optional modules to `ON` to replace the cached settings.
 
 ```powershell
 $qtKit = 'D:/Qt/your-desktop-kit'
@@ -20,6 +54,19 @@ cmake --build build/local --parallel
 ```
 
 This builds the `EUIWidgets` static library and the Gallery at `bin/Release/example.exe`. Set `-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=...` to separate executable directories when building multiple Qt versions.
+
+In the same terminal, run `& ./bin/Release/example.exe --language en --component ETable` to check the table page.
+
+On macOS, replace the value of `qtKit` with your Kit directory.
+
+```sh
+qtKit="$HOME/Qt/6.8.3/macos"
+cmake -S . -B build/mac -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$qtKit"
+cmake --build build/mac --target example --parallel
+./bin/Release/example.app/Contents/MacOS/example --language en --component ETable
+```
+
+### 2.2 Build options
 
 | Option | Default | Purpose |
 | --- | --- | --- |
@@ -38,7 +85,17 @@ cmake --build build/core --target EUIWidgets --parallel
 
 For an `EECharts` widget, `available()` reports whether this build includes WebEngine. Wait for `ready()` before dispatching chart actions. If ECharts rejects an option, `failed(message)` reports the error. Call `clear()` to recover with an empty chart or `setOption(validOption)` to supply a replacement.
 
+### 2.3 Open in Qt Creator
+
+Open the root `CMakeLists.txt` in Qt Creator, choose `example` as the run target, and optionally set `--language en` as the arguments. The project uses C++ and Qt Widgets.
+
+### 2.4 Resources and desktop packaging
+
+The build embeds library and Gallery resources from `source/eui.qrc` and `example/example.qrc`. Rebuild after changing fonts, images, or example data. Gallery installers and portable archives include the Qt runtime. For development, install the static library and headers as described in the next chapter. See the [release process](release-process.en.md) to package the Gallery.
+
 ## 3. Application integration
+
+### 3.1 Add the source tree
 
 For a source build, place the repository under `third_party/EUI-QtWidgets` and use the [sample main.cpp](../example/integration/main.cpp). Configure the optional modules in the parent build.
 
@@ -50,6 +107,8 @@ add_subdirectory(third_party/EUI-QtWidgets)
 add_executable(MyApp main.cpp)
 target_link_libraries(MyApp PRIVATE EUI::Widgets)
 ```
+
+### 3.2 Install and test the SDK
 
 To reuse an installed SDK, replace the `add_subdirectory` line with `find_package(EUIQtWidgets CONFIG REQUIRED)`. Keep the same `EUI::Widgets` target. Build the [standalone consumer](../example/integration/CMakeLists.txt) to verify the installation. To install the core-only library, substitute `build/core` for `build/local`.
 
@@ -63,6 +122,8 @@ cmake --build build/consumer
 ```
 
 The consumer opens a **Save** button. The SDK contains headers, the static library and CMake package files. It uses the same Qt major version and optional modules as the library build. Deploy your application's Qt runtime separately.
+
+### 3.3 Use Debug and Release together
 
 To install Debug and Release together, choose one SDK prefix per Qt Kit. Use a Kit with Debug libraries for a Debug build.
 
@@ -84,7 +145,11 @@ Include `<EUI.h>` for all components, or individual headers such as `<EButton.h>
 
 ## 4. Themes, forms, and common features
 
+### 4.1 Themes and forms
+
 Call `ETheme::instance()->apply()` after application creation. Use `setDark(true)` for dark mode or `setPrimary(QColor(...))` for the primary color. `EThemeSwitch` toggles the application theme.
+
+Add a required field to a form and validate it when the user selects Save. Here `parent` is the page widget and `saveButton` is its button.
 
 ```cpp
 auto *form = new EUI::EForm(parent);
@@ -97,6 +162,8 @@ QObject::connect(form, &EUI::EForm::submitted, form,
     [](bool valid, const QVariantMap &model) { /* Save after validation */ });
 ```
 
+### 4.2 Tables, boards, and scheduling
+
 `ETable` accepts column keys and `QVariantList` rows, with native selection, sorting, and cell editing. Task boards use `{key,title,status}` records. Scheduling uses `{key,title,start,end}` records with `QDateTime` values. Duplicate keys, invalid statuses, and invalid time ranges are rejected.
 
 When you configure a row key with `ETable::setRowKey()`, `insertRows()` and imports in `append` mode require a unique key for each new row, including children. A missing key or a duplicate within the batch or existing rows rejects the entire batch.
@@ -106,6 +173,8 @@ When you configure a row key with `ETable::setRowKey()`, `insertRows()` and impo
 `ETable::exportData(url, options)` exports to a local file. Supported `type` values are `csv` (default), `tsv`, `txt`, `json`, `matrix`, `html`, and `xml`. An unsupported format returns `false` and preserves the destination. A successful export of an empty table can produce a zero-byte file.
 
 For table imports, exports, and PDF output, build the local file URL with `QUrl::fromLocalFile(path)`. This encodes a literal `#` in the file name. A `file:` URL with a query or fragment is rejected, leaving the file and table data unchanged.
+
+### 4.3 Time selection, switches, and transfers
 
 Call `ETimeSelect::setEditable(true)` to allow typing. Press Enter or move focus away to confirm a time in `timeOptions()`. An unavailable time restores the previous value and leaves the list unchanged. Use `setFormat()` to change the label. Selected values from `value()` use `HH:mm`.
 
@@ -119,6 +188,8 @@ For custom fields, call `setProps({{"key", "id"}, {"label", "name"}, {"disabled"
 
 Use `setFilterMethod()` to filter both lists by the search text and the original row. A predicate that throws hides that row. Pass `{}` to restore the default case-insensitive label search. If the predicate changes the data or replaces itself, both lists refresh once. Further changes during that pass take effect on the next refresh. Titles set with `setTitles()` survive language changes.
 
+### 4.4 File uploads
+
 For `EUpload`, set the HTTP(S) endpoint with `setAction()` and add local files with `addFiles()`. Use `submit()` to send all pending and failed files or `upload(index)` to retry one file. The `succeeded` and `failed` signals provide the local path and result.
 
 With `setAutoUpload(true)`, files added during an upload join the queue. If the callback installed by `setBeforeUpload()` returns `false`, that file stays in the list and subsequent files proceed. Use `abortFile(index)` to cancel one file or `abort()` to stop the entire queue.
@@ -127,9 +198,24 @@ Call `clearFiles({"success"})` in a `succeeded` handler to remove completed file
 
 With `addDirectories()`, `relativePath` is relative to the selected directory. Selecting `photos` gives `2026/a.jpg` for `photos/2026/a.jpg`. Local file and directory URLs must omit queries and fragments.
 
+### 4.5 Choosing a chart
+
+Use the native `EChart` for line, bar, or area charts. Pass a container widget as `parent` and add the chart to its layout.
+
+```cpp
+auto *chart = new EUI::EChart(parent);
+chart->setType(EUI::EChart::Line);
+chart->setModel({12, 18, 15, 24, 28});
+parent->layout()->addWidget(chart);
+```
+
+For mixed, Sankey, sunburst, or heatmap charts, use `EECharts` with WebEngineWidgets and WebChannel. Open Apache ECharts in the Gallery, select a chart type, and expand its source to see the corresponding `QJsonObject` option.
+
+### 4.6 Animation
+
 `EAnimation::effects()` returns 83 preset names. Use `play(widget, "fadeIn", 450)` and `stop(widget)`. Drawing transforms leave layout geometry intact. QWidget allows one graphics effect at a time; animation returns a null pointer and preserves an existing effect such as a shadow.
 
-### Text and typography
+### 4.7 Text and typography
 
 Default text follows the original Gallery's font selection: on Windows it prefers Microsoft YaHei UI, then Microsoft YaHei, then Segoe UI, and otherwise uses the system interface font. The global stylesheet preserves the family, pixel size, and weight supplied through `setFont()`. `EText::setSize()` uses 12px for Small and 14px for Medium and Large. `ETypography::setLevel()` matches the original heading levels; `setHeading()` remains available.
 
@@ -149,7 +235,7 @@ status->setType("success");
 
 `setTruncated(true)` enables single-line end elision. `setLineClamp(n)` limits visible lines and elides the final line. `setLineClamp(0)` removes the limit and disables wrapping; call `setWordWrap(true)` afterwards for ordinary wrapping. Semantic colors include primary, success, warning, danger, and info; use `setColor()` for a custom color. Enable rich text with `setTextFormat(Qt::RichText)`.
 
-### Button content and loading
+### 4.8 Button content and loading
 
 `setAutoInsertSpace(true)` inserts a space only when the label contains exactly two Chinese characters. `text()` retains the input; `displayText()` returns the displayed label. `setLink(true)` enables the button's link appearance. `setIconContent()` takes ownership of a custom QWidget icon and deletes the previous content when replaced or cleared; use `setIconSource()` for an ordinary icon.
 
@@ -168,11 +254,15 @@ button->setLoading(true);
 
 Loading blocks pointer and keyboard activation; `setLoading(false)` restores custom icon content. The default spinner follows the original arc-growth and rotation curves; `setStrokeWidth()` adjusts its stroke. `setProgress()` controls the bottom progress bar, hidden for negative values.
 
-### Save the original image
+### 4.9 Save the original image
+
+Search for `EImage` in the Gallery and click an image in the example to open its preview.
+
+![Image loading and preview examples in the Qt Widgets Gallery](screenshots/1.4.1/image-en.png)
 
 For `EImage` and `EImageViewer`, pass a local path or `QUrl::fromLocalFile(path).toString()` to `downloadPreview(destination)`. Check `downloadBusy()` during a network download. The file is ready to read when `downloaded` is emitted. A failed download emits `downloadFailed`, preserves the existing file, and allows a retry.
 
-### Inherited configuration and application services
+### 4.10 Inherited configuration and application services
 
 `EConfigProvider` resolves configuration along QObject parents, with explicit local settings taking priority. `setLocale()` accepts a language name or `{name, texts}` map. Default labels use the reference Chinese/English catalogs. Controls support dynamic provider changes and reparenting; some policies are resolved when an operation runs.
 
@@ -192,9 +282,24 @@ app->modal()->confirm(QStringLiteral("Continue?"), QStringLiteral("Confirm"));
 
 ## 5. Use the Gallery
 
-Run `example` and search by Chinese, English, or type name. The top right controls switch language and theme. Examples include C++ usage and the component's public declarations; inherited QWidget APIs are documented by Qt.
+### 5.1 Explore components and examples
 
-All 152 pages provide grouped examples, with 872 cases covering C++ counterparts of the reference static and dynamic examples. Source panels start collapsed: choose Show source to inspect C++, or copy it directly. See the migration status for verification coverage.
+Open **EUI Qt Widgets Gallery** from the Start menu or Applications. For the Windows portable build, run `EUI-QtWidgets-Gallery.exe` in the extracted folder. On macOS, copy `EUI Qt Widgets Gallery.app` to Applications before opening it.
+
+Search by Chinese, English, or type name. The top right controls switch language and theme. Examples include C++ usage and the component's public declarations; inherited QWidget APIs are documented by Qt.
+
+The Gallery includes 872 examples across 152 component pages, covering the original static and dynamic examples in C++. To use a button example in your own application, follow these steps.
+
+1. Search for `EButton` and compare the button styles under **Basic usage**.
+2. Select **Show source** below the preview to see the C++ calls for each style.
+3. Select **Copy source**, paste the code into your window, and replace the parent widget and button labels.
+4. Check the API at the bottom of the page and connect the button's `clicked` signal to your handler.
+
+![Expanded C++ source panel and Copy source action on the Button page](screenshots/1.4.1/source-en.png)
+
+See the [feature screenshots](screenshots/README.md) for other examples in both themes and the [migration notes](migration.en.md) for verification coverage.
+
+### 5.2 Open an example from a source build
 
 ```powershell
 & ./bin/Release/example.exe --language zh --component ETable
@@ -203,17 +308,16 @@ All 152 pages provide grouped examples, with 872 cases covering C++ counterparts
 
 Use `--screenshot <file.png>` or `--render-all <directory>` for hidden-window rendering. On Windows, `QT_QPA_PLATFORM=windows` uses system fonts; `offscreen` requires a valid font directory.
 
-Open the root `CMakeLists.txt` in Qt Creator, choose `example` as the run target, and optionally set `--language en` as the arguments. The project uses C++ and Qt Widgets.
-
 ### Gallery updates
 
-Check for updates uses GitHub release metadata and displays status/progress. It downloads matching Widgets portable packages, verifies SHA-256, stages files, and restarts; missing startup acknowledgement triggers rollback. Assets must use `EUI-QtWidgets-Gallery-VERSION-PLATFORM-ARCH-qtMAJOR-portable.zip`. Windows packages require the root directory `EUI-QtWidgets-Gallery`, executable `EUI-QtWidgets-Gallery.exe`, matching Qt runtime libraries, `platforms/qwindows.dll`, and `qt.conf`. Development output directories are protected from in-place update. Original QML Gallery packages are excluded.
+Select **Check for updates** at the top right. The Gallery checks [EUI-QtWidgets releases](https://github.com/lihechuan/EUI-QtWidgets/releases) for a portable package matching the system, architecture, and Qt major version. It verifies the download against `SHA256SUMS.txt` and stages the files in a temporary folder. Keep the parent directory writable. If the new process fails to confirm startup, the updater rolls back.
 
-Version 1.4.1 is distributed as source for Qt Widgets. To update a source build, update your checkout and rebuild it. The updater currently checks the [main EUI releases](https://github.com/lihechuan/EUI/releases) for Widgets-specific packages. The QML Gallery downloads cannot update this edition.
+For a source build, update the checkout and rebuild. See the [release process](release-process.en.md) for installer and ZIP layouts.
 
 ## 6. Troubleshooting
 
-- Missing Qt module: install it or disable the corresponding optional module above.
+- **The downloaded app fails to start.** Extract the whole ZIP with its original directory structure. Compare the file hash with `SHA256SUMS.txt` on the release page using `Get-FileHash -Algorithm SHA256` on Windows or `shasum -a 256` on macOS.
+- Missing Qt module: install it or disable the corresponding [optional module](#22-build-options).
 - Missing DLL or platform plugin: prepend the matching Kit's `bin` to PATH; use its `windeployqt` / `macdeployqt` when deploying.
 - Mixed Qt 5 / Qt 6: use separate build directories, executable directories, and runtime environments.
 - If CMake cannot find `EUIQtWidgets`, check that the SDK prefix contains `lib/cmake/EUIQtWidgets/EUIQtWidgetsConfig.cmake`. Pass the SDK prefix and Qt Kit together in `CMAKE_PREFIX_PATH`.

@@ -58,14 +58,15 @@ with sync_playwright() as playwright:
     ]:
         context = browser.new_context(viewport={'width': 1440, 'height': 1000}, color_scheme='light', reduced_motion='reduce')
         page = context.new_page()
-        for route, count in [('gallery', 1), ('features', 1), ('screenshots', 19)]:
-            page.goto(base + prefix + f'guide/{route}.html')
+        for route, count in [('guide/gallery', 1), ('guide/features', 1), ('guide/screenshots', 19),
+                             ('qtwidgets/guide/gallery', 1), ('qtwidgets/guide/features', 1)]:
+            page.goto(base + prefix + route + '.html')
             page.wait_for_load_state('networkidle')
             check_images(page, language, False, count)
             page.get_by_role('switch', name=dark_title).click()
             expect(page.locator('html')).to_have_class(re.compile(r'\bdark\b'))
             check_images(page, language, True, count)
-            if route == 'gallery':
+            if route == 'guide/gallery':
                 page.evaluate('scrollTo(0, 0)')
                 page.screenshot(path=str(artifacts / f'gallery-dark-{language}.png'))
                 page.reload()
