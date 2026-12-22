@@ -636,6 +636,7 @@ ExamplePage {
         componentName: "ECarousel"
 
         ExampleCard {
+            description: ELocale.texts.SupportsAutoplaySwipeNavigationAndCustomContent
             code: GalleryStyle.sourceCode(`
                 import EUI 1.0
                 import QtQuick 2.15
@@ -650,17 +651,16 @@ ExamplePage {
                         fillMode: Image.PreserveAspectCrop
                     }
                 }`)
-            description: ELocale.texts.SupportsAutoplaySwipeNavigationAndCustomContent
 
             ECarousel {
                 height: 220
                 width: parent.width
-                model: ["qrc:/example/images/gallery/lake.jpg",
-                    "qrc:/example/images/gallery/neon-red.jpg", "qrc:/example/images/gallery/neon-purple.jpg"]
                 delegate: Image {
                     source: parent.modelData
                     fillMode: Image.PreserveAspectCrop
                 }
+                model: ["qrc:/example/images/gallery/lake.jpg",
+                    "qrc:/example/images/gallery/neon-red.jpg", "qrc:/example/images/gallery/neon-purple.jpg"]
             }
         }
     }
@@ -943,5 +943,5 @@ ExamplePage {
         }
     }
     ExtendedDataShowcase { }
-    PrimeShowcase { names: ["EImage", "EImageViewer"] }
+    PrimeShowcase { names: ["EImage", "EImageViewer", "ETour"] }
 }

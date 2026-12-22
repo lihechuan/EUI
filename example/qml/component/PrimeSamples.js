@@ -768,6 +768,16 @@ var definitions = {
                 "name": "ETaskBoard",
                 "title": "PrimeTaskBoardCase5",
                 "code": "import EUI 1.0\nimport QtQuick 2.15\nimport QtQuick.Layouts 1.15\nimport QtQuick.Controls 2.15\n\nETaskBoard {\n    height: 310\n    readOnly: true\n    width: Math.min(860, parent.width)\n    tasks: [{\n        \"key\": 1,\n        \"title\": ELocale.texts.TaskDesignComponents,\n        \"status\": \"todo\"\n    }, {\n        \"key\": 2,\n        \"title\": ELocale.texts.TaskImplementInteractions,\n        \"status\": \"doing\"\n    }, {\n        \"key\": 3,\n        \"title\": ELocale.texts.TaskWriteTests,\n        \"status\": \"todo\"\n    }, {\n        \"key\": 4,\n        \"title\": ELocale.texts.TaskDocumentApi,\n        \"status\": \"done\"\n    }]\n}\n"
+            },
+            {
+                "name": "ETaskBoard",
+                "title": "DemoMoveGuard",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nColumn {\n    padding: 12\n    spacing: 12\n    width: parent.width\n\n    ETaskBoard {\n        width: parent.width - 24\n        beforeMove: function(task, status) { return status !== \"done\" }\n        columns: [{key: \"todo\", title: \"Todo\"}, {key: \"doing\", title: \"Doing\", limit: 1},\n            {key: \"done\", title: \"Done\"}]\n        tasks: [\n            {key: \"a\", title: ELocale.texts.DesignSystem, status: \"todo\"},\n            {key: \"b\", title: ELocale.texts.DemoImplementComponents, status: \"doing\"},\n            {key: \"c\", title: ELocale.texts.DemoCreateProject, status: \"done\"}\n        ]\n    }\n    EText {\n        wrapMode: Text.WordWrap\n        width: parent.width - 24\n        text: ELocale.texts.DemoMoveHint\n    }\n}\n"
+            },
+            {
+                "name": "ETaskBoard",
+                "title": "DemoTaggedCards",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nColumn {\n    padding: 12\n    spacing: 12\n    width: parent.width\n\n    ETaskBoard {\n        width: parent.width - 24\n        cardDelegate: Column {\n            readonly property var task: parent.taskData\n\n            spacing: 4\n\n            EText {\n                text: parent.task.title\n            }\n            ETag {\n                text: parent.task.status\n            }\n        }\n        tasks: [\n            {key: \"a\", title: ELocale.texts.DesignSystem, status: \"todo\"},\n            {key: \"b\", title: ELocale.texts.DemoImplementComponents, status: \"doing\"},\n            {key: \"c\", title: ELocale.texts.DemoCreateProject, status: \"done\"}\n        ]\n\n        onTaskClicked: function(task) { status.text = task.title }\n    }\n    EText {\n        id: status\n\n        width: parent.width - 24\n        height: Math.max(18, implicitHeight)\n    }\n}\n"
             }
         ]
     },
@@ -798,6 +808,21 @@ var definitions = {
                 "name": "ETextEditor",
                 "title": "PrimeTextEditorCase5",
                 "code": "import EUI 1.0\nimport QtQuick 2.15\nimport QtQuick.Layouts 1.15\nimport QtQuick.Controls 2.15\n\nETextEditor {\n    text: \"\"\n    height: 260\n    placeholderText: \"Start writing…\"\n    width: Math.min(650, parent.width)\n}\n"
+            },
+            {
+                "name": "ETextEditor",
+                "title": "DemoCharacterFormat",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nColumn {\n    padding: 12\n    width: parent.width\n\n    ETextEditor {\n        height: 260\n        width: parent.width - 24\n        text: '<p><a href=\"https://www.qt.io\"><b><i style=\"font-size:16pt;color:#409eff\">'\n            + 'Qt Widgets</i></b></a> rich text</p>'\n\n        Component.onCompleted: editor.select(0, 10)\n    }\n}\n"
+            },
+            {
+                "name": "ETextEditor",
+                "title": "DemoParagraphFormat",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nColumn {\n    padding: 12\n    width: parent.width\n\n    ETextEditor {\n        height: 260\n        width: parent.width - 24\n        text: '<ol style=\"text-align:left\"><li><p>Qt Widgets</p></li>'\n            + '<li><p>C++</p></li><li><p>EUI</p></li></ol>'\n    }\n}\n"
+            },
+            {
+                "name": "ETextEditor",
+                "title": "DemoEditHistory",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nColumn {\n    padding: 12\n    spacing: 12\n    width: parent.width\n\n    ETextEditor {\n        id: rich\n\n        showToolbar: false\n        width: parent.width - 24\n        text: \"<p>Write <b>rich text</b> without the toolbar.</p>\"\n    }\n    EButton {\n        text: ELocale.texts.EditorUndo\n\n        onClicked: rich.undo()\n    }\n    EButton {\n        text: ELocale.texts.EditorRedo\n\n        onClicked: rich.redo()\n    }\n}\n"
             }
         ]
     },
@@ -918,6 +943,244 @@ var definitions = {
                 "name": "EApp",
                 "title": "PrimeAppCase1",
                 "code": "import EUI 1.0\nimport QtQuick 2.15\nimport QtQuick.Layouts 1.15\nimport QtQuick.Controls 2.15\n\nEApp {\n    id: app\n\n    height: 60\n    width: 420\n\n    EButton {\n        text: \"Open from app\"\n\n        onClicked: app.dialog.open(content, {\n            \"greeting\": \"Application context\"\n        }, {\n            \"title\": \"Dialog\"\n        })\n    }\n    Component {\n        id: content\n\n        EText {\n            property var dialogRef\n            property string greeting\n\n            height: 80\n            text: greeting\n        }\n    }\n}\n"
+            }
+        ]
+    },
+    "EAnchor": {
+        "name": "EAnchor",
+        "firstIndex": 5,
+        "cases": [
+            {
+                "name": "EAnchor",
+                "title": "DemoAnchorContent",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nColumn {\n    padding: 12\n    spacing: 12\n    width: parent.width\n\n    EScrollbar {\n        height: 180\n        width: Math.min(500, parent.width - 24)\n\n        Flickable {\n            id: view\n\n            clip: true\n            contentHeight: 720\n            contentWidth: width\n            boundsBehavior: Flickable.StopAtBounds\n\n            Repeater {\n                id: sections\n\n                model: 4\n\n                EText {\n                    height: 180\n                    y: index * height\n                    width: parent.width\n                    text: \"Section \" + (index + 1)\n                }\n            }\n        }\n    }\n    EAnchor {\n        width: 240\n        target: view\n        marker: false\n        model: sections.count === 4 ? [1, 2, 3, 4].map(function(number) {\n            return {text: \"Section \" + number, href: \"#section\" + number,\n                target: sections.itemAt(number - 1), contentComponent: number === 1 ? overview : null}\n        }) : []\n\n        Component {\n            id: overview\n\n            Item {\n                implicitHeight: 24\n\n                ETag {\n                    anchors.centerIn: parent\n                    text: ELocale.texts.DemoProjectOverview\n                }\n            }\n        }\n    }\n}\n"
+            }
+        ]
+    },
+    "EAutocomplete": {
+        "name": "EAutocomplete",
+        "firstIndex": 6,
+        "cases": [
+            {
+                "name": "EAutocomplete",
+                "title": "ThreeSizes2",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nESpace {\n    width: parent.width\n\n    Repeater {\n        model: [EStyle.Small, EStyle.Medium, EStyle.Large]\n\n        EAutocomplete {\n            size: modelData\n            width: Math.min(180, parent.width)\n            model: [\"Apple\", \"Banana\", \"Cherry\"]\n        }\n    }\n}\n"
+            },
+            {
+                "name": "EAutocomplete",
+                "title": "DemoReadOnlyDisabled",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nFlow {\n    spacing: 12\n    width: parent.width\n\n    EAutocomplete {\n        readOnly: true\n        text: \"Qt Widgets\"\n        width: Math.min(220, parent.width)\n    }\n    EAutocomplete {\n        enabled: false\n        text: \"Qt Widgets\"\n        width: Math.min(220, parent.width)\n    }\n}\n"
+            }
+        ]
+    },
+    "EBacktop": {
+        "name": "EBacktop",
+        "firstIndex": 5,
+        "cases": [
+            {
+                "name": "EBacktop",
+                "title": "DemoSmoothBacktop",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nColumn {\n    padding: 12\n    spacing: 12\n    width: parent.width\n\n    EScrollbar {\n        height: 180\n        width: Math.min(500, parent.width - 24)\n\n        Flickable {\n            id: view\n\n            clip: true\n            contentY: 260\n            contentHeight: 720\n            contentWidth: width\n            boundsBehavior: Flickable.StopAtBounds\n\n            Column {\n                width: parent.width\n\n                Repeater {\n                    model: 4\n\n                    EText {\n                        height: 180\n                        width: parent.width\n                        text: \"Section \" + (index + 1)\n                    }\n                }\n            }\n        }\n    }\n    Item {\n        width: 40\n        height: 40\n\n        EBacktop {\n            target: view\n            duration: 600\n            visibilityHeight: 100\n        }\n    }\n}\n"
+            },
+            {
+                "name": "EBacktop",
+                "title": "DemoSwitchBacktop",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nColumn {\n    padding: 12\n    spacing: 12\n    width: parent.width\n\n    EScrollbar {\n        height: 180\n        width: Math.min(500, parent.width - 24)\n\n        Flickable {\n            id: view\n\n            clip: true\n            contentY: 260\n            contentHeight: 720\n            contentWidth: width\n            boundsBehavior: Flickable.StopAtBounds\n\n            Column {\n                width: parent.width\n\n                Repeater {\n                    model: 4\n\n                    EText {\n                        height: 180\n                        width: parent.width\n                        text: \"Section \" + (index + 1)\n                    }\n                }\n            }\n        }\n    }\n    Item {\n        width: 40\n        height: 40\n\n        EBacktop {\n            id: back\n\n            target: view\n            visibilityHeight: 100\n        }\n    }\n    EScrollbar {\n        height: 140\n        width: Math.min(500, parent.width - 24)\n\n        Flickable {\n            id: other\n\n            clip: true\n            contentHeight: 700\n            contentWidth: width\n            boundsBehavior: Flickable.StopAtBounds\n\n            EText {\n                text: \"Alternate scroll target\"\n            }\n        }\n    }\n    EButton {\n        text: \"Switch target\"\n\n        onClicked: {\n            back.target = back.target === view ? other : view\n            back.target.contentY = 260\n        }\n    }\n}\n"
+            }
+        ]
+    },
+    "EBreadcrumb": {
+        "name": "EBreadcrumb",
+        "firstIndex": 5,
+        "cases": [
+            {
+                "name": "EBreadcrumb",
+                "title": "DemoBreadcrumbItem",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nColumn {\n    padding: 12\n    width: parent.width\n\n    EBreadcrumb {\n        model: [\"Home\", {text: \"Components\", contentComponent: project}, \"Navigation\"]\n\n        Component {\n            id: project\n\n            ETag {\n                text: \"Project\"\n                styleType: EStyle.Primary\n            }\n        }\n    }\n}\n"
+            }
+        ]
+    },
+    "ECascader": {
+        "name": "ECascader",
+        "firstIndex": 5,
+        "cases": [
+            {
+                "name": "ECascader",
+                "title": "DemoLazyChildren",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nECascader {\n    lazy: true\n    width: Math.min(480, parent.width)\n    options: [{value: \"cn\", label: ELocale.texts.China}]\n    lazyLoad: function(node, resolve) {\n        request.resolve = resolve\n        request.restart()\n    }\n\n    Timer {\n        id: request\n\n        property var resolve\n\n        interval: 300\n\n        onTriggered: resolve([{value: \"hz\", label: ELocale.texts.Hangzhou, leaf: true}])\n    }\n}\n"
+            }
+        ]
+    },
+    "ECheckBox": {
+        "name": "ECheckBox",
+        "firstIndex": 6,
+        "cases": [
+            {
+                "name": "ECheckBox",
+                "title": "DemoBusinessValues",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nColumn {\n    padding: 12\n    spacing: 12\n    width: parent.width\n\n    ECheckBox {\n        id: choice\n\n        value: \"yes\"\n        falseValue: \"no\"\n        trueValue: \"yes\"\n        text: ELocale.texts.DemoBusinessValue\n    }\n    EText {\n        text: String(choice.value)\n    }\n}\n"
+            },
+            {
+                "name": "ECheckBox",
+                "title": "DemoCustomIndicators",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nECheckBox {\n    optSize: 20\n    optRadius: 0\n    checked: true\n    color: \"#a855f7\"\n    text: ELocale.texts.DemoIndicator\n}\n"
+            }
+        ]
+    },
+    "ECheckBoxButton": {
+        "name": "ECheckBoxButton",
+        "firstIndex": 5,
+        "cases": [
+            {
+                "name": "ECheckBoxButton",
+                "title": "DemoBusinessValues",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nColumn {\n    padding: 12\n    spacing: 12\n    width: parent.width\n\n    ECheckBoxButton {\n        id: choice\n\n        value: \"yes\"\n        falseValue: \"no\"\n        trueValue: \"yes\"\n        text: ELocale.texts.DemoBusinessValue\n    }\n    EText {\n        text: String(choice.value)\n    }\n}\n"
+            }
+        ]
+    },
+    "EColorPicker": {
+        "name": "EColorPicker",
+        "firstIndex": 5,
+        "cases": [
+            {
+                "name": "EColorPicker",
+                "title": "DemoColorFormats",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nColumn {\n    padding: 12\n    spacing: 12\n    width: parent.width\n\n    EColorPicker {\n        id: picker\n\n        showAlpha: true\n        colorFormat: formats.value\n    }\n    ESelect {\n        id: formats\n\n        value: \"hex\"\n        width: Math.min(300, parent.width - 24)\n        model: [\"hex\", \"hex3\", \"hex4\", \"hex6\", \"hex8\", \"name\", \"rgb\", \"prgb\", \"hsl\", \"hsv\"]\n    }\n    EText {\n        text: String(picker.value)\n    }\n}\n"
+            }
+        ]
+    },
+    "EColorPickerPanel": {
+        "name": "EColorPickerPanel",
+        "firstIndex": 5,
+        "cases": [
+            {
+                "name": "EColorPickerPanel",
+                "title": "DemoColorFormats",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nColumn {\n    padding: 12\n    spacing: 12\n    width: parent.width\n\n    EColorPickerPanel {\n        id: picker\n\n        showAlpha: true\n        colorFormat: formats.value\n    }\n    ESelect {\n        id: formats\n\n        value: \"hex\"\n        width: Math.min(300, parent.width - 24)\n        model: [\"hex\", \"hex3\", \"hex4\", \"hex6\", \"hex8\", \"name\", \"rgb\", \"prgb\", \"hsl\", \"hsv\"]\n    }\n    EText {\n        text: String(picker.value)\n    }\n}\n"
+            }
+        ]
+    },
+    "EConfigProvider": {
+        "name": "EConfigProvider",
+        "firstIndex": 5,
+        "cases": [
+            {
+                "name": "EConfigProvider",
+                "title": "DemoClearValues",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nEConfigProvider {\n    width: parent.width\n    valueOnClear: \"reset\"\n    implicitHeight: choices.height\n    emptyValues: [null, \"\", \"reset\"]\n\n    Column {\n        id: choices\n\n        width: parent.width\n\n        ESelect {\n            id: select\n\n            value: \"a\"\n            clearable: true\n            textRole: \"label\"\n            valueRole: \"value\"\n            width: parent.width\n            model: [{label: \"Alpha\", value: \"a\"}, {label: \"Beta\", value: \"b\"}]\n        }\n        EButton {\n            text: ELocale.texts.Clear\n\n            onClicked: select.clear()\n        }\n    }\n}\n"
+            },
+            {
+                "name": "EConfigProvider",
+                "title": "DemoLinkAndTable",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nEConfigProvider {\n    width: parent.width\n    implicitHeight: content.height\n    link: ({type: EStyle.Primary, underline: \"always\"})\n    table: ({showOverflowTooltip: true, tooltipEffect: \"light\",\n        tooltipOptions: {showAfter: 150, placement: \"bottom\"}})\n\n    Column {\n        id: content\n\n        width: parent.width\n\n        ELink {\n            text: ELocale.texts.DemoConfiguredLink\n        }\n        ETable {\n            height: 150\n            width: Math.min(320, parent.width)\n            model: [{name: ELocale.texts.DemoOverflowText}]\n            columns: [{prop: \"name\", label: ELocale.texts.Name2, width: 150}]\n            tooltipFormatter: function(context) {\n                return ELocale.texts.DemoValuePrefix + context.cellValue\n            }\n        }\n    }\n}\n"
+            },
+            {
+                "name": "EConfigProvider",
+                "title": "DemoAppServices",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nEApp {\n    id: app\n\n    width: parent.width\n    dialogConfig: ({draggable: true, alignCenter: true})\n    messageConfig: ({duration: 1500, grouping: true, max: 3})\n\n    Column {\n        objectName: \"serviceButtons\"\n\n        EButton {\n            text: ELocale.texts.DemoMessageButton\n\n            onClicked: app.useApp().message.open(ELocale.texts.Saved2)\n        }\n        EButton {\n            text: ELocale.texts.DemoDialogButton\n\n            onClicked: app.useApp().modal.confirm(ELocale.texts.DemoReuseServices,\n                ELocale.texts.DemoApplication)\n        }\n    }\n}\n"
+            }
+        ]
+    },
+    "EForm": {
+        "name": "EForm",
+        "firstIndex": 6,
+        "cases": [
+            {
+                "name": "EForm",
+                "title": "DemoModelValidation",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nColumn {\n    padding: 12\n    spacing: 12\n    width: parent.width\n\n    EForm {\n        id: form\n\n        labelWidth: 100\n        labelSuffix: \":\"\n        labelPosition: \"left\"\n        validateOnChange: true\n        width: parent.width - 24\n        validateOnRuleChange: false\n        model: ({profile: {name: \"\", email: \"\"}})\n        rules: ({profile: {\n            name: [{required: true, min: 3, max: 20}],\n            email: [{required: true, type: \"email\", trigger: \"blur\"}]\n        }})\n\n        onSubmitted: function(valid) {\n            status.result = valid ? ELocale.texts.DemoFieldsPassed : ELocale.texts.DemoCheckForm\n        }\n\n        EFormItem {\n            width: parent.width\n            prop: \"profile.name\"\n            label: ELocale.texts.DemoProfileName\n\n            EInput { width: parent.width }\n        }\n        EFormItem {\n            width: parent.width\n            prop: \"profile.email\"\n            label: ELocale.texts.Email\n            rules: [{trigger: \"blur\", validator: function(rule, value, done) {\n                lookup.done = done\n                lookup.email = String(value).toLowerCase()\n                lookup.restart()\n            }}]\n\n            EInput { width: parent.width }\n        }\n    }\n    Timer {\n        id: lookup\n\n        property var done\n        property string email\n\n        interval: 500\n\n        onTriggered: done(email === \"used@example.com\" ? ELocale.texts.DemoEmailTaken : true)\n    }\n    Flow {\n        spacing: 12\n        width: parent.width - 24\n\n        EButton {\n            text: ELocale.texts.DemoSubmit\n\n            onClicked: form.submit()\n        }\n        EButton {\n            text: ELocale.texts.ClearValidation\n\n            onClicked: {\n                form.clearValidate()\n                status.result = \"\"\n            }\n        }\n        EButton {\n            text: ELocale.texts.DemoResetName\n\n            onClicked: {\n                form.resetFields([\"profile.name\"])\n                status.result = \"\"\n            }\n        }\n    }\n    EText {\n        id: status\n\n        property string result: \"\"\n\n        width: parent.width - 24\n        height: Math.max(18, implicitHeight)\n        text: form.validating ? ELocale.texts.Validating : result\n    }\n}\n"
+            }
+        ]
+    },
+    "ERadio": {
+        "name": "ERadio",
+        "firstIndex": 5,
+        "cases": [
+            {
+                "name": "ERadio",
+                "title": "DemoBusinessValues",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nColumn {\n    padding: 12\n    spacing: 12\n    width: parent.width\n\n    ERadio {\n        id: choice\n\n        value: 42\n        modelValue: 42\n        text: ELocale.texts.DemoBusinessValue\n    }\n    EText {\n        text: String(choice.modelValue)\n    }\n}\n"
+            },
+            {
+                "name": "ERadio",
+                "title": "DemoCustomIndicators",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nERadio {\n    optSize: 20\n    checked: true\n    color: \"#a855f7\"\n    text: ELocale.texts.DemoIndicator\n}\n"
+            }
+        ]
+    },
+    "ERadioButton": {
+        "name": "ERadioButton",
+        "firstIndex": 5,
+        "cases": [
+            {
+                "name": "ERadioButton",
+                "title": "DemoBusinessValues",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nColumn {\n    padding: 12\n    spacing: 12\n    width: parent.width\n\n    ERadioButton {\n        id: choice\n\n        value: 42\n        modelValue: 42\n        text: ELocale.texts.DemoBusinessValue\n    }\n    EText {\n        text: String(choice.modelValue)\n    }\n}\n"
+            }
+        ]
+    },
+    "ESteps": {
+        "name": "ESteps",
+        "firstIndex": 5,
+        "cases": [
+            {
+                "name": "ESteps",
+                "title": "DemoStepsSpacing",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nColumn {\n    padding: 12\n    width: parent.width\n\n    ESteps {\n        active: 1\n        space: \"30%\"\n        clickable: true\n        alignCenter: true\n        width: Math.min(600, parent.width - 24)\n        model: [{title: \"Create\"}, {title: \"Disabled\", disabled: true}, {title: \"Complete\"}]\n    }\n}\n"
+            }
+        ]
+    },
+    "ETabs": {
+        "name": "ETabs",
+        "firstIndex": 5,
+        "cases": [
+            {
+                "name": "ETabs",
+                "title": "DemoAsyncSwitch",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nColumn {\n    spacing: 16\n    width: parent.width\n\n    ETabs {\n        id: tabs\n\n        lazy: true\n        width: Math.min(480, parent.width)\n        beforeLeave: function() {\n            return new Promise(function(resolve) {\n                if (approval.running)\n                    approval.resolve(false)\n                approval.resolve = resolve\n                approval.restart()\n            })\n        }\n        model: [\n            {name: \"overview\", text: ELocale.texts.Overview, labelComponent: tag, contentComponent: pane},\n            {name: \"activity\", text: ELocale.texts.Activity, contentComponent: pane},\n            {name: \"settings\", text: ELocale.texts.Settings, contentComponent: pane},\n            {name: \"locked\", text: ELocale.texts.Archived, disabled: true}\n        ]\n\n        Component {\n            id: tag\n\n            ETag { text: ELocale.texts.Overview }\n        }\n        Component {\n            id: pane\n\n            EText {\n                text: parent.entry.text + ELocale.texts.IndependentTabContent\n            }\n        }\n        Timer {\n            id: approval\n\n            property var resolve\n\n            interval: 250\n\n            onTriggered: resolve(true)\n        }\n    }\n    EText {\n        width: parent.width\n        wrapMode: Text.WordWrap\n        text: ELocale.texts.DemoWaitBeforeSwitch\n    }\n}\n"
+            }
+        ]
+    },
+    "ETour": {
+        "name": "ETour",
+        "firstIndex": 5,
+        "cases": [
+            {
+                "name": "ETour",
+                "title": "DemoTourTheme",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nColumn {\n    padding: 12\n    spacing: 12\n    width: parent.width\n\n    EButton {\n        id: action\n\n        objectName: \"tourAction\"\n        text: ELocale.texts.ActionEntry\n\n        onClicked: tour.start()\n    }\n    EButton {\n        text: ELocale.texts.StartTour\n\n        onClicked: tour.start()\n    }\n    ETour {\n        id: tour\n\n        type: \"primary\"\n        showClose: false\n        objectName: \"tour\"\n        placement: \"right-start\"\n        steps: [\n            {target: action, title: ELocale.texts.ActionEntry, description: ELocale.texts.DemoFollowTarget,\n                nextButtonProps: {text: ELocale.texts.DemoContinue}, prevButtonProps: {visible: false}},\n            {title: ELocale.texts.Done, description: ELocale.texts.DemoCenteredStep}\n        ]\n    }\n}\n"
+            },
+            {
+                "name": "ETour",
+                "title": "DemoTourContent",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nColumn {\n    padding: 12\n    spacing: 12\n    width: parent.width\n\n    EButton {\n        id: action\n\n        objectName: \"tourAction\"\n        text: ELocale.texts.ActionEntry\n\n        onClicked: tour.start()\n    }\n    EButton {\n        text: ELocale.texts.StartTour\n\n        onClicked: tour.start()\n    }\n    ETour {\n        id: tour\n\n        objectName: \"tour\"\n        descriptionDelegate: EText {\n            wrapMode: Text.WordWrap\n            text: ELocale.texts.DemoCustomTourBody\n        }\n        headerDelegate: EText {\n            type: \"primary\"\n            text: ELocale.texts.DemoGuidePrefix + tour.step.title\n        }\n        indicatorsDelegate: EText {\n            type: \"success\"\n            text: (tour.currentStep + 1) + \" / \" + tour.stepCount\n        }\n        steps: [\n            {target: action, title: ELocale.texts.ActionEntry, description: ELocale.texts.DemoFollowTarget},\n            {title: ELocale.texts.Done, description: ELocale.texts.DemoCenteredStep}\n        ]\n    }\n}\n"
+            },
+            {
+                "name": "ETour",
+                "title": "DemoTourScroll",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nColumn {\n    padding: 12\n    spacing: 12\n    width: parent.width\n\n    EButton {\n        id: action\n\n        objectName: \"tourAction\"\n        text: ELocale.texts.ActionEntry\n\n        onClicked: tour.start()\n    }\n    EButton {\n        text: ELocale.texts.StartTour\n\n        onClicked: tour.start()\n    }\n    EScrollbar {\n        height: 240\n        width: Math.min(600, parent.width - 24)\n\n        Flickable {\n            clip: true\n            contentHeight: 1000\n            contentWidth: width\n            boundsBehavior: Flickable.StopAtBounds\n\n            EButton {\n                id: distant\n\n                x: 12\n                y: 1000 - height - 12\n                text: ELocale.texts.DemoDistantAction\n            }\n        }\n    }\n    ETour {\n        id: tour\n\n        objectName: \"tour\"\n        scrollIntoViewOptions: ({block: \"center\", inline: \"nearest\", behavior: \"smooth\"})\n        steps: [{target: distant, title: ELocale.texts.DemoTourScroll,\n            description: ELocale.texts.DemoTrackTarget}]\n    }\n}\n"
+            }
+        ]
+    },
+    "ETree": {
+        "name": "ETree",
+        "firstIndex": 6,
+        "cases": [
+            {
+                "name": "ETree",
+                "title": "DemoEditTree",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nColumn {\n    padding: 12\n    spacing: 12\n    width: parent.width\n\n    ETree {\n        id: tree\n\n        lazy: true\n        height: 220\n        showCheckbox: true\n        width: parent.width - 24\n        model: [{id: \"root\", label: ELocale.texts.DemoLoadOnDemand}]\n        load: function(node, resolve) {\n            request.resolve = resolve\n            request.restart()\n        }\n\n        Timer {\n            id: request\n\n            property var resolve\n\n            interval: 350\n\n            onTriggered: resolve([\n                {id: \"root-1\", label: ELocale.texts.DemoLoadedNode, isLeaf: true},\n                {id: \"root-2\", label: ELocale.texts.DemoAnotherNode, isLeaf: true}\n            ])\n        }\n    }\n    EButton {\n        property int count: 0\n\n        enabled: !tree.isLoading(\"root\")\n        text: ELocale.texts.DemoAppendNode\n\n        onClicked: {\n            tree.append({id: \"extra-\" + ++count, label: \"New node\", isLeaf: true}, \"root\")\n            tree.setExpanded(\"root\", true)\n        }\n    }\n}\n"
+            }
+        ]
+    },
+    "ETreeSelect": {
+        "name": "ETreeSelect",
+        "firstIndex": 5,
+        "cases": [
+            {
+                "name": "ETreeSelect",
+                "title": "DemoLazyChildren",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nETreeSelect {\n    lazy: true\n    multiple: true\n    showCheckbox: true\n    defaultExpandAll: false\n    width: Math.min(480, parent.width)\n    data: [{value: \"remote\", label: ELocale.texts.DemoExpandToLoad}]\n    load: function(node, resolve) {\n        request.resolve = resolve\n        request.restart()\n    }\n\n    Timer {\n        id: request\n\n        property var resolve\n\n        interval: 300\n\n        onTriggered: resolve([{leaf: true, value: \"loaded\", label: \"Qt Widgets\"}])\n    }\n}\n"
             }
         ]
     }

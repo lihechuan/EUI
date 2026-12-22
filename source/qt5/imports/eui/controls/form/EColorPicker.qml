@@ -60,11 +60,14 @@ EButton {
     onClicked: show()
     onEnabledChanged: if (!enabled)
         colorPopup.close()
-    onValueChanged: if (colorPanel)
+    onValueChanged: if (colorPanel && !colorPopup.formatting)
         colorPanel.value = value
 
     PickerPopup {
         id: colorPopup
+
+        property bool formatting: false
+        property string previousFormat: ""
 
         padding: 0
         contentItem: FormControls.EColorPickerPanel {
@@ -87,6 +90,7 @@ EButton {
                 control.canceled()
                 colorPopup.close()
             }
+            Component.onCompleted: colorPopup.previousFormat = colorFormat
             onActiveChanged: function(value) { control.activeChanged(value) }
             onConfirmed: function(value) {
                 control.confirmed(value)
@@ -96,6 +100,17 @@ EButton {
                 control.value = colorPanel.value
                 control.picked(value)
                 control.changed(control.value)
+            }
+            onColorFormatChanged: {
+                if (!colorPopup.previousFormat)
+                    return
+                const current = parseColor(control.value, colorPopup.previousFormat)
+                colorPopup.previousFormat = colorFormat
+                if (current) {
+                    colorPopup.formatting = true
+                    control.value = formattedColor(current)
+                    colorPopup.formatting = false
+                }
             }
         }
 

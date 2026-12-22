@@ -182,6 +182,11 @@ ExamplePage {
                 "name": "EWizard",
                 "title": "WizardDisabledExample",
                 "code": "import EUI 1.0\nimport QtQuick 2.15\nimport QtQuick.Controls 2.15\n\nEWizard {\n    id: wizard\n\n    width: Math.min(520, parent ? parent.width : 520)\n    model: [{title: ELocale.texts.WizardFirstStep, component: firstPage}, {title: ELocale.texts.WizardThirdStep, disabled: true},\n        {title: ELocale.texts.WizardSecondStep, component: reviewPage}]\n\n    Component {\n        id: firstPage\n\n        EInput { placeholderText: ELocale.texts.DesktopNameHint }\n    }\n    Component {\n        id: reviewPage\n\n        EText { text: ELocale.texts.WizardSecondStep }\n    }\n}\n"
+            },
+            {
+                "name": "EWizard",
+                "title": "DemoWizardLifecycle",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nColumn {\n    padding: 12\n    spacing: 12\n    width: parent.width\n\n    EWizard {\n        id: wizard\n\n        width: Math.min(620, parent.width - 24)\n        model: [{title: ELocale.texts.DemoWizardDetails, component: details},\n            {title: ELocale.texts.DemoWizardReview, component: review}]\n\n        onCompleted: status.text = ELocale.texts.Completed\n        onCanceled: status.text = ELocale.texts.DemoCanceled\n\n        Component {\n            id: details\n\n            Item {\n                EInput {\n                    width: parent.width\n                    placeholderText: ELocale.texts.EnterAName\n                    anchors.verticalCenter: parent.verticalCenter\n                }\n            }\n        }\n        Component {\n            id: review\n\n            EText {\n                wrapMode: Text.WordWrap\n                verticalAlignment: Text.AlignVCenter\n                text: ELocale.texts.DemoWizardReviewHint\n            }\n        }\n    }\n    EText {\n        id: status\n\n        width: parent.width - 24\n        height: Math.max(18, implicitHeight)\n    }\n    EButton {\n        text: ELocale.texts.Reset\n\n        onClicked: {\n            wizard.reset()\n            status.text = \"\"\n        }\n    }\n}\n"
             }
         ]
     }
@@ -197,8 +202,8 @@ ExamplePage {
 
             property var definition: modelData
 
-            exampleCount: 5
             componentName: definition.name
+            exampleCount: definition.cases.length
 
             Column {
                 readonly property string code: ""

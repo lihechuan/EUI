@@ -39,6 +39,7 @@
         <file>qml/component/FeedbackExamples.qml</file>
         <file>qml/component/FormExamples.qml</file>
         <file>qml/component/GalleryStyle.qml</file>
+        <file>qml/component/GalleryText.qml</file>
         <file>qml/component/IconGallery.qml</file>
         <file>qml/component/LayoutExamples.qml</file>
         <file>qml/component/MediaExamples.qml</file>

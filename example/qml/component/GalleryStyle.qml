@@ -27,6 +27,15 @@ QtObject {
     readonly property color selection: dark ? "#363639" : "#E2E3E8"
     readonly property color accentSoft: dark ? "#2B3650" : "#E7EEFF"
     readonly property string codeFamily: EDefaultConfig.secondaryFontFamily
+    readonly property var windowsLines: ({
+        12: {height: 17, ascent: 13},
+        13: {height: 19, ascent: 15},
+        14: {height: 20, ascent: 16},
+        16: {height: 21, ascent: 17},
+        18: {height: 24, ascent: 19},
+        20: {height: 27, ascent: 21},
+        30: {height: 39, ascent: 31}
+    })
     readonly property var componentIcons: ({
         EKnob: EIcons.CIRCLE_NUMBER_1,
         ECompare: EIcons.PICTURE,

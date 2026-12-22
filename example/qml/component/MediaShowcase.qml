@@ -29,8 +29,8 @@ Column {
                         id: player
 
                         height: 220
-                        autoPlay: false
                         source: source.text
+                        autoPlay: autoPlayBox.checked
                         width: Math.min(640, parent.width)
                     }
                     Flow {
@@ -53,6 +53,12 @@ Column {
 
                             onClicked: player.stop()
                         }
+                        ECheckBox {
+                            id: autoPlayBox
+
+                            objectName: "mediaAutoPlay"
+                            text: ELocale.texts.DemoAutoPlay
+                        }
                     }
                 }
             `)
@@ -71,8 +77,8 @@ Column {
                     id: player
 
                     height: 220
-                    autoPlay: false
                     source: source.text
+                    autoPlay: autoPlayBox.checked
                     width: Math.min(640, parent.width)
                 }
                 Flow {
@@ -94,6 +100,12 @@ Column {
                         text: ELocale.texts.Stop
 
                         onClicked: player.stop()
+                    }
+                    ECheckBox {
+                        id: autoPlayBox
+
+                        objectName: "mediaAutoPlay"
+                        text: ELocale.texts.DemoAutoPlay
                     }
                 }
             }
@@ -276,17 +288,26 @@ Column {
                     width: parent.width
 
                     EInput {
-                        id: source
+                        id: mediaPath
 
                         width: Math.min(480, parent.width)
                         placeholderText: ELocale.texts.EnterALocalFilePathOrMediaURL
+                        appendComponent: EButton {
+                            objectName: "loadMissingMedia"
+                            text: ELocale.texts.DemoMissingMedia
+
+                            onClicked: {
+                                mediaPath.text = "file:///eui-missing-media/example.mp4"
+                                player.play()
+                            }
+                        }
                     }
                     EMediaPlayer {
                         id: player
 
                         height: 220
                         autoPlay: false
-                        source: source.text
+                        source: mediaPath.text
                         width: Math.min(640, parent.width)
                     }
                     EText {
@@ -302,17 +323,26 @@ Column {
                 width: parent.width
 
                 EInput {
-                    id: source
+                    id: mediaPath
 
                     width: Math.min(480, parent.width)
                     placeholderText: ELocale.texts.EnterALocalFilePathOrMediaURL
+                    appendComponent: EButton {
+                        objectName: "loadMissingMedia"
+                        text: ELocale.texts.DemoMissingMedia
+
+                        onClicked: {
+                            mediaPath.text = "file:///eui-missing-media/example.mp4"
+                            player.play()
+                        }
+                    }
                 }
                 EMediaPlayer {
                     id: player
 
                     height: 220
                     autoPlay: false
-                    source: source.text
+                    source: mediaPath.text
                     width: Math.min(640, parent.width)
                 }
                 EText {

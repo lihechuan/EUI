@@ -110,6 +110,7 @@ SpinBox {
         return true
     }
 
+    padding: 6
     Keys.priority: Keys.BeforeItem
     Accessible.role: Accessible.SpinBox
     to: precision > 0 ? scaledNumber(numberTo) : 99

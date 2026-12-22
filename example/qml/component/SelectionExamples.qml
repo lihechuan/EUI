@@ -780,4 +780,5 @@ ExamplePage {
         }
     }
     SelectionShowcase { }
+    PrimeShowcase { names: ["EAutocomplete"] }
 }

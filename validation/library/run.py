@@ -118,6 +118,7 @@ def run(args):
                 HERE / "tst_desktop_gallery.qml",
                 HERE / "tst_gallery_navigation.qml",
                 HERE / "tst_gallery_matrix.qml",
+                HERE / "tst_gallery_scenarios.qml",
             ]
         )
         (ROOT / "build/primevue-completion").mkdir(parents=True, exist_ok=True)
@@ -145,6 +146,7 @@ def run(args):
                 "tst_desktop_gallery.qml",
                 "tst_gallery_navigation.qml",
                 "tst_gallery_matrix.qml",
+                "tst_gallery_scenarios.qml",
             )
             else args.runner
         )
@@ -154,6 +156,7 @@ def run(args):
             "tst_primevue_components.qml",
             "tst_gallery_navigation.qml",
             "tst_gallery_matrix.qml",
+            "tst_gallery_scenarios.qml",
         )
         if isolated:
             command = [

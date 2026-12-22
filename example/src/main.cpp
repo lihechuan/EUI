@@ -25,6 +25,12 @@
 
 int main(int argc, char *argv[])
 {
+#if defined(Q_OS_WIN) && QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+    // Keep Qt 5's synthesized DemiBold for Windows fonts without a semibold face.
+    const auto platform = qgetenv("QT_QPA_PLATFORM");
+    if (platform.isEmpty() || platform == "windows")
+        qputenv("QT_QPA_PLATFORM", "windows:fontengine=gdi");
+#endif
 #if defined(Q_OS_WIN64) && QT_VERSION == QT_VERSION_CHECK(5, 15, 2)
     // Qt 5.15.2 can write Win64 JIT unwind records into executable-only pages.
     qputenv("QV4_FORCE_INTERPRETER", "1");
@@ -106,6 +112,8 @@ int main(int argc, char *argv[])
     QFont interfaceFont = QGuiApplication::font();
     interfaceFont.setPixelSize(14);
     interfaceFont.setWeight(QFont::Normal);
+    if (QGuiApplication::platformName() == QStringLiteral("windows"))
+        interfaceFont.setHintingPreference(QFont::PreferNoHinting);
     app.setFont(interfaceFont);
     QObject *locale = engine.rootContext()->contextProperty(QStringLiteral("ELocale")).value<QObject *>();
     if (locale)

@@ -41,7 +41,7 @@ TextArea {
         if (!adaptiveHeight || autosize === false)
             return
 
-        height = automaticHeight
+        height = Math.round(automaticHeight)
     }
 
     function enforceLength() {
@@ -59,9 +59,9 @@ TextArea {
     selectByMouse: true
     wrapMode: Text.WrapAnywhere
     renderType: Text.QtRendering
-    implicitHeight: automaticHeight
     Accessible.name: placeholderText
     Accessible.role: Accessible.EditableText
+    implicitHeight: Math.round(automaticHeight)
     selectionColor: EPaletteManager.BasePalette.blue
     Accessible.description: control.validationMessage
     bottomPadding: topPadding + (showWordLimit ? 22 : 0)

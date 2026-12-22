@@ -179,4 +179,5 @@ ExamplePage {
         }
     }
     ExtendedNavigationShowcase { }
+    PrimeShowcase { names: ["EAnchor", "EBacktop"] }
 }

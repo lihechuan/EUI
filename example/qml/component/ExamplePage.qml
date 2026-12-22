@@ -111,7 +111,7 @@ Flickable {
                 width: parent.width - x
                 x: componentTile.visible ? 76 : 0
 
-                EText {
+                GalleryText {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     color: GalleryStyle.text
@@ -147,16 +147,16 @@ Flickable {
                         objectName: "galleryComponentIdentifier"
                     }
                 }
-                EText {
+                GalleryText {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     color: GalleryStyle.muted
                     text: control.description
                     font.pixelSize: GalleryStyle.bodySize
-                    lineHeight: GalleryStyle.bodyLineHeight
+                    lineSpacing: GalleryStyle.bodyLineHeight
                     visible: control.selectedComponent.length === 0
                 }
-                EText {
+                GalleryText {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     color: GalleryStyle.muted

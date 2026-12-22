@@ -62,13 +62,13 @@ Flickable {
             spacing: 6
             width: parent.width
 
-            EText {
+            GalleryText {
                 color: GalleryStyle.text
                 font.weight: Font.DemiBold
                 font.pixelSize: GalleryStyle.titleSize
                 text: ELocale.texts.EUIComponentPlayground
             }
-            EText {
+            GalleryText {
                 color: GalleryStyle.muted
                 objectName: "galleryOverviewSummary"
                 font.pixelSize: GalleryStyle.captionSize
@@ -82,7 +82,7 @@ Flickable {
             objectName: "galleryNewComponents"
             visible: control.newComponents.length > 0
 
-            EText {
+            GalleryText {
                 color: GalleryStyle.text
                 font.weight: Font.DemiBold
                 font.pixelSize: GalleryStyle.headingSize
@@ -135,7 +135,7 @@ Flickable {
                     }
                 }
 
-                EText {
+                GalleryText {
                     x: 20
                     y: 20
                     color: "#FFFFFF"
@@ -143,7 +143,7 @@ Flickable {
                     text: ELocale.texts.FeaturedComponents
                     font.pixelSize: GalleryStyle.headingSize
                 }
-                EText {
+                GalleryText {
                     x: 20
                     y: 45
                     color: "#DDE5FF"
@@ -258,7 +258,7 @@ Flickable {
                                         iconSource: featuredCard.entry.icon
                                     }
                                 }
-                                EText {
+                                GalleryText {
                                     elide: Text.ElideRight
                                     color: GalleryStyle.text
                                     width: parent.width - 46
@@ -268,14 +268,14 @@ Flickable {
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
                             }
-                            EText {
+                            GalleryText {
                                 width: parent.width
                                 wrapMode: Text.WordWrap
                                 color: GalleryStyle.muted
                                 height: Math.max(40, implicitHeight)
                                 text: featuredCard.entry.description
                                 font.pixelSize: GalleryStyle.bodySize
-                                lineHeight: GalleryStyle.bodyLineHeight
+                                lineSpacing: GalleryStyle.bodyLineHeight
                             }
                             Item {
                                 height: 110
@@ -296,7 +296,7 @@ Flickable {
                             Row {
                                 spacing: 6
 
-                                EText {
+                                GalleryText {
                                     color: featuredCard.entry.color
                                     text: ELocale.texts.OpenExample
                                     font.pixelSize: GalleryStyle.captionSize
@@ -327,7 +327,7 @@ Flickable {
             spacing: 16
             width: parent.width
 
-            EText {
+            GalleryText {
                 color: GalleryStyle.text
                 font.weight: Font.DemiBold
                 text: ELocale.texts.AllComponents
@@ -395,7 +395,7 @@ Flickable {
                                     width: parent.width - 54
                                     anchors.verticalCenter: parent.verticalCenter
 
-                                    EText {
+                                    GalleryText {
                                         width: parent.width
                                         elide: Text.ElideRight
                                         color: GalleryStyle.text
@@ -403,7 +403,7 @@ Flickable {
                                         font.weight: Font.DemiBold
                                         font.pixelSize: GalleryStyle.headingSize
                                     }
-                                    EText {
+                                    GalleryText {
                                         color: GalleryStyle.muted
                                         font.pixelSize: GalleryStyle.captionSize
                                         text: (category.group.children.length === 1 ? ELocale.texts.ComponentCount
@@ -463,7 +463,7 @@ Flickable {
                                                 anchors.horizontalCenter: parent.horizontalCenter
                                                 iconSource: control.componentIcons[categoryLink.entry.index] || EIcons.CUBE
                                             }
-                                            EText {
+                                            GalleryText {
                                                 y: 45
                                                 maximumLineCount: 2
                                                 width: parent.width
@@ -601,7 +601,7 @@ Flickable {
                     anchors.verticalCenter: parent.verticalCenter
                     iconSource: GalleryStyle.dark ? EIcons.MOON : EIcons.SUN
                 }
-                EText {
+                GalleryText {
                     color: GalleryStyle.text
                     font.pixelSize: GalleryStyle.captionSize
                     anchors.verticalCenter: parent.verticalCenter

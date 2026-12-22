@@ -1359,5 +1359,5 @@ ExamplePage {
         }
     }
     DataShowcase { }
-    PrimeShowcase { names: ["ETag"] }
+    PrimeShowcase { names: ["ETag", "ETree"] }
 }

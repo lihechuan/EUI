@@ -307,10 +307,9 @@ function translateCode(code, language) {
 }
 
 function examples(item, language) {
-  const result = [...(prime[item.name]?.cases || []), ...(core[item.name] || []), ...(desktop.find(entry => entry.name === item.name)?.cases || [])].map(sample => ({
-    title: locales[language][sample.title] || sample.title,
-    code: sample.code
-  }))
+  const group = prime[item.name]
+  const localize = sample => ({ title: locales[language][sample.title] || sample.title, code: sample.code })
+  const result = [...(core[item.name] || []), ...(desktop.find(entry => entry.name === item.name)?.cases || [])].map(localize)
   if (item.name === 'EECharts') {
     for (const [name, option] of Object.entries(charts)) result.push({
       title: chartLabels.get(name)?.[language] || name,
@@ -328,6 +327,11 @@ function examples(item, language) {
       assert(code, `Missing Gallery sample: ${item.name} ${match[2]}`)
       result.push({ title: locales[language][title?.[1]] || title?.[2] || item[language], code })
     }
+  }
+  if (group) {
+    const cases = group.cases.map(localize)
+    if (group.firstIndex) result.push(...cases)
+    else result.unshift(...cases)
   }
   const unique = new Map()
   for (const sample of result) {

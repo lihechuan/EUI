@@ -41,7 +41,7 @@ def prepare(source, destination):
         ('onError: control.failed(errorString)',
          'audioOutput: AudioOutput {\n            id: audioOutput\n        }\n'
          '        videoOutput: videoOutput\n\n'
-         '        onErrorOccurred: control.failed(errorString)\n'
+         '        onErrorOccurred: control.failed(player.errorString)\n'
          '        onSourceChanged: if (control.autoPlay) play()'),
     ):
         text = replace(text, before, after)

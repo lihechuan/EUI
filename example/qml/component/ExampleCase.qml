@@ -53,7 +53,7 @@ Item {
                     spacing: 6
                     width: parent.width - 74
 
-                    EText {
+                    GalleryText {
                         text: control.title
                         width: parent.width
                         wrapMode: Text.WordWrap
@@ -62,7 +62,7 @@ Item {
                         font.weight: Font.DemiBold
                         font.pixelSize: GalleryStyle.headingSize
                     }
-                    EText {
+                    GalleryText {
                         width: parent.width
                         wrapMode: Text.WordWrap
                         visible: text.length > 0
@@ -70,7 +70,7 @@ Item {
                         text: control.description
                         height: Math.round(implicitHeight)
                         font.pixelSize: GalleryStyle.bodySize
-                        lineHeight: GalleryStyle.bodyLineHeight
+                        lineSpacing: GalleryStyle.bodyLineHeight
                     }
                 }
             }
@@ -78,7 +78,7 @@ Item {
                 width: parent.width
                 color: GalleryStyle.preview
                 objectName: "galleryPreview"
-                height: Math.max(96, previewContent.implicitHeight + 48)
+                height: Math.max(96, Math.round(previewContent.implicitHeight) + 48)
 
                 ERectangle {
                     height: 1

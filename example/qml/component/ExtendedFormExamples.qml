@@ -929,9 +929,6 @@ ExamplePage {
                     accept: "image/*"
                     listType: "picture-card"
                     width: Math.min(520, parent.width)
-                    fileList: [{url: "qrc:/example/images/gallery/lake.jpg", name: "lake.jpg", status: "ready"},
-                        {url: "qrc:/example/images/gallery/tree.jpg", name: "tree.jpg", status: "ready"},
-                        {url: "qrc:/example/images/gallery/ocean.jpg", name: "ocean.jpg", status: "ready"}]
                     tipDelegate: Component {
                         EText {
                             wrapMode: Text.WordWrap
@@ -950,6 +947,9 @@ ExamplePage {
                             cancelled = true
                         }}
                     }
+                    fileList: [{url: "qrc:/example/images/gallery/lake.jpg", name: "lake.jpg", status: "ready"},
+                        {url: "qrc:/example/images/gallery/tree.jpg", name: "tree.jpg", status: "ready"},
+                        {url: "qrc:/example/images/gallery/ocean.jpg", name: "ocean.jpg", status: "ready"}]
                     defaultDelegate: Component {
                         Row {
                             spacing: 8
@@ -1293,5 +1293,5 @@ ExamplePage {
         }
     }
     ExtendedFormShowcase { }
-    PrimeShowcase { names: ["ETransfer"] }
+    PrimeShowcase { names: ["ETransfer", "ECascader", "EColorPicker", "EColorPickerPanel", "ETreeSelect"] }
 }

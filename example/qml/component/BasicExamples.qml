@@ -519,6 +519,7 @@ ExamplePage {
                         wrapMode: Text.WordWrap
                         color: GalleryStyle.text
                         objectName: "galleryTextBody"
+                        height: Math.round(implicitHeight)
                         text: ELocale.texts.ClearHierarchyMakesContentEasierToScanA
                     }
                     ERectangle {
@@ -532,6 +533,7 @@ ExamplePage {
                         width: parent.width
                         wrapMode: Text.WordWrap
                         color: GalleryStyle.muted
+                        height: Math.round(implicitHeight)
                         text: ELocale.texts.UpdatedToday1MinRead
                     }
                 }

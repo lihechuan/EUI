@@ -41,15 +41,15 @@ Item {
         spacing: 16
         width: parent.width
 
-        EText {
+        GalleryText {
             width: parent.width
             wrapMode: Text.WordWrap
             color: GalleryStyle.muted
             height: Math.round(implicitHeight)
             objectName: "galleryIconDescription"
             font.pixelSize: GalleryStyle.bodySize
-            lineHeight: GalleryStyle.bodyLineHeight
             lineHeightMode: Text.ProportionalHeight
+            lineSpacing: GalleryStyle.bodyLineHeight
             text: ELocale.texts.ClickAnIconToCopyItsEIconsName
         }
         Row {
@@ -68,7 +68,7 @@ Item {
                     iconGrid.positionViewAtBeginning()
                 }
             }
-            EText {
+            GalleryText {
                 color: GalleryStyle.muted
                 objectName: "galleryIconResultCount"
                 font.pixelSize: GalleryStyle.captionSize
@@ -131,7 +131,7 @@ Item {
                         iconSource: tile.entry.value
                         color: tile.selected ? GalleryStyle.accent : GalleryStyle.text
                     }
-                    EText {
+                    GalleryText {
                         font.bold: false
                         maximumLineCount: 2
                         width: parent.width
@@ -192,7 +192,7 @@ Item {
                         color: GalleryStyle.accent
                         iconSource: control.selectedIcon ? control.selectedIcon.value : 0
                     }
-                    EText {
+                    GalleryText {
                         text: control.reference
                         color: GalleryStyle.text
                         width: parent.width - 44
@@ -224,7 +224,7 @@ Item {
                         onClicked: control.copyIcon(control.selectedIcon, true)
                     }
                 }
-                EText {
+                GalleryText {
                     width: parent.width
                     text: control.feedback
                     visible: text.length > 0

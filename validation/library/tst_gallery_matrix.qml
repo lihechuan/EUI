@@ -12,6 +12,12 @@ TestCase {
         ELocale.language = "zh"
     }
 
+    function test_windowsTypography_data() {
+        return [{tag: "EButton", panel: 153, preview: 208},
+            {tag: "EInput", panel: 202, preview: 257},
+            {tag: "ETable", panel: 153, preview: 275}]
+    }
+
     function test_navigationFonts_data() {
         return [{tag: "light-zh", dark: false, language: "zh"},
             {tag: "dark-zh", dark: true, language: "zh"},
@@ -174,6 +180,33 @@ TestCase {
             }
         }
         verify(ink > 5, "Navigation text must remain painted after hover: " + ink)
+    }
+
+    function test_windowsTypography(data) {
+        if (Qt.platform.os !== "windows" || EDefaultConfig.primaryFontFamily !== "Microsoft YaHei UI")
+            skip("Reference typography requires Microsoft YaHei UI on Windows")
+        ELocale.language = "zh"
+        const entry = exampleCatalog.find(data.tag)
+        const definition = Qt.createComponent("../../example/qml/component/" + entry.source)
+        tryCompare(definition, "status", Component.Ready)
+        const page = createTemporaryObject(definition, testCase, {width: 1040, height: 756, selectedComponent: data.tag})
+        verify(page !== null, definition.errorString())
+        tryVerify(function() { return findChild(page, "galleryPreview") !== null })
+        verify(waitForItemPolished(page))
+        const title = findChild(page, "galleryComponentTitle")
+        const panels = descendants(page).filter(function(item) {
+            return item.objectName === "galleryExamplePanel" && item.visible && item.border.width > 0
+        })
+        panels.sort(function(left, right) {
+            return left.mapToItem(page.contentItem, 0, 0).y - right.mapToItem(page.contentItem, 0, 0).y
+        })
+        verify(panels.length > 0)
+        const preview = findChild(panels[0], "galleryPreview")
+        compare(title.height, 39)
+        compare(title.baselineOffset, 31)
+        compare(panels[0].mapToItem(page.contentItem, 0, 0).y, data.panel)
+        compare(preview.mapToItem(page.contentItem, 0, 0).y, data.preview)
+        definition.destroy()
     }
 
     function test_resize(data) {

@@ -194,13 +194,13 @@ EApplicationWindow {
                     spacing: 3
                     visible: window.navigationExpanded
 
-                    EText {
+                    GalleryText {
                         font.pixelSize: 18
                         text: "EUI Gallery"
                         color: GalleryStyle.text
                         font.weight: Font.DemiBold
                     }
-                    EText {
+                    GalleryText {
                         color: GalleryStyle.muted
                         text: ELocale.texts.EUIComponentLibrary
                         font.pixelSize: GalleryStyle.captionSize
@@ -263,7 +263,7 @@ EApplicationWindow {
                             color: GalleryStyle.accent
                             anchors.verticalCenter: parent.verticalCenter
                         }
-                        EText {
+                        GalleryText {
                             color: GalleryStyle.text
                             text: overviewButton.text
                             visible: window.navigationExpanded
@@ -334,7 +334,7 @@ EApplicationWindow {
                                             anchors.verticalCenter: parent.verticalCenter
                                             iconSource: GalleryStyle.groupIcon(category.group.index)
                                         }
-                                        EText {
+                                        GalleryText {
                                             x: 28
                                             elide: Text.ElideRight
                                             color: GalleryStyle.text
@@ -406,7 +406,7 @@ EApplicationWindow {
                                                 }
                                             }
                                             contentItem: Item {
-                                                EText {
+                                                GalleryText {
                                                     font.bold: false
                                                     elide: Text.ElideRight
                                                     text: entryButton.text
@@ -477,7 +477,7 @@ EApplicationWindow {
                                 }
                             }
                         }
-                        EText {
+                        GalleryText {
                             width: parent.width
                             wrapMode: Text.WordWrap
                             color: GalleryStyle.muted
@@ -537,13 +537,13 @@ EApplicationWindow {
                         visible: window.navigationExpanded
                         anchors.verticalCenter: parent.verticalCenter
 
-                        EText {
+                        GalleryText {
                             color: GalleryStyle.text
                             text: "Qt \u00b7 Desktop"
                             font.pixelSize: GalleryStyle.bodySize
                             Accessible.description: "Qt Quick \u00b7 QML"
                         }
-                        EText {
+                        GalleryText {
                             color: GalleryStyle.muted
                             objectName: "galleryVersion"
                             font.pixelSize: GalleryStyle.captionSize

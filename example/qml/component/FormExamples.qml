@@ -926,5 +926,5 @@ ExamplePage {
         }
     }
     FormShowcase { }
-    PrimeShowcase { names: ["EInput", "EFormItem"] }
+    PrimeShowcase { names: ["EInput", "EFormItem", "ECheckBox", "ECheckBoxButton", "EForm", "ERadio", "ERadioButton"] }
 }

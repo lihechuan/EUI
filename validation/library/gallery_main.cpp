@@ -40,6 +40,8 @@ void GallerySetup::qmlEngineAvailable(QQmlEngine *engine)
     QFont interfaceFont = QGuiApplication::font();
     interfaceFont.setPixelSize(14);
     interfaceFont.setWeight(QFont::Normal);
+    if (QGuiApplication::platformName() == QStringLiteral("windows"))
+        interfaceFont.setHintingPreference(QFont::PreferNoHinting);
     QGuiApplication::setFont(interfaceFont);
     auto *data = new ExampleData(engine);
     auto *catalog = new ExampleCatalog(engine);
@@ -58,6 +60,12 @@ void GallerySetup::qmlEngineAvailable(QQmlEngine *engine)
 
 int main(int argc, char **argv)
 {
+#if defined(Q_OS_WIN) && QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+    // Keep Qt 5's synthesized DemiBold for Windows fonts without a semibold face.
+    const auto platform = qgetenv("QT_QPA_PLATFORM");
+    if (platform.isEmpty() || platform == "windows")
+        qputenv("QT_QPA_PLATFORM", "windows:fontengine=gdi");
+#endif
 #if defined(Q_OS_WIN64) && QT_VERSION == QT_VERSION_CHECK(5, 15, 2)
     qputenv("QV4_FORCE_INTERPRETER", "1");
 #endif

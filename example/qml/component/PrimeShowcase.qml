@@ -43,7 +43,7 @@ Column {
 
                         code: definition.code
                         title: ELocale.texts[definition.title]
-                        objectName: "showcase" + section.componentName + index
+                        objectName: "showcase" + section.componentName + ((section.definition.firstIndex || 0) + index)
 
                         Item {
                             id: preview

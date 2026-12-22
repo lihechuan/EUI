@@ -809,4 +809,5 @@ ExamplePage {
         }
     }
     LayoutShowcase { }
+    PrimeShowcase { names: ["EConfigProvider"] }
 }

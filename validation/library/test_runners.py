@@ -55,6 +55,7 @@ class RunnerTests(unittest.TestCase):
                 "tst_primevue_components.qml",
                 "tst_gallery_navigation.qml",
                 "tst_gallery_matrix.qml",
+                "tst_gallery_scenarios.qml",
             ):
                 matrix = next(
                     command for command in commands if any(str(value).endswith(suite) for value in command)

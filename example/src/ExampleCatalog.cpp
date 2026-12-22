@@ -45,9 +45,9 @@ constexpr Entry VisualItems[] = {
     {"EClip", "VisualEffectsExamples.qml", "圆角裁剪", "Rounded clip"},
     {"EBorderBeam", "AntDesignExamples.qml", "边框流光", "Border beam"},
     {"ERipple", "PrimeVueExamples.qml", "涟漪", "Ripple", false, "1.3.0"},
-    {"TokyoScene", "Quick3DExamples.qml", "3D 动画", "3D animation", true},
     {"EParallaxView", "VisualEffectsExamples.qml", "视差滚动", "Parallax view"},
     {"EAnimateOnScroll", "PrimeVueExamples.qml", "滚动动画", "Animate on scroll", false, "1.3.0"},
+    {"TokyoScene", "Quick3DExamples.qml", "3D 动画", "3D animation", true},
 };
 
 constexpr Entry FeedbackItems[] = {

@@ -32,7 +32,7 @@ Item {
         spacing: 20
         width: parent.width
 
-        EText {
+        GalleryText {
             text: control.title
             width: parent.width
             wrapMode: Text.WordWrap
@@ -41,14 +41,14 @@ Item {
             visible: control.titleVisible
             font.pixelSize: GalleryStyle.sectionSize
         }
-        EText {
+        GalleryText {
             width: parent.width
             wrapMode: Text.WordWrap
             visible: text.length > 0
             color: GalleryStyle.muted
             height: Math.round(implicitHeight)
             font.pixelSize: GalleryStyle.bodySize
-            lineHeight: GalleryStyle.bodyLineHeight
+            lineSpacing: GalleryStyle.bodyLineHeight
             text: control.introduction.length > 0 ? control.introduction : control.description
         }
         ERectangle {
@@ -79,7 +79,7 @@ Item {
                         color: GalleryStyle.accent
                         anchors.verticalCenter: parent.verticalCenter
                     }
-                    EText {
+                    GalleryText {
                         x: 50
                         elide: Text.ElideRight
                         color: GalleryStyle.text
@@ -94,7 +94,7 @@ Item {
                     width: parent.width
                     objectName: "galleryPreview"
                     color: control.code.length > 0 ? GalleryStyle.preview : "transparent"
-                    height: control.code.length > 0 ? Math.max(96, exampleContent.implicitHeight + 48)
+                    height: control.code.length > 0 ? Math.max(96, Math.round(exampleContent.implicitHeight) + 48)
                         : exampleContent.implicitHeight
 
                     ERectangle {

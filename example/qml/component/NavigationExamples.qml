@@ -223,5 +223,5 @@ ExamplePage {
         }
     }
     NavigationShowcase { }
-    PrimeShowcase { names: ["EDropdown"] }
+    PrimeShowcase { names: ["EDropdown", "EBreadcrumb", "ESteps", "ETabs"] }
 }

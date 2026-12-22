@@ -414,7 +414,10 @@ Control {
         if (!internal.format)
             return
         const parsed = parseColor(value, internal.format)
+        const original = internal.editing ? parseColor(internal.originalValue, internal.format) : null
         internal.format = colorFormat
+        if (original)
+            internal.originalValue = formattedColor(original)
         if (parsed)
             value = formattedColor(parsed)
     }
