@@ -174,7 +174,9 @@ QObject::connect(form, &EUI::EForm::submitted, form,
 
 表格导入、导出和保存 PDF 时，请用 `QUrl::fromLocalFile(path)` 构造本地文件 URL。文件名中的 `#` 会自动编码。带查询参数或片段的 `file:` 地址会被拒绝，原文件和表格数据保持不变。
 
-### 4.3 时间选择、开关与穿梭框
+### 4.3 数值框、时间选择、开关与穿梭框
+
+使用 `ESpinBox` 的前缀和后缀控件时，把同一控件从一侧移到另一侧只会占用一份空间。若要在 `ParentChange`、`Show` 或 `Hide` 回调中销毁控件或数值框，请调用 `deleteLater()`，让 Qt 先完成当前事件分发。
 
 调用 `ETimeSelect::setEditable(true)` 后，可以输入时间并按回车或移走焦点来确认。只接受 `timeOptions()` 中列出的时间。列表外的输入会恢复原值，不会添加选项。显示格式由 `setFormat()` 控制，选中后的 `value()` 使用 `HH:mm`。
 
@@ -258,7 +260,7 @@ button->setLoading(true);
 
 在 Gallery 中搜索 `EImage`，点击示例中的图片打开预览。
 
-![Qt Widgets Gallery 中的图片加载与预览示例](screenshots/1.4.1/image-zh.png)
+![Qt Widgets Gallery 中的图片加载与预览示例](screenshots/1.5.0/image-zh.png)
 
 `EImage` 和 `EImageViewer` 的 `downloadPreview(destination)` 接受本地路径或通过 `QUrl::fromLocalFile(path).toString()` 构造的地址。保存网络图片时，可用 `downloadBusy()` 查询状态。收到 `downloaded` 后即可读取文件。下载失败会发出 `downloadFailed`，保留原文件，允许重试。
 
@@ -288,14 +290,18 @@ app->modal()->confirm(QStringLiteral("继续操作？"), QStringLiteral("确认"
 
 在左侧搜索中文、英文名称或类型名称。右上角切换语言和明暗主题。示例下方提供 C++ 用法和该组件的公开接口声明；继承的标准 QWidget 接口见 Qt 文档。
 
-152 个组件页面共提供 872 组示例，涵盖原版静态和动态示例的 C++ 实现。以按钮为例，按以下步骤将示例用到自己的应用中。
+在 `EBacktop` 的“切换回顶目标”示例中，先切换到列表 B，再点击回顶按钮。列表 A 会保留原来的滚动位置。再次切换即可控制列表 A。
+
+在 `EMediaPlayer` 的错误示例中，点击“加载不存在的文件”查看错误，再清空地址。清空后时长归零，错误提示消失。输入可播放的媒体 URL 即可重新加载。
+
+Gallery v1.5.0 在 204 个组件页面中提供 1,136 组可运行的 C++ 示例。以按钮为例，按以下步骤将示例用到自己的应用中。
 
 1. 搜索 `EButton`，在“基础用法”中查看不同样式的按钮。
 2. 点击预览下方的“显示源代码”，对照按钮样式查看 C++ 调用。
 3. 点击“复制源码”，将代码放入自己的窗口，替换父控件和按钮文字。
 4. 对照页面下方的 API，将按钮的 `clicked` 信号连接到应用的处理函数。
 
-![按钮页展开的 C++ 源码面板和复制源码按钮](screenshots/1.4.1/source-zh.png)
+![按钮页展开的 C++ 源码面板和复制源码按钮](screenshots/1.5.0/source-zh.png)
 
 可在[功能截图](screenshots/README.md)中查看其他示例的明暗主题，验证范围见[迁移说明](migration.zh-CN.md)。
 
@@ -313,6 +319,56 @@ app->modal()->confirm(QStringLiteral("继续操作？"), QStringLiteral("确认"
 点击右上角“检查更新”。Gallery 从 [EUI-QtWidgets 发行版](https://github.com/lihechuan/EUI-QtWidgets/releases)查找与系统、架构和 Qt 主版本匹配的免安装包，按 `SHA256SUMS.txt` 验证下载文件并解压到临时目录。更新时请保留应用所在目录的写权限。新程序启动后会发送确认，未收到确认时更新器会回滚。
 
 源码构建请同步仓库后重新编译。安装包与免安装包的文件结构见[发布流程](release-process.zh-CN.md)。
+
+### 新增组件和示例
+
+Gallery v1.5.0 新增 52 个组件和 264 个交互示例，增强了 4 个已有组件。下载适合当前平台的安装包或免安装包，在 Gallery 中搜索下列类型名称即可查看示例、接口和源码。
+
+| 目标 | 组件 |
+| --- | --- |
+| 录入和校验 | `EFormList` `ESchemaForm` `ERangeInput` `EFilterBuilder` `EPropertyGrid` `ESettingCard` |
+| 级联和多列选择 | `ECascaderPanel` `EWheelPicker` `EMultiColumnSelect` `EFontPicker` |
+| 按钮、浮层和导航 | `EButtonGroup` `ETrigger` `EOverflowList` `ETagGroup` `EBottomNavigation` `ELoadingBar` |
+| 内容排版 | `EHighlight` `EKbd` `ERelativeTime` `EMarquee` `EMarkdown` `EEquation` `ELottie` |
+| 评论与对话 | `EComment` `EChatView` `EChatInput` |
+| 图像与标签 | `EImageCropper` `ESignature` `EBarcode` |
+| 工作区布局 | `EResizeBox` `EDragMove` `EDockManager` `EMdiArea` `ERibbon` `EStatusBar` `ESystemTrayIcon` `EUndoView` |
+| 代码与文件 | `EFileExplorer` `ECodeEditor` `EDiffViewer` `ELogViewer` `EJsonViewer` |
+| 文档 | `EBlockEditor` `EDocumentEditor` `EPrintPreview` `EPdfViewer` |
+| 数据分析与规划 | `EDashboardLayout` `EPivotPanel` `ESpreadsheet` `EGantt` `EDiagram` `EMapView` |
+
+**为现有控件启用新功能**
+
+- `EColorPicker` 调用 `setGradientEnabled(true)`，再用 `setGradient(stops, angle)` 传入至少两个包含 `position` 和 `color` 的色标。位置范围为 0 到 1。
+- `EStatistic` 设置 `setAnimated(true)`、`setStartValue(0)` 和 `setDuration(600)` 后再改变数值。时长以毫秒为单位。
+- `EFloatButtonGroup` 通过 `setArc(true)` 开启圆弧展开。半径、起始角和扫过的角度分别由 `setArcRadius`、`setStartAngle`、`setSpanAngle` 控制。
+- `EText` 调用 `setGradientColors({"#409eff", "#67c23a"})` 设置单行文字渐变，传入空列表可恢复原色。
+
+**试用单元格重算**
+
+在已有的 QWidget 父控件中创建表格。B1 初始结果为 42。将 A1 改为 8，B1 会更新为 56。
+
+```cpp
+#include <EUI.h>
+
+auto *sheet = new EUI::ESpreadsheet(parent);
+sheet->setCell("A1", 6);
+sheet->setCell("A2", 7);
+sheet->setCell("B1", "=A1*A2");
+const double total = sheet->cellValue("B1").toDouble();
+```
+
+单元格采用 A1 地址。`=Sheet1!B1` 读取另一张表的单元格，`=SUM(Sheet1!A1:A3)` 对该表的一段区域求和。表名含空格时用单引号括起，例如 `=SUM('Q1 Orders'!B2:B8)`。表名中的单引号写两次。支持四则运算、括号、`SUM`、`AVERAGE`、`MIN`、`MAX`、`COUNT`、`PRODUCT`、`MEDIAN`、`ABS`、`SQRT` 和 `ROUND`。引用也可写成 `$A$1`、`A$1` 或 `$A1`。例如 `=ROUND(MEDIAN(A1:A5), 2)` 会把中位数保留两位小数。`ROUND` 的第二个参数为 -15 至 15 的整数，负数表示舍入到十位、百位等。单元格引用形成环时会显示 `#CYCLE!`，计算超过限制时显示 `#LIMIT!`。
+
+**格式与运行环境**
+
+- `EDocumentEditor` 支持 DOCX 段落、基础文字样式、页眉页脚和矩形表格。单元格可跨行、跨列合并，支持多段文字和换行。导出时使用等宽列和统一边框。单表最多 63 列，每份文档按合并前的网格计算，最多 10,000 格。嵌套表格、不规则合并、嵌入图片和编号不保证保真。导入后请检查 `partialImport`，出现提示时另存副本。编辑内容含无法保存的表格结构时，保存会失败并保留已有文件。可用 `EPrintPreview` 检查分页再导出 PDF。
+- `EFileExplorer` 只读浏览指定根目录。使用本地文件 URL，并在应用中明确选择根目录。`ESystemTrayIcon` 需要桌面环境提供系统托盘。
+- `EBarcode` 默认使用 EAN-13。用 `setFormat()` 选择 `EAN-13`、`EAN-8` 或 `UPC-A`，分别输入 12、7 或 11 位数字即可补齐校验位，也可输入完整条码进行校验。用字符串传递数字以保留前导零。`ESignature` 保存手写笔迹图像。
+- `EEquation` 支持上下标、分数、带指数的根式、希腊字母、常用函数和关系符号。例如 `\sqrt[3]{x}`、`\bar{y}`、`\underline{z}` 与 `\text{m/s}`。在 QML 或 C++ 字符串里需要把反斜杠写成 `\\`。`\text` 内只接受不含反斜杠或花括号的普通文字。遇到未支持的 TeX 指令时检查 `errorString`。
+- `ELottie` 可播放实色、形状和空图层，支持关键帧与最多 32 级父子变换。每层可带一个闭合、不反转、完全不透明的静态加法蒙版。动态蒙版、遮罩图层和特效不受支持。父图层缺失或出现循环引用时加载失败。
+- `EMapView` 显示本地 GeoJSON 点、线、多边形及对应的多对象类型，支持 `FeatureCollection` 和 `GeometryCollection`。坐标按经度、纬度排列。点标记优先显示 `properties.label`，其次是 `properties.name`。点击标记可通过 `markerClicked` 读取属性。隐藏图层会隐藏对应标记。组件不请求在线底图。
+- `EPdfViewer::supported()` 返回 Qt PDF 后端是否可用。安装与编译工具链匹配的 Qt PDF 开发文件后重新配置 CMake。DOCX 读写需要匹配的 Qt 私有 ZIP 头文件。
 
 ## 6. 常见问题
 

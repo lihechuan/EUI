@@ -29,8 +29,6 @@ const editions = [
 ]
 const widgetDeclarations = JSON.parse(read('website/content/qtwidgets/components.json'))
 const development = JSON.parse(read('website/content/qtwidgets/development.json'))
-const widgetAdditions = Object.keys(development.components).filter(name => !widgetDeclarations[name])
-const widgetUpdates = Object.keys(development.components).filter(name => widgetDeclarations[name])
 const usage = JSON.parse(read('website/content/development.json'))
 const developmentCount = Object.values(development.components).reduce((count, item) => count + item.count, 0)
 assert.deepEqual(Object.keys(usage).sort(), Object.keys(development.components).sort(), 'Check the development component descriptions')
@@ -50,7 +48,10 @@ const groups = [...catalog.matchAll(/\{sizeof\((\w+)\) \/ sizeof\(Entry\), "(\w+
 assert(groups.length && groups.every(group => group.items?.length), 'The Gallery catalog format has changed')
 const components = groups.flatMap(group => group.items.filter(item => !item.demo).map(item => ({ ...item, group })))
 assert.equal(new Set(components.map(item => item.name)).size, components.length, 'Duplicate Gallery component')
-assert.deepEqual([...Object.keys(widgetDeclarations), ...widgetAdditions].sort(), components.map(item => item.name).sort(), 'Check the Widgets component snapshot')
+const widgetAdditions = components.filter(item => item.introducedIn === version).map(item => item.name)
+const widgetUpdates = Object.keys(development.components).filter(name => !widgetAdditions.includes(name))
+assert.deepEqual(Object.keys(widgetDeclarations).sort(), components.map(item => item.name).sort(), 'Check the Widgets component snapshot')
+assert(widgetAdditions.every(name => development.components[name]), 'Check examples for newly introduced components')
 for (const item of components) assert(api[item.name]?.properties, `Missing API: ${item.name}`)
 
 const qmlTypes = new Map([...read(`${moduleRoot}/qmldir`).matchAll(/^(?:internal )?(\w+)(?: 1\.0)? (controls\/.*\.qml)$/gm)]
@@ -124,8 +125,8 @@ function guidePages(language, edition, quickStart) {
     if (route === '/guide/gallery') {
       const updates = prefix + '/guide/development'
       const info = language === 'zh'
-        ? `[v${version} 开发版组件与示例](${updates}) 介绍 ${components.length} 个组件页面中的 ${widgetAdditions.length} 个新组件和 ${widgetUpdates.length} 项增强。v${releases[edition.id]} 下载包保留发行时的功能。`
-        : `[Explore ${widgetAdditions.length} new components and ${widgetUpdates.length} enhancements](${updates}) in the ${components.length}-page v${version} development catalog. Downloads for v${releases[edition.id]} retain the features of that release.`
+        ? `[v${version} 新增组件与示例](${updates}) 介绍 ${widgetAdditions.length} 个新组件和 ${widgetUpdates.length} 项增强。[下载 Gallery](/versions#${edition.id})，浏览 ${components.length} 个组件页面。`
+        : `[Explore ${widgetAdditions.length} new components and ${widgetUpdates.length} enhancements in v${version}](${updates}). [Download the Gallery](/en/versions#${edition.id}) to browse all ${components.length} component pages.`
       body = body.replace(/^(# .+)$/m, `$1\n\n${info}`)
     }
     page(prefix + route, editionNavigation(language, edition.path, route) + body, source, meta)
@@ -142,8 +143,8 @@ function developmentPage(language, edition) {
   const orgChart = `${prefix}/components/EOrgChart`
   let body = editionNavigation(language, edition.path, route)
   body += zh
-    ? `# 开发版组件与示例\n\n${edition.label} 的 v${version} 开发版包含 **${widgetAdditions.length} 个新组件**和 **${widgetUpdates.length} 项增强**，共 ${developmentCount} 个新增示例。使用包含这些功能的源码[构建 Gallery](${root}/guide/build)。[v${releases[edition.id]} 下载包](${prefix}/versions#${edition.id}) 保留发行时的功能。\n\n`
-    : `# Development components and examples\n\nThe ${edition.label} v${version} development build adds **${widgetAdditions.length} components**, **${widgetUpdates.length} enhancements** and ${developmentCount} examples. [Build the Gallery](${root}/guide/build) from source containing these changes. [Downloads for v${releases[edition.id]}](${prefix}/versions#${edition.id}) contain the features of that release.\n\n`
+    ? `# v${version} 新增组件与示例\n\n${edition.label} 新增 **${widgetAdditions.length} 个组件**和 ${developmentCount} 个交互示例，增强了 **${widgetUpdates.length} 个已有组件**。[下载 Gallery v${releases[edition.id]}](${prefix}/versions#${edition.id}) 或[从源码构建](${root}/guide/build)。\n\n`
+    : `# New components and examples in v${version}\n\n${edition.label} adds **${widgetAdditions.length} components** and ${developmentCount} interactive examples and enhances **${widgetUpdates.length} existing components**. [Download Gallery v${releases[edition.id]}](${prefix}/versions#${edition.id}) or [build from source](${root}/guide/build).\n\n`
   if (widgets) {
     body += zh
       ? '下方组件名链接到 C++ 示例和公开声明。在本地运行示例时，请将父控件传给示例函数。可选模块决定 PDF、网页等功能是否可用。\n\n'
@@ -223,8 +224,8 @@ Qt Quick and PySide6 share the [QML API](${prefix}/components/) and [online QML 
 ${intro}
 
 ${chinese
-    ? `以下为已发布版本。[v${version} 开发版组件和增强功能](/guide/development)需要从对应源码构建。`
-    : `These downloads are released builds. [Development features for v${version}](/en/guide/development) require a build from matching source.`}
+    ? `查看 [v${version} 新增的 ${widgetAdditions.length} 个组件和 ${widgetUpdates.length} 项增强](/guide/development)，或直接下载对应版本的 Gallery。`
+    : `[Explore the ${widgetAdditions.length} new components and ${widgetUpdates.length} enhancements in v${version}](/en/guide/development) or download the Gallery for your platform.`}
 
 <nav class="version-jumps" aria-label="${heading}">${editions.map(({ id, label }) => `<a href="#${id}">${label.split(' / ')[1]}</a>`).join('')}</nav>
 
@@ -307,10 +308,10 @@ function changelogPage(language, edition) {
   const implementation = `${path.posix.basename(edition.repository)} · ${label} · v${version}`
   const download = `${chinese ? '下载发行版' : 'Download release'} v${releases[id]}`
   const updates = prefix + folder + '/guide/development'
-  const unreleased = chinese
-    ? `**v${version} 开发中，尚未发布**　[${widgetAdditions.length} 个新组件与 ${widgetUpdates.length} 项增强](${updates}) 覆盖动态表单、电子表格、文档编辑和桌面工作区。EOrgChart 已修复窄节点的标题溢出，切换尺寸后也会重新计算可用宽度。`
-    : `**v${version} in development · Unreleased**　[${widgetAdditions.length} new components and ${widgetUpdates.length} enhancements](${updates}) include dynamic forms, spreadsheets, document editing and desktop workspaces. EOrgChart now keeps titles within narrow nodes when the control size changes.`
-  const body = editionNavigation(language, folder, '/changelog') + introduction + `\n\n**${implementation}**　[${download}](${prefix}/versions#${id})\n\n${unreleased}\n\n` + entries.join('\n\n')
+  const highlights = chinese
+    ? `[查看 ${widgetAdditions.length} 个新组件和 ${widgetUpdates.length} 项增强的示例](${updates})`
+    : `[Explore examples for ${widgetAdditions.length} new components and ${widgetUpdates.length} enhancements](${updates})`
+  const body = editionNavigation(language, folder, '/changelog') + introduction + `\n\n**${implementation}**　[${download}](${prefix}/versions#${id})\n\n${highlights}\n\n` + entries.join('\n\n')
   const meta = { titleTemplate: `${label} | EUI` }
   if (revision) meta.sourceUrl = `${edition.repository}/blob/${revision}/CHANGELOG.md`
   page(`${prefix}${folder}/changelog`, body, source, meta)
@@ -517,10 +518,9 @@ function componentIndex(language, widgets) {
   let index
   if (widgets) {
     meta.sourceUrl = `${widgetsRevision}/${file}`
-    const updates = widgetUpdates.map(name => `[${name}](./${name})`).join(' · ')
     index = chinese
-      ? `# Qt Widgets 组件目录\n\nv${widgetsSource.version} 的 ${Object.keys(widgetDeclarations).length} 个组件链接到对应版本的 C++ 声明。另有 ${widgetAdditions.length} 个开发版组件，点击可查看示例和接口。请用对应源码构建[本地 Gallery](/qtwidgets/guide/gallery) 体验新功能。\n\n开发版增强 · ${updates}\n\n[接入 QWidget 应用](/qtwidgets/guide/integration) · [QML 组件目录](/components/)\n\n`
-      : `# Qt Widgets components\n\nThe ${Object.keys(widgetDeclarations).length} components in v${widgetsSource.version} link to their published C++ declarations. Another ${widgetAdditions.length} components have development examples and API details. Build the [local Gallery](/en/qtwidgets/guide/gallery) from the matching source to use them.\n\nUpdated in development · ${updates}\n\n[Integrate with QWidget](/en/qtwidgets/guide/integration) · [QML components](/en/components/)\n\n`
+      ? `# Qt Widgets 组件目录\n\nv${widgetsSource.version} 包含 ${components.length} 个组件。新增或增强的组件提供 C++ 示例和公开声明，其他组件链接到对应的头文件。\n\n[下载 Gallery](/versions#qtwidgets) · [接入 QWidget 应用](/qtwidgets/guide/integration) · [QML 组件目录](/components/)\n\n`
+      : `# Qt Widgets components\n\nVersion ${widgetsSource.version} includes ${components.length} components. New and enhanced components open C++ examples and public declarations. The other links open the corresponding headers.\n\n[Download the Gallery](/en/versions#qtwidgets) · [Integrate with QWidget](/en/qtwidgets/guide/integration) · [QML components](/en/components/)\n\n`
   } else {
     index = chinese
       ? `# QML 组件目录\n\nQt Quick 和 PySide6 共用以下 ${components.length} 个组件。打开组件即可查看 QML 示例、属性、信号与方法。使用 QWidget 开发请查看 [Qt Widgets 组件目录](/qtwidgets/components/)。\n\n`
@@ -528,16 +528,16 @@ function componentIndex(language, widgets) {
   }
   const guide = prefix + (widgets ? '/qtwidgets' : '') + '/guide/development'
   index += chinese
-    ? `[查看 v${version} 开发版组件、示例和适用范围](${guide})\n\n`
-    : `[Explore v${version} development components, examples and limitations](${guide})\n\n`
+    ? `[查看 v${version} 新增组件、示例和适用范围](${guide})\n\n`
+    : `[Explore new components, examples and limitations in v${version}](${guide})\n\n`
   for (const group of groups) {
     const items = group.items.filter(item => !item.demo)
     index += `## ${group[language]} <span class="group-count">${items.length}</span> {#${group.id}}\n\n<div class="component-links">\n`
     for (const item of items) {
-      const published = widgets && widgetDeclarations[item.name]
-      const href = published ? `${widgetsRevision}/${published}` : `./${item.name}.html`
+      const declaration = widgets && !development.components[item.name] && widgetDeclarations[item.name]
+      const href = declaration ? `${widgetsRevision}/${declaration}` : `./${item.name}.html`
       const id = widgets ? ` id="${item.name}"` : ''
-      const badge = !widgetDeclarations[item.name] ? (chinese ? ' · 开发版' : ' · Dev') : ''
+      const badge = item.introducedIn === version ? (chinese ? ' · 新增' : ' · New') : ''
       index += `<a${id} href="${href}"><span>${item.name}</span><small>${escape(item[language])}${badge}</small></a>\n`
     }
     index += '</div>\n\n'
@@ -548,14 +548,14 @@ function componentIndex(language, widgets) {
 function widgetPage(item, language, data) {
   const chinese = language === 'zh'
   const prefix = chinese ? '' : '/en'
-  const label = chinese ? `v${version} 开发版` : `v${version} Development`
   const name = item.name
+  const declaration = `${widgetsRevision}/${widgetDeclarations[name]}`
   const call = `auto *preview = make${name}(parent, ${chinese}, 1);`
   const code = source => '```cpp\n' + source + '\n```\n\n'
   let text = `# ${name} · ${item[language]}\n\n`
   text += chinese
-    ? `**${label}** · [Qt Widgets 目录](./#${name}) · [QML 示例](${prefix}/components/${name})\n\n请使用包含该功能的源码构建 [Qt Widgets Gallery](${prefix}/qtwidgets/guide/gallery)。已发布的 v${widgetsSource.version} 不包含此更新。\n\n${usage[name][language]}\n\n## C++ 示例\n\n`
-    : `**${label}** · [Qt Widgets index](./#${name}) · [QML examples](${prefix}/components/${name})\n\nBuild the [Qt Widgets Gallery](${prefix}/qtwidgets/guide/gallery) from source containing this change. It is not included in v${widgetsSource.version}.\n\n${usage[name][language]}\n\n## C++ example\n\n`
+    ? `**v${version}** · [Qt Widgets 目录](./#${name}) · [C++ 头文件](${declaration}) · [QML 示例](${prefix}/components/${name})\n\n${usage[name][language]}\n\n## C++ 示例\n\n`
+    : `**v${version}** · [Qt Widgets index](./#${name}) · [C++ header](${declaration}) · [QML examples](${prefix}/components/${name})\n\n${usage[name][language]}\n\n## C++ example\n\n`
   text += code(development.includes + '\n\nusing namespace EUI;\n\n' + data.example)
   text += chinese
     ? '在已有的 QWidget 父控件中调用该函数。'
@@ -565,7 +565,7 @@ function widgetPage(item, language, data) {
     : ` The last argument selects examples 1 through ${data.count}.`
   text += '\n\n' + code(call)
   text += `## ${chinese ? '公开声明' : 'Public declaration'}\n\n` + code(data.declaration)
-  page(`${prefix}/qtwidgets/components/${name}`, text, 'website/content/qtwidgets/development.json')
+  page(`${prefix}/qtwidgets/components/${name}`, text, 'website/content/qtwidgets/development.json', { sourceUrl: `${widgetsRevision}/example/src/ExampleWorkbench.cpp` })
 }
 
 function componentPage(item, language) {
@@ -582,10 +582,10 @@ function componentPage(item, language) {
   const target = native ? item.name : '#' + item.name
   text += `<div class="component-meta">\n\n\`import EUI 1.0\`\n\n[${chinese ? 'Qt Widgets 版' : 'Qt Widgets edition'}](${prefix}/qtwidgets/components/${target})\n\n</div>\n\n`
   if (native) {
-    const change = widgetDeclarations[item.name]
+    const added = item.introducedIn === version
     text += chinese
-      ? `**v${version} 开发版** · ${change ? '此页包含新增的功能和示例' : '此组件需要开发版源码'}。已发布的安装包不包含这项更新。\n\n`
-      : `**v${version} Development** · ${change ? 'This page includes new features and examples' : 'This component requires the development source'}. Released packages do not include this update.\n\n`
+      ? `[v${version} ${added ? '新增组件' : '功能增强'}](${prefix}/guide/development) · [下载 Gallery](${prefix}/versions)\n\n`
+      : `[${added ? 'New' : 'Enhanced'} in v${version}](${prefix}/guide/development) · [Download the Gallery](${prefix}/versions)\n\n`
   }
   if (usage[item.name]) text += usage[item.name][language] + '\n\n'
   if (item.name === 'EForm') text += formNote(language, prefix)
@@ -712,8 +712,8 @@ ${chinese ? '在[组件目录](/components/)中查看用法、属性、信号和
   const pythonGuideFile = `website/content/pyside6/guide.${chinese ? 'zh-CN' : 'en'}.md`
   const pythonQuickStart = read(pythonGuideFile).split(/^## /m)[0].trim().split('\n\n').filter((_, index) => index !== 1).join('\n\n')
   const pythonSteps = chinese
-    ? `## 开始使用\n\n本指南对应 v${pythonVersion} 源码。[下载 Gallery 或 wheel](/versions#python) 时请使用已发布的 v${releases.python}。\n\n1. 按[环境准备](${prefix}/pyside6/guide/prerequisites)安装 Python 和依赖。\n2. 按[安装与运行](${prefix}/pyside6/guide/build)体验 Gallery 或安装 wheel。\n3. 跟随[接入应用](${prefix}/pyside6/guide/integration)初始化 QML 引擎并运行示例。\n\n组件功能与接口见[组件目录](${prefix}/components/)，发行变化见[Python / PySide6 更新记录](${prefix}/pyside6/changelog)。`
-    : `## Get started\n\nThis guide covers the v${pythonVersion} source. The [Gallery and wheel downloads](/en/versions#python) use the published v${releases.python} packages.\n\n1. Install Python and dependencies using the [prerequisites](${prefix}/pyside6/guide/prerequisites).\n2. Follow [installation and running](${prefix}/pyside6/guide/build) to try the Gallery or install a wheel.\n3. Follow [application integration](${prefix}/pyside6/guide/integration) to initialize the QML engine and run the example.\n\nSee the [component directory](${prefix}/components/) for APIs and the [Python / PySide6 changelog](${prefix}/pyside6/changelog) for release changes.`
+    ? `## 开始使用\n\n[下载 EUI-PySide6 v${releases.python}](/versions#python)。体验示例可直接安装 Gallery，开发应用请选择 Python wheel。\n\n1. 按[环境准备](${prefix}/pyside6/guide/prerequisites)安装 Python 和依赖。\n2. 按[安装与运行](${prefix}/pyside6/guide/build)体验 Gallery 或安装 wheel。\n3. 跟随[接入应用](${prefix}/pyside6/guide/integration)初始化 QML 引擎并运行示例。\n\n组件功能与接口见[组件目录](${prefix}/components/)，发行变化见[Python / PySide6 更新记录](${prefix}/pyside6/changelog)。`
+    : `## Get started\n\n[Download EUI-PySide6 v${releases.python}](/en/versions#python). Choose the Gallery to try the examples or the Python wheel to use EUI in your application.\n\n1. Install Python and dependencies using the [prerequisites](${prefix}/pyside6/guide/prerequisites).\n2. Follow [installation and running](${prefix}/pyside6/guide/build) to try the Gallery or install a wheel.\n3. Follow [application integration](${prefix}/pyside6/guide/integration) to initialize the QML engine and run the example.\n\nSee the [component directory](${prefix}/components/) for APIs and the [Python / PySide6 changelog](${prefix}/pyside6/changelog) for release changes.`
   const widgetsIntro = chinese
     ? `# Qt Widgets 快速开始
 

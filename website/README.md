@@ -27,8 +27,8 @@ npm run preview
 | --- | --- |
 | 首页布局与样式 | `.vitepress/theme/` |
 | 快速开始与内容转换 | `scripts/generate.mjs` |
-| 三版开发指南、组件使用说明与当前限制 | `content/development.json` 和 `scripts/generate.mjs` |
-| 三版开发截图 | `content/previews/{cpp,python,qtwidgets}/`，使用对应版本 Gallery 的真实画面 |
+| 三版新增组件指南、组件使用说明与当前限制 | `content/development.json` 和 `scripts/generate.mjs` |
+| 三版新功能截图 | `content/previews/{cpp,python,qtwidgets}/`，使用对应版本 Gallery 的真实画面 |
 | 三个版本已发布的二进制版本号 | `content/releases.json` |
 | 版本对比、分平台下载地址与 Python 安装示例中的 wheel 文件名 | `scripts/generate.mjs` |
 | Qt Widgets 版本、指南、C++ 类声明位置与更新记录 | `content/qtwidgets/`，从 `source.json` 指定的提交同步 |
@@ -44,13 +44,13 @@ npm run preview
 
 `dev`、`check` 和 `build` 会先生成 `.generated/`。修改内容来源后重新运行命令即可更新生成页面。开发服务器运行期间修改上游文档或 API 数据后，重新启动 `npm run dev`。
 
-## 开发版内容
+## 新增组件与示例
 
-访问 `/guide/development` 可查看开发版示例和限制。页面顶部可切换三种实现，英文使用 `/en/` 前缀。Qt Quick 和 PySide6 共用 QML 详情，Qt Widgets 详情显示可复制的 C++ 函数和公开声明。打开组织图页面后，拖动节点宽度滑块可以检查极窄节点上的文字省略与恢复。
+访问 `/guide/development` 可查看当前版本的新增组件、增强功能、示例和限制。页面顶部可切换三种实现，英文使用 `/en/` 前缀。Qt Quick 和 PySide6 共用 QML 详情，Qt Widgets 详情显示可复制的 C++ 函数和公开声明。打开组织图页面后，拖动节点宽度滑块可以检查极窄节点上的文字省略与恢复。
 
 新增或增强组件时，先更新 Gallery、双语标题和接口说明，再更新 `content/development.json` 中对应的 `zh` 和 `en` 文本。下一节介绍如何从本地 Widgets 源码提取示例。截图按 `组件名-zh.png`、`组件名-dark-zh.png`、`组件名-en.png` 和 `组件名-dark-en.png` 命名。总览使用 `cpp/overview` 前缀。请保留发行版的截图索引、下载版本和源码快照。
 
-`npm run check` 会校验开发指南与组件目录、详情、截图、版本切换和更新记录之间的对应关系。改动 QML 组件或注册代码后，重新构建浏览器运行文件，再检查中英文在线示例。网页上的组织图滑块是额外的交互示例，不计入桌面 Gallery 总数。
+`npm run check` 会校验新增组件指南与组件目录、详情、截图、版本切换和更新记录之间的对应关系。改动 QML 组件或注册代码后，重新构建浏览器运行文件，再检查中英文在线示例。网页上的组织图滑块是额外的交互示例，不计入桌面 Gallery 总数。
 
 ## 三种实现
 
@@ -71,9 +71,9 @@ node scripts/sync-qtwidgets.mjs ../../EUI-QtWidgets
 npm run check
 ```
 
-脚本用 `git show` 读取指定提交的中英文指南、更新记录、公开组件清单和头文件，生成 `components.json` 中的声明位置。指南中图片预览和源码面板的中英文、明暗主题截图同步到 `content/qtwidgets/screenshots/`，与 Qt Quick 截图分开存放。原生目录共用 Gallery 的分类和中英文名称，已发布组件链接指向对应提交的 C++ 头文件行号。
+脚本用 `git show` 读取指定提交的中英文指南、更新记录、公开组件清单和头文件，生成 `components.json` 中的声明位置。指南中图片预览和源码面板的中英文、明暗主题截图同步到 `content/qtwidgets/screenshots/`，与 Qt Quick 截图分开存放。原生目录共用 Gallery 的分类和中英文名称。提供 C++ 示例的组件在详情页链接到头文件，其他组件从目录直接链接到对应提交的声明行。
 
-开发版组件和增强功能单独保存 C++ 示例与公开声明。确认相邻仓库的 Gallery 内容后，在 `website/` 下运行 `node scripts/sync-qtwidgets.mjs ../../EUI-QtWidgets --development`，从工作区的 `ExampleWorkbench.cpp` 和 `catalog.json` 生成 `content/qtwidgets/development.json`。该命令保留已发布版本的源码链接、下载和版本信息。开发版目录使用站内详情页，构建站点无需访问相邻仓库。
+新增组件和增强功能单独保存 C++ 示例与公开声明。确认相邻仓库的 Gallery 内容后，在 `website/` 下运行 `node scripts/sync-qtwidgets.mjs ../../EUI-QtWidgets --development`，从工作区的 `ExampleWorkbench.cpp` 和 `catalog.json` 生成 `content/qtwidgets/development.json`。该命令保留已发布版本的源码链接、下载和版本信息。组件目录通过 `introducedIn` 和当前版本识别新增组件。构建站点无需访问相邻仓库。
 
 Qt Widgets 卡片提供该提交的源码 ZIP 和正式发行版下载。Widgets 的 Windows 包使用 `-qt5`，macOS 包使用 `-qt6`，文件名与内置更新器保持一致。
 

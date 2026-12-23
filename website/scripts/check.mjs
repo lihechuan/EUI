@@ -82,6 +82,7 @@ for (const [url, heading, language] of [['/versions.html', '选择版本', 'zh-C
     if (edition === 'python') {
       const wheel = `eui_pyside6-${release}-py3-none-any.whl`
       assert(assets.includes(download + wheel))
+      assert(assets.includes(download + `eui_pyside6-${release}.tar.gz`))
       assert(pages.get(`${prefix}/pyside6/guide/build.html`).text.includes('pip install ./' + wheel))
     }
   }
@@ -92,8 +93,12 @@ assert(home.includes('v-for="edition in site.editions"'), 'Home must list every 
 assert(!home.includes('EUI-PySide6/blob/master/docs/guide.'), 'Home guide links must not leave the documentation site')
 assert.deepEqual(site.releases, JSON.parse(readFileSync(path.join(repository, 'website/content/releases.json'))))
 assert.deepEqual([...site.development].sort(), Object.keys(development).sort())
-assert.equal(site.additionCount, site.development.filter(name => !published[name]).length)
-assert(home.includes('url(developmentGuide)') && home.includes('site.additionCount') && home.includes('site.version'), 'Home must identify development work')
+const additions = new Set(site.groups.flatMap(group => group.items)
+  .filter(item => !item.demo && item.introducedIn === site.version).map(item => item.name))
+assert.equal(site.additionCount, additions.size)
+assert.equal(Object.keys(published).length, site.componentCount)
+assert(additions.size && [...additions].every(name => development[name]))
+assert(home.includes('url(developmentGuide)') && home.includes('site.additionCount') && home.includes('site.version'), 'Home must link to the release highlights')
 assert(home.includes('site.screenshotVersion'), 'Home images must use the screenshot index version')
 for (const name of ['overview', 'table', 'task-board', 'echarts-mixed']) {
   for (const theme of ['', '-dark']) {
@@ -106,8 +111,8 @@ for (const prefix of ['', '/en']) {
       const page = pages.get(`${prefix}${edition}${route}.html`)
       assert(page, `Missing edition page: ${prefix}${edition}${route}`)
       if (route === '/guide/gallery' || route === '/changelog') {
-        assert(page.text.includes(`](${prefix}${edition}/guide/development)`), `Missing development link on ${page.relative}`)
-        assert(page.text.includes(`v${site.version}`), `Missing development version on ${page.relative}`)
+        assert(page.text.includes(`](${prefix}${edition}/guide/development)`), `Missing release highlights link on ${page.relative}`)
+        assert(page.text.includes(`v${site.version}`), `Missing release version on ${page.relative}`)
       }
       if (route === '/changelog') {
         const file = edition ? `website/content${edition}/CHANGELOG.md` : 'CHANGELOG.md'
@@ -136,7 +141,8 @@ for (const prefix of ['', '/en']) {
           assert(page.text.includes(`](${directory}${name}) — ${description}`), `Missing ${name} from ${page.relative}`)
           const detail = pages.get(`${directory}${name}.html`)
           assert(detail?.text.includes(description), `Update usage for ${directory}${name}`)
-          assert(detail.text.includes(`v${site.version}`), `Missing development version for ${directory}${name}`)
+          assert(!/开发版|已发布的安装包不包含|development source|Released packages do not include/.test(detail.text), detail.relative)
+          assert(detail.text.includes(`v${site.version}`), `Missing release version for ${directory}${name}`)
         }
         for (const name of ['EOrgChart', 'ESpreadsheet', 'EGantt', 'EImageCropper', ...(!edition ? ['overview'] : [])]) {
           for (const theme of ['', '-dark']) {
@@ -178,14 +184,15 @@ for (const prefix of ['', '/en']) {
   const catalog = pages.get(`${prefix}/qtwidgets/components/`)
   assert(catalog && !catalog.text.includes('<QmlPlayground'))
   const declarations = [...catalog.html.matchAll(/href="([^"]+\.h#L\d+)"/g)].map(([, href]) => href)
-  assert.deepEqual(new Set(declarations), new Set(Object.values(published).map(value => `${widgetsRevision}/${value}`)))
-  assert.equal(new Set([...Object.keys(published), ...Object.keys(development)]).size, site.componentCount)
+  const direct = Object.keys(published).filter(name => !development[name])
+  assert.deepEqual(new Set(declarations), new Set(direct.map(name => `${widgetsRevision}/${published[name]}`)))
   for (const [name, data] of Object.entries(development)) {
     const detail = pages.get(`${prefix}/qtwidgets/components/${name}.html`)
     assert(detail?.text.includes(data.declaration) && detail.text.includes(data.example), `Incomplete Widgets example for ${name}`)
     assert(detail.text.includes(`make${name}(parent, ${!prefix}, 1)`) && !detail.text.includes('<QmlPlayground'))
     assert(catalog.html.includes(`href="./${name}.html"`) || catalog.html.includes(`href="./${name}"`))
-    assert.equal(data.count, published[name] ? 1 : 5)
+    assert(published[name] && detail.html.includes(`href="${widgetsRevision}/${published[name]}"`), `Missing header for ${name}`)
+    assert.equal(data.count, additions.has(name) ? 5 : 1)
   }
   assert(declarations.every(link => link.startsWith(`${widgetsRevision}/source/controls/`)))
   for (const route of ['/components/', '/playground.html']) {

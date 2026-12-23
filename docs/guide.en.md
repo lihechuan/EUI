@@ -712,7 +712,7 @@ Animations control visual appearance; application logic manages `visible`, `enab
 
 ### 4.8 Desktop components introduced in 1.2.0
 
-The desktop components below were introduced in version `1.2.0`. When a catalog entry’s `introducedIn` matches the current build version, the Gallery shows a green **New** badge in the navigation and lists the component on the overview page. The 1.5.0 development build marks 52 new components. Existing components keep their original introduction versions.
+The desktop components below were introduced in version `1.2.0`. When a catalog entry’s `introducedIn` matches the current build version, the Gallery shows a **New** badge in the sidebar, the overview category cards and the component details. Version 1.5.0 marks 52 new components. Existing components keep their original introduction versions.
 
 | Component | Purpose | Main API |
 | --- | --- | --- |
@@ -776,9 +776,9 @@ Gallery checks for new versions at startup. Open the update panel from the top b
 
 Updating requires write access to the installation directory and sufficient free space. If an in-place update is unavailable, download a package for your system and architecture from [GitHub Releases](https://github.com/lihechuan/EUI/releases).
 
-### Components in development for 1.5.0
+### New components and examples
 
-Build the Gallery from the 1.5.0 development source to browse 204 component pages. The 52 new components and four updates below are not in the v1.4.1 downloads. Search for a type name to open its examples, API and source in either language.
+Gallery v1.5.0 adds 52 components and 264 interactive examples and enhances four existing components. Download the installer or portable package for your platform, then search for a type name in the Gallery to see its examples, API and source.
 
 | Task | Components |
 | --- | --- |

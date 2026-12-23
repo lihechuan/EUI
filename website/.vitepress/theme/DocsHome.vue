@@ -125,8 +125,8 @@ function screenshot(theme) {
           </div>
           <a class="development-link" :href="url(developmentGuide)">
             {{ chinese
-              ? `v${site.version} 开发版 · ${site.additionCount} 个新组件与 ${development.size - site.additionCount} 项增强`
-              : `v${site.version} in development · ${site.additionCount} new components and ${development.size - site.additionCount} updates` }}
+              ? `v${site.version} · ${site.additionCount} 个新组件与 ${development.size - site.additionCount} 项增强`
+              : `v${site.version} · ${site.additionCount} new components and ${development.size - site.additionCount} updates` }}
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg>
           </a>
         </div>
@@ -220,7 +220,7 @@ function screenshot(theme) {
             <ul id="component-list" :key="keyword || selectedGroup.id" class="home-component-list" aria-labelledby="selected-group-title" tabindex="0">
               <li v-for="item in results" :key="item.name">
                 <a :href="url('/components/' + item.name)">
-                  <strong>{{ item[language] }}<small v-if="development.has(item.name)">{{ chinese ? '开发版' : 'Dev' }}</small></strong>
+                  <strong>{{ item[language] }}<small v-if="item.introducedIn === site.version">{{ chinese ? '新增' : 'New' }}</small></strong>
                   <span>{{ item.name }}</span>
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
                 </a>
@@ -238,8 +238,8 @@ function screenshot(theme) {
         <div class="gallery-copy">
           <h2 id="showcase-title">{{ chinese ? '体验 QML Gallery' : 'Explore the QML Gallery' }}</h2>
           <p>{{ chinese
-            ? '在桌面上切换主题，直接复制示例的 QML 源码。总览、电子表格和甘特图来自开发版。体验新功能时，请使用对应源码构建 Gallery。'
-            : 'Switch themes and copy QML in the desktop app. The overview, spreadsheet and Gantt previews show the development Gallery. Build it from matching source to try these features.' }}</p>
+            ? '在桌面版 Gallery 中切换主题，编辑电子表格，查看甘特图，再复制示例的 QML 源码。'
+            : 'Switch themes, edit a spreadsheet, explore the Gantt chart and copy QML examples in the desktop Gallery.' }}</p>
           <div class="gallery-links">
             <a class="primary-action" :href="url('/versions')">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg>

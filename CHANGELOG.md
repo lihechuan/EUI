@@ -4,7 +4,7 @@
 
 Features, fixes, and compatibility changes for each version.
 
-## 未发布 / Unreleased · 1.5.0
+## 2026-12-23 · 1.5.0
 
 1. 新增 52 个组件，涵盖动态表单、电子表格、文档编辑、甘特图、地图和多文档工作区。
 2. 为颜色选择器和文字增加渐变效果，为统计数值增加动画，为浮动按钮组增加圆弧布局。

@@ -100,12 +100,15 @@ with sync_playwright() as playwright:
             directory = route if anchor == "qtwidgets" else language
             page.wait_for_url(base_url + directory + "components/")
             expect(nav(page, log)).to_have_attribute("href", base_path + route + "changelog.html")
+            badge = " · New" if language else " · 新增"
+            expect(page.locator(".component-links small").filter(has_text=badge)).to_have_count(52)
             if anchor == "qtwidgets":
-                expect(page.locator('.component-links a[href*="EUI-QtWidgets/blob/"]')).to_have_count(152)
+                expect(page.locator('.component-links a[href*="EUI-QtWidgets/blob/"]')).to_have_count(148)
                 expect(page.locator(".component-links a")).to_have_count(204)
                 page.locator("#EFormList").click()
                 page.wait_for_url(base_url + directory + "components/EFormList.html")
-                expect(page.locator("main")).to_contain_text("Development" if language else "开发版")
+                header = page.get_by_role("link", name="C++ header" if language else "C++ 头文件", exact=True)
+                expect(header).to_have_attribute("href", re.compile(r"EUI-QtWidgets/blob/[0-9a-f]{40}/source/controls/.+\.h#L\d+$"))
                 expect(page.locator("main")).to_contain_text("makeEFormList")
                 expect(page.locator("main")).to_contain_text("class EFormList")
                 expect(page.locator(".qml-playground")).to_have_count(0)

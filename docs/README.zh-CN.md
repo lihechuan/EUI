@@ -16,16 +16,16 @@ EUI 是面向 Qt Quick / QML 桌面应用的组件库，提供表单、数据表
 
 从 [GitHub Releases](https://github.com/lihechuan/EUI/releases) 下载匹配系统和架构的安装包或免安装包。安装后启动 Gallery；免安装包需完整解压，保留其中的运行库和子目录。运行打包后的应用不需要安装 Qt SDK。
 
-[v1.4.1](https://github.com/lihechuan/EUI/releases/tag/v1.4.1) 直接下载：
+[v1.5.0](https://github.com/lihechuan/EUI/releases/tag/v1.5.0) 直接下载：
 
 | 系统 | 架构 | 安装包 | 免安装包 |
 | --- | --- | --- | --- |
-| Windows | x64 | [EXE](https://github.com/lihechuan/EUI/releases/download/v1.4.1/EUI-Gallery-1.4.1-windows-x64-setup.exe) | [ZIP](https://github.com/lihechuan/EUI/releases/download/v1.4.1/EUI-Gallery-1.4.1-windows-x64-portable.zip) |
-| Windows | x86（32 位） | [EXE](https://github.com/lihechuan/EUI/releases/download/v1.4.1/EUI-Gallery-1.4.1-windows-x86-setup.exe) | [ZIP](https://github.com/lihechuan/EUI/releases/download/v1.4.1/EUI-Gallery-1.4.1-windows-x86-portable.zip) |
-| macOS | Apple Silicon（arm64） | [DMG](https://github.com/lihechuan/EUI/releases/download/v1.4.1/EUI-Gallery-1.4.1-macos-arm64.dmg) | [ZIP](https://github.com/lihechuan/EUI/releases/download/v1.4.1/EUI-Gallery-1.4.1-macos-arm64-portable.zip) |
-| macOS | Intel（x64） | [DMG](https://github.com/lihechuan/EUI/releases/download/v1.4.1/EUI-Gallery-1.4.1-macos-x64.dmg) | [ZIP](https://github.com/lihechuan/EUI/releases/download/v1.4.1/EUI-Gallery-1.4.1-macos-x64-portable.zip) |
+| Windows | x64 | [EXE](https://github.com/lihechuan/EUI/releases/download/v1.5.0/EUI-Gallery-1.5.0-windows-x64-setup.exe) | [ZIP](https://github.com/lihechuan/EUI/releases/download/v1.5.0/EUI-Gallery-1.5.0-windows-x64-portable.zip) |
+| Windows | x86（32 位） | [EXE](https://github.com/lihechuan/EUI/releases/download/v1.5.0/EUI-Gallery-1.5.0-windows-x86-setup.exe) | [ZIP](https://github.com/lihechuan/EUI/releases/download/v1.5.0/EUI-Gallery-1.5.0-windows-x86-portable.zip) |
+| macOS | Apple Silicon（arm64） | [DMG](https://github.com/lihechuan/EUI/releases/download/v1.5.0/EUI-Gallery-1.5.0-macos-arm64.dmg) | [ZIP](https://github.com/lihechuan/EUI/releases/download/v1.5.0/EUI-Gallery-1.5.0-macos-arm64-portable.zip) |
+| macOS | Intel（x64） | [DMG](https://github.com/lihechuan/EUI/releases/download/v1.5.0/EUI-Gallery-1.5.0-macos-x64.dmg) | [ZIP](https://github.com/lihechuan/EUI/releases/download/v1.5.0/EUI-Gallery-1.5.0-macos-x64-portable.zip) |
 
-下载后可对照 [SHA256SUMS.txt](https://github.com/lihechuan/EUI/releases/download/v1.4.1/SHA256SUMS.txt) 校验文件。本版本未提供 Linux 安装包。
+下载后可对照 [SHA256SUMS.txt](https://github.com/lihechuan/EUI/releases/download/v1.5.0/SHA256SUMS.txt) 校验文件。本版本未提供 Linux 安装包。
 
 搜索组件并操作示例，点击“显示源代码”或“复制源码”。示例下方的 API 说明组件的属性、方法和信号，可通过语言和主题控件切换显示效果。
 
@@ -84,7 +84,7 @@ EApplicationWindow {
 
 ## 更多组件
 
-[开发版组件和示例](guide.zh-CN.md#开发版组件和示例)包含动态表单、电子表格、文档和桌面工具。请从当前源码构建 Gallery，查看 204 个组件页面。
+Gallery v1.5.0 提供 204 个组件页面和 1,136 个交互示例。查看[新增组件和示例](guide.zh-CN.md#新增组件和示例)，了解动态表单、电子表格、文档编辑和桌面工具。
 
 ![支持任务分列、筛选和卡片拖动的任务看板](screenshots/1.4.1/task-board-zh.png)
 

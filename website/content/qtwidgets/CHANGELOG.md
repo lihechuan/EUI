@@ -1,5 +1,15 @@
 # 更新记录 / Changelog
 
+## 2026-12-23 · 1.5.0
+
+1. 新增 52 个组件，涵盖动态表单、电子表格、文档编辑、甘特图、地图和多文档工作区。
+2. 为颜色选择器和文字增加渐变效果，为统计数值增加动画，为浮动按钮组增加圆弧布局。
+3. 支持 DOCX 表格与合并单元格读写、PDF 导出、跨工作表公式，以及 EAN-13、EAN-8 和 UPC-A 条码生成。
+4. Gallery 增加 264 个示例，更新中英文组件说明和 API 文档。
+5. 修复组织图在节点宽度变化时的标题裁剪和对齐问题。
+
+English: Add 52 components for dynamic forms, spreadsheets, document editing, Gantt charts, maps and desktop workspaces. Add gradients to the color picker and text, animate statistic values and arrange floating buttons along an arc. Support merged DOCX table cells, PDF export, cross-sheet formulas and EAN-13, EAN-8 and UPC-A barcodes. Add 264 Gallery examples and update the Chinese and English component and API documentation. Correct title clipping and alignment when organization chart nodes change width.
+
 ## 2026-12-21 · 1.4.1
 
 1. 减少 Gallery 启动时加载的示例数据，缩短打开概览和直接进入组件页的等待时间。
