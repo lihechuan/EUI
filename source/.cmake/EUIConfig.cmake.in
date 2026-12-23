@@ -1,6 +1,15 @@
 @PACKAGE_INIT@
 include(CMakeFindDependencyMacro)
 find_dependency(Qt@QT_VERSION_MAJOR@ COMPONENTS @EUI_QT_COMPONENTS@)
+if(@EUI_HAS_PDF@)
+    include("${CMAKE_CURRENT_LIST_DIR}/FindEuiPdf.cmake")
+    eui_find_pdf(@QT_VERSION_MAJOR@)
+    if(NOT TARGET Qt@QT_VERSION_MAJOR@::Pdf)
+        set(EUI_FOUND FALSE)
+        set(EUI_NOT_FOUND_MESSAGE "This static EUI package requires the Qt PDF development module")
+        return()
+    endif()
+endif()
 include("${CMAKE_CURRENT_LIST_DIR}/EUITargets.cmake")
 
 # Prefer Release when the SDK has no exact match for the consumer configuration.

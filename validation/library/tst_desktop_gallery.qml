@@ -67,6 +67,14 @@ TestCase {
         compare(grid.cellWidth, Math.floor(grid.width / 3))
     }
 
+    function test_overviewFeaturedPosition() {
+        const overview = createTemporaryObject(overviewComponent, testCase, {width: 960, height: 720})
+        const header = findChild(overview, "galleryOverviewSummary").parent
+        const hero = findChild(overview, "galleryOverviewHero")
+        verify(waitForItemPolished(overview))
+        compare(hero.y, header.y + header.height + hero.parent.spacing)
+    }
+
     function test_unloadPageBeforeLayout() {
         if (typeof failOnWarning === "function")
             failOnWarning(/.*(invalid context|updateExampleCount|TypeError:|ReferenceError:).*/)
@@ -88,6 +96,17 @@ TestCase {
         bar.verticalPadding = 4
         compare(bar.availableWidth, bar.width - 24)
         compare(bar.implicitHeight, EDefaultConfig.controlHeight(bar.size) + 8)
+    }
+
+    function test_componentVersions() {
+        for (const group of exampleCatalog.groups) {
+            for (const entry of group.children)
+                compare(entry.isNew, entry.introducedIn === exampleUpdater.currentVersion, entry.index)
+        }
+        for (const name of ["EFilePicker", "EFolderPicker", "EToolBar", "ECodeView", "ECommandPalette", "EWizard"]) {
+            compare(exampleCatalog.find(name).introducedIn, "1.2.0")
+            compare(exampleCatalog.find(name).isNew, exampleUpdater.currentVersion === "1.2.0")
+        }
     }
 
     function test_scrollAnimationLocale() {
@@ -154,22 +173,6 @@ TestCase {
         }
     }
 
-    function test_groupedTablePreview() {
-        const loader = createTemporaryObject(tableLoader, testCase)
-        const page = loader.item
-        tryVerify(function() { return findChild(page, "advancedEditingTable") !== null })
-        verify(waitForItemPolished(page))
-        compare(findChild(page, "showcaseETableAvatars"), null)
-        const table = findChild(page, "advancedEditingTable")
-        for (const language of ["en", "zh", "en"]) {
-            ELocale.language = language
-            compare(table.model[0].department, ELocale.texts.DemoDevelopment)
-            compare(table.model[1].department, ELocale.texts.Design)
-        }
-        GalleryUtils.loadExamples(testCase, page)
-        verify(findChild(page, "showcaseETableAvatars") !== null)
-    }
-
     function test_virtualTreeOnLanguageChange() {
         const loader = createTemporaryObject(treeLoader, testCase)
         const tree = loader.item
@@ -191,23 +194,22 @@ TestCase {
         compare(loader.item, null)
     }
 
-    function test_overviewNewComponents() {
-        const overview = createTemporaryObject(overviewComponent, testCase, {width: 960, height: 720})
-        const expected = []
-        exampleCatalog.groups.forEach(function(group) {
-            group.children.forEach(function(entry) {
-                const isNew = entry.introducedIn === exampleUpdater.currentVersion
-                compare(entry.isNew, isNew, entry.index)
-                if (isNew)
-                    expected.push(entry.index)
-            })
-        })
-        compare(overview.newComponents.map(function(entry) { return entry.index }).sort(), expected.sort())
-        for (const name of ["EFilePicker", "EFolderPicker", "EToolBar", "ECodeView", "ECommandPalette", "EWizard"]) {
-            compare(exampleCatalog.find(name).introducedIn, "1.2.0")
-            compare(exampleCatalog.find(name).isNew, exampleUpdater.currentVersion === "1.2.0")
+    function test_groupedTablePreview() {
+        const loader = createTemporaryObject(tableLoader, testCase)
+        const page = loader.item
+        tryVerify(function() { return findChild(page, "advancedEditingTable") !== null })
+        verify(waitForItemPolished(page))
+        compare(findChild(page, "showcaseETableAvatars"), null)
+        compare(findChild(page, "advancedSpreadsheetTable"), null)
+        const table = findChild(page, "advancedEditingTable")
+        for (const language of ["en", "zh", "en"]) {
+            ELocale.language = language
+            compare(table.model[0].department, ELocale.texts.DemoDevelopment)
+            compare(table.model[1].department, ELocale.texts.Design)
         }
-        compare(findChild(overview, "galleryNewComponents").visible, expected.length > 0)
+        GalleryUtils.loadExamples(testCase, page)
+        verify(findChild(page, "showcaseETableAvatars") !== null)
+        verify(findChild(page, "advancedSpreadsheetTable") !== null)
     }
 
     function test_overviewTooltipDuringNavigation() {

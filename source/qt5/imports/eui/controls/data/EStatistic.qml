@@ -9,9 +9,12 @@ Control {
     property var value: 0
     property int precision: 0
     property string title: ""
+    property int duration: 600
     property string prefix: ""
     property string suffix: ""
+    property real startValue: 0
     property var formatter: null
+    property bool animated: false
     property bool countdown: false
     property string format: "HH:mm:ss"
     property Component titleDelegate: null
@@ -20,8 +23,11 @@ Control {
     property string groupSeparator: EControlConfig.textFor(control, "NumberGroupSeparator", ELocale.texts)
     property string decimalSeparator: EControlConfig.textFor(control, "NumberDecimalSeparator", ELocale.texts)
 
+    readonly property bool animating: counter.running
     readonly property string displayValue: formatValue()
     readonly property real remaining: Math.max(0, Number(value) - internal.now)
+    readonly property var displayNumber: animated && !countdown && duration > 0 && isFinite(Number(value))
+        ? internal.current : value
 
     signal finished()
     signal changed(real remaining)
@@ -35,13 +41,26 @@ Control {
         }
     }
 
+    function restartAnimation() {
+        counter.stop()
+        if (!animated || countdown || duration <= 0 || !isFinite(startValue) || !isFinite(Number(value))) {
+            internal.current = isFinite(Number(value)) ? Number(value) : 0
+            return false
+        }
+        counter.from = startValue
+        counter.to = Number(value)
+        counter.duration = duration
+        counter.start()
+        return true
+    }
+
     function formatValue() {
         if (typeof formatter === "function")
-            return String(formatter(countdown ? remaining : value))
+            return String(formatter(countdown ? remaining : displayNumber))
         if (countdown)
             return formatCountdown()
         return isFinite(Number(value))
-            ? EDataUtils.formatNumber(value, precision, groupSeparator, decimalSeparator)
+            ? EDataUtils.formatNumber(displayNumber, precision, groupSeparator, decimalSeparator)
             : EControlConfig.textFor(control, "MissingValue", ELocale.texts)
     }
 
@@ -111,13 +130,23 @@ Control {
         }
     }
 
+    onAnimatedChanged: if (internal && internal.ready)
+        restartAnimation()
+    onDurationChanged: if (internal && internal.ready)
+        restartAnimation()
+    onCountdownChanged: if (internal && internal.ready)
+        restartAnimation()
     Component.onCompleted: {
+        internal.ready = true
+        restartAnimation()
         if (countdown)
             tick()
     }
     onValueChanged: {
         if (!internal)
             return
+        if (internal.ready)
+            restartAnimation()
         internal.finished = false
         internal.now = Date.now()
         if (countdown)
@@ -127,8 +156,17 @@ Control {
     QtObject {
         id: internal
 
+        property real current: 0
+        property bool ready: false
         property bool finished: false
         property real now: Date.now()
+    }
+    NumberAnimation {
+        id: counter
+
+        target: internal
+        property: "current"
+        easing.type: Easing.OutCubic
     }
     Timer {
         repeat: true

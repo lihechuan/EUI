@@ -712,7 +712,7 @@ Animations control visual appearance; application logic manages `visible`, `enab
 
 ### 4.8 Desktop components introduced in 1.2.0
 
-The desktop components below were introduced in software version `1.2.0`. When a catalog entry's `introducedIn` matches the current build version, Gallery navigation shows a green **New** badge and the overview lists those components together; component details retain the introduction version. Components introduced in `1.2.0` and `1.3.0` do not carry the **New** badge in `1.4.1`.
+The desktop components below were introduced in version `1.2.0`. When a catalog entry’s `introducedIn` matches the current build version, the Gallery shows a green **New** badge in the navigation and lists the component on the overview page. The 1.5.0 development build marks 52 new components. Existing components keep their original introduction versions.
 
 | Component | Purpose | Main API |
 | --- | --- | --- |
@@ -724,6 +724,8 @@ The desktop components below were introduced in software version `1.2.0`. When a
 | `EWizard` | Multi-step configuration | `model`, `currentIndex`, `beforeLeave`, `next()`, `previous()`, `finish()`, `reset()` |
 
 Pickers use the platform dialog. `value` is a URL string for single-file, save, and folder selection, and an array of URLs for multiple-file selection. `open()`, `close()`, and `clear()` control selection. `acceptSelection(urls)` validates an external selection, preserving the old value and emitting `selectionRejected(reason)` on failure. Save mode selects a destination; the application writes the file.
+
+On Windows, `open()` returns `true` when the picker accepts the request. Use `popupVisible` to track the dialog and `picked(value)` to receive a selection. Calling the picker's `close()` before it appears cancels the request and preserves the current value. Disabling `EUpload` or changing `directory` also cancels a pending picker. To stop the upload queue, call `cancel()`.
 
 Toolbar and command-palette model entries support `text`, `command`, `iconSource`, `enabled`, `visible`, `handler(item)`, and a Qt Quick Controls `Action` in `action`. Toolbar entries also support `separator`, `checkable`, `checked`, and `shortcut`; palette entries support `description` and `keywords`. Both emit `command(value, item)` after execution and `failed(message)` for exceptions. The palette defaults to `Ctrl+Shift+P`; set `shortcut: ""` to disable it.
 
@@ -752,6 +754,12 @@ Use `downloadPreview(fileUrl)` on `EImage` or `EImageViewer` to save the origina
 
 The Gallery offers category navigation and name search on the left; `Ctrl+K` focuses search. The upper-right controls change language and theme. Component pages contain interactive examples, source actions, and API documentation below the examples.
 
+In the `EBacktop` example, switch to list B and click the back-to-top button. List A keeps its scroll position. Switch again to control list A.
+
+In the `EMediaPlayer` error example, select **Load a missing file**, then clear the address. The duration returns to zero and the error disappears. Enter a playable media URL to load a new source.
+
+Edit and run QML directly on the website’s component pages. Search `EIcon` by name, for example `EIcons.arrow`. The online table uses sample avatars and keeps column layout changes in the current preview. File and folder pickers, uploads, media playback and `EECharts` require a desktop environment. Their pages provide source code and instructions.
+
 ![Button source panel showing interactive controls, expanded QML, and a copy-source action](screenshots/1.4.1/source-en.png)
 
 Recommended workflow:
@@ -767,6 +775,57 @@ Recommended workflow:
 Gallery checks for new versions at startup. Open the update panel from the top bar to view version information. When an update is available, select **Update now** to download and install it while following progress in the panel. Gallery restarts after updating and retains your language, theme, and user settings. Select **Retry check** after a network error.
 
 Updating requires write access to the installation directory and sufficient free space. If an in-place update is unavailable, download a package for your system and architecture from [GitHub Releases](https://github.com/lihechuan/EUI/releases).
+
+### Components in development for 1.5.0
+
+Build the Gallery from the 1.5.0 development source to browse 204 component pages. The 52 new components and four updates below are not in the v1.4.1 downloads. Search for a type name to open its examples, API and source in either language.
+
+| Task | Components |
+| --- | --- |
+| Entry and validation | `EFormList` `ESchemaForm` `ERangeInput` `EFilterBuilder` `EPropertyGrid` `ESettingCard` |
+| Hierarchies and table selections | `ECascaderPanel` `EWheelPicker` `EMultiColumnSelect` `EFontPicker` |
+| Actions, popups and navigation | `EButtonGroup` `ETrigger` `EOverflowList` `ETagGroup` `EBottomNavigation` `ELoadingBar` |
+| Content and typography | `EHighlight` `EKbd` `ERelativeTime` `EMarquee` `EMarkdown` `EEquation` `ELottie` |
+| Comments and messaging | `EComment` `EChatView` `EChatInput` |
+| Images and labels | `EImageCropper` `ESignature` `EBarcode` |
+| Workspace layout | `EResizeBox` `EDragMove` `EDockManager` `EMdiArea` `ERibbon` `EStatusBar` `ESystemTrayIcon` `EUndoView` |
+| Code and files | `EFileExplorer` `ECodeEditor` `EDiffViewer` `ELogViewer` `EJsonViewer` |
+| Documents | `EBlockEditor` `EDocumentEditor` `EPrintPreview` `EPdfViewer` |
+| Analysis and planning | `EDashboardLayout` `EPivotPanel` `ESpreadsheet` `EGantt` `EDiagram` `EMapView` |
+
+**Enable new behavior on existing controls**
+
+- Set `gradientEnabled: true` on `EColorPicker` and call `setGradient(stops, angle)`. Supply at least two stops, each with a `color` and a `position` between 0 and 1. Read the result from `gradientConfirmed`.
+- Set `animated: true`, `startValue: 0` and `duration: 600` on `EStatistic` to animate to the target in 600 milliseconds. Countdown behavior stays independent.
+- Set `trigger: "click"` and `arc: true` on `EFloatButtonGroup`. Set the radius, initial angle and sweep with `arcRadius`, `startAngle` and `spanAngle`.
+- Set `gradientColors: ["#409eff", "#67c23a"]` on `EText` for a single-line plain-text heading. An empty array restores the original color.
+
+**Try cell recalculation**
+
+Use the following QML in a view. B1 initially displays 42. Change A1 to 8 to see B1 update to 56.
+
+```qml
+import EUI 1.0
+import QtQuick 2.15
+
+ESpreadsheet {
+    height: 320
+    width: 640
+    sheets: [{name: "Sheet1", cells: {A1: "6", A2: "7", B1: "=A1*A2"}}]
+}
+```
+
+Use A1 cell addresses. To read a cell on another sheet, enter `=Sheet1!B1`. To sum a range, enter `=SUM(Sheet1!A1:A3)`. Enclose a sheet name containing spaces in single quotes, as in `=SUM('Q1 Orders'!B2:B8)`. Double any single quote within a sheet name. Formulas support arithmetic, parentheses, `SUM`, `AVERAGE`, `MIN`, `MAX`, `COUNT`, `PRODUCT`, `MEDIAN`, `ABS`, `SQRT` and `ROUND`. References also accept `$A$1`, `A$1` and `$A1`. For example, `=ROUND(MEDIAN(A1:A5), 2)` rounds the median to two decimal places. The second argument of `ROUND` must be an integer from -15 to 15. Negative values round to tens, hundreds and higher places. Circular references produce `#CYCLE!` and the evaluation budget produces `#LIMIT!` when exceeded.
+
+**Format and platform support**
+
+- `EDocumentEditor` reads and writes DOCX paragraphs, basic text styles, headers, footers and rectangular tables. Cells can span rows and columns and hold multiple paragraphs and line breaks. Export uses equal columns and a uniform border. Tables share a limit of 10,000 grid cells per document, with up to 63 columns per table. Nested tables, irregular spans, images and numbering can lose detail. Check `partialImport` and save a separate copy if warned. Saving an unsupported table structure fails without replacing the existing file. Check pagination in `EPrintPreview` before exporting PDF.
+- `EFileExplorer` provides read-only access under a root selected by the application. Use local file URLs. `ESystemTrayIcon` requires a desktop with a system tray.
+- `EBarcode` defaults to EAN-13. Use `format` to choose `EAN-13`, `EAN-8` or `UPC-A`. Enter 12, 7 or 11 digits respectively to compute the check digit, or supply the full code to validate it. Use a string to keep leading zeros. `ESignature` exports an image of handwritten strokes.
+- `EEquation` supports scripts, fractions, indexed roots, Greek letters, common functions and relations. Try `\sqrt[3]{x}`, `\bar{y}`, `\underline{z}` and `\text{m/s}`. Write each backslash as `\\` in QML or C++ string literals. The contents of `\text` must be plain text without braces or backslashes. Check `errorString` for unsupported TeX commands.
+- `ELottie` plays solid, shape and null layers with keyframes and up to 32 parent transforms. Each layer can use one closed, opaque, non-inverted static additive mask. Animated masks, track mattes and effects are unsupported. Loading fails for a missing parent or reference cycle.
+- `EMapView` displays local GeoJSON points, lines, polygons, their multi-geometries, `FeatureCollection` and `GeometryCollection`. Coordinates are longitude first. Point labels use `properties.label` and fall back to `properties.name`. Read the properties via `markerClicked`. Hiding a layer also hides its markers. No online tiles are requested.
+- `EPdfViewer` prefers Qt PDF and falls back to Qt WebEngine. The built-in Qt 5 WebEngine reader has limited page navigation and zoom. Install matching Qt PDF development files and the Qt WebEngine QML module.
 
 ## 6. Troubleshooting
 

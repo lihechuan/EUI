@@ -711,7 +711,7 @@ EAnimation.play(card, "slideInUp", { duration: 300, distance: 24 })
 
 ### 4.8 1.2.0 桌面应用组件
 
-以下桌面组件在软件版本 `1.2.0` 中引入。组件目录的 `introducedIn` 与当前构建版本一致时，Gallery 导航显示绿色“新增”标签，总览集中列出这些组件；详情保留引入版本。在 `1.4.1` 中，`1.2.0` 和 `1.3.0` 引入的组件不会显示“新增”标签。
+以下桌面组件在软件版本 `1.2.0` 中引入。当组件目录的 `introducedIn` 与当前构建版本一致时，Gallery 导航显示绿色“新增”标签，总览集中列出这些组件。1.5.0 开发版标记了 52 个新组件，原有组件沿用各自的引入版本。
 
 | 组件 | 用途 | 关键接口 |
 | --- | --- | --- |
@@ -723,6 +723,8 @@ EAnimation.play(card, "slideInUp", { duration: 300, distance: 24 })
 | `EWizard` | 分步骤配置或导入流程 | `model`、`currentIndex`、`beforeLeave`、`next()`、`previous()`、`finish()`、`reset()` |
 
 文件选择使用平台对话框。`EFilePicker.value` 在单选、保存和目录模式下为 URL 字符串，多选打开时为 URL 数组；显示文字会转换为本地路径。`open()` 打开对话框，`close()` 关闭，`clear()` 清空。`acceptSelection(urls)` 用于提交外部选择，校验失败发送 `selectionRejected(reason)` 并保留原值。保存模式只选择位置，不写入文件；实际写入由应用完成。
+
+在 Windows 上，`open()` 返回 `true` 表示已接受打开请求。使用 `popupVisible` 观察对话框状态，用 `picked(value)` 接收结果。调用选择器的 `close()` 可以撤销尚未显示的请求，并保留原值。禁用 `EUpload` 或切换 `directory` 也会撤销待显示的选择窗口。要停止上传队列，请调用 `cancel()`。
 
 ```qml
 EFilePicker {
@@ -794,6 +796,12 @@ EWizard {
 
 Gallery 左侧提供分类导航和名称搜索；`Ctrl+K` 聚焦搜索框。右上角切换语言和主题。每个组件页面包含可操作的示例卡片、源码按钮及页面下方的 API 文档。
 
+在 `EBacktop` 的“切换回顶目标”示例中，先切换到列表 B，再点击回顶按钮。列表 A 会保留原来的滚动位置。再次切换即可控制列表 A。
+
+在 `EMediaPlayer` 的错误示例中，点击“加载不存在的文件”查看错误，再清空地址。清空后时长归零，错误提示消失。输入可播放的媒体 URL 即可重新加载。
+
+官网的组件页可以直接编辑和运行 QML。`EIcon` 支持按名称搜索，例如 `EIcons.arrow`。在线表格使用示例头像，列布局只在当前预览中生效。文件选择、上传、媒体播放和 `EECharts` 依赖桌面环境，这些示例在网页上提供源码和运行说明。
+
 ![按钮页的源码面板：交互预览、展开源码与复制源码](screenshots/1.4.1/source-zh.png)
 
 推荐按以下顺序学习：
@@ -809,6 +817,57 @@ Gallery 左侧提供分类导航和名称搜索；`Ctrl+K` 聚焦搜索框。右
 Gallery 启动时检查新版本。点击顶部的更新按钮查看版本信息；有新版时点击“立即更新”，可在面板中查看下载和安装进度。更新完成后 Gallery 自动重启，语言、主题和用户设置保留。网络连接失败时可点击“重新检查”。
 
 更新需要安装目录的写入权限和足够的可用空间。无法直接更新时，可从 [GitHub Releases](https://github.com/lihechuan/EUI/releases) 下载适合当前系统和架构的版本。
+
+### 1.5.0 开发版组件和示例
+
+从 1.5.0 开发版源码构建 Gallery，可浏览 204 个组件页面。已发布的 v1.4.1 下载包不含本节介绍的 52 个新组件和 4 项增强。搜索下列类型名称即可打开示例，切换语言后可继续查看对应的接口和源码。
+
+| 目标 | 组件 |
+| --- | --- |
+| 录入和校验 | `EFormList` `ESchemaForm` `ERangeInput` `EFilterBuilder` `EPropertyGrid` `ESettingCard` |
+| 级联和多列选择 | `ECascaderPanel` `EWheelPicker` `EMultiColumnSelect` `EFontPicker` |
+| 按钮、浮层和导航 | `EButtonGroup` `ETrigger` `EOverflowList` `ETagGroup` `EBottomNavigation` `ELoadingBar` |
+| 内容排版 | `EHighlight` `EKbd` `ERelativeTime` `EMarquee` `EMarkdown` `EEquation` `ELottie` |
+| 评论与对话 | `EComment` `EChatView` `EChatInput` |
+| 图像与标签 | `EImageCropper` `ESignature` `EBarcode` |
+| 工作区布局 | `EResizeBox` `EDragMove` `EDockManager` `EMdiArea` `ERibbon` `EStatusBar` `ESystemTrayIcon` `EUndoView` |
+| 代码与文件 | `EFileExplorer` `ECodeEditor` `EDiffViewer` `ELogViewer` `EJsonViewer` |
+| 文档 | `EBlockEditor` `EDocumentEditor` `EPrintPreview` `EPdfViewer` |
+| 数据分析与规划 | `EDashboardLayout` `EPivotPanel` `ESpreadsheet` `EGantt` `EDiagram` `EMapView` |
+
+**为现有控件启用新功能**
+
+- `EColorPicker` 设置 `gradientEnabled: true` 后，用 `setGradient(stops, angle)` 传入至少两个包含 `position` 和 `color` 的色标。位置范围为 0 到 1。用 `gradientConfirmed` 接收确认后的结果。
+- `EStatistic` 设置 `animated: true`、`startValue: 0` 和 `duration: 600`，即可在 600 毫秒内滚动到目标数值。倒计时保持原来的计时逻辑。
+- `EFloatButtonGroup` 设置 `trigger: "click"` 和 `arc: true`，用 `arcRadius`、`startAngle` 和 `spanAngle` 控制半径、起始角和扫过的角度。
+- `EText` 设置 `gradientColors: ["#409eff", "#67c23a"]` 可显示渐变标题，清空数组可恢复原色。渐变适用于单行纯文本。
+
+**试用单元格重算**
+
+将下面的 QML 作为页面内容。B1 初始结果为 42。将 A1 改为 8，B1 会更新为 56。
+
+```qml
+import EUI 1.0
+import QtQuick 2.15
+
+ESpreadsheet {
+    height: 320
+    width: 640
+    sheets: [{name: "Sheet1", cells: {A1: "6", A2: "7", B1: "=A1*A2"}}]
+}
+```
+
+单元格采用 A1 地址。`=Sheet1!B1` 读取另一张表的单元格，`=SUM(Sheet1!A1:A3)` 对该表的一段区域求和。表名含空格时用单引号括起，例如 `=SUM('Q1 Orders'!B2:B8)`。表名中的单引号写两次。支持四则运算、括号、`SUM`、`AVERAGE`、`MIN`、`MAX`、`COUNT`、`PRODUCT`、`MEDIAN`、`ABS`、`SQRT` 和 `ROUND`。引用也可写成 `$A$1`、`A$1` 或 `$A1`。例如 `=ROUND(MEDIAN(A1:A5), 2)` 会把中位数保留两位小数。`ROUND` 的第二个参数为 -15 至 15 的整数，负数表示舍入到十位、百位等。单元格引用形成环时会显示 `#CYCLE!`，计算超过限制时显示 `#LIMIT!`。
+
+**格式与运行环境**
+
+- `EDocumentEditor` 支持 DOCX 段落、基础文字样式、页眉页脚和矩形表格。单元格可跨行、跨列合并，支持多段文字和换行。导出时使用等宽列和统一边框。单表最多 63 列，每份文档按合并前的网格计算，最多 10,000 格。嵌套表格、不规则合并、嵌入图片和编号不保证保真。导入后请检查 `partialImport`，出现提示时另存副本。编辑内容含无法保存的表格结构时，保存会失败并保留已有文件。可用 `EPrintPreview` 检查分页再导出 PDF。
+- `EFileExplorer` 只读浏览指定根目录。使用本地文件 URL，并在应用中明确选择根目录。`ESystemTrayIcon` 需要桌面环境提供系统托盘。
+- `EBarcode` 默认使用 EAN-13。用 `format` 选择 `EAN-13`、`EAN-8` 或 `UPC-A`，分别输入 12、7 或 11 位数字即可补齐校验位，也可输入完整条码进行校验。用字符串传递数字以保留前导零。`ESignature` 保存手写笔迹图像。
+- `EEquation` 支持上下标、分数、带指数的根式、希腊字母、常用函数和关系符号。例如 `\sqrt[3]{x}`、`\bar{y}`、`\underline{z}` 与 `\text{m/s}`。在 QML 或 C++ 字符串里需要把反斜杠写成 `\\`。`\text` 内只接受不含反斜杠或花括号的普通文字。遇到未支持的 TeX 指令时检查 `errorString`。
+- `ELottie` 可播放实色、形状和空图层，支持关键帧与最多 32 级父子变换。每层可带一个闭合、不反转、完全不透明的静态加法蒙版。动态蒙版、遮罩图层和特效不受支持。父图层缺失或出现循环引用时加载失败。
+- `EMapView` 显示本地 GeoJSON 点、线、多边形及对应的多对象类型，支持 `FeatureCollection` 和 `GeometryCollection`。坐标按经度、纬度排列。点标记优先显示 `properties.label`，其次是 `properties.name`。点击标记可通过 `markerClicked` 读取属性。隐藏图层会隐藏对应标记。组件不请求在线底图。
+- `EPdfViewer` 优先使用 Qt PDF，在缺少原生后端时使用 Qt WebEngine。Qt 5 的 WebEngine 内置阅读器对跳页和缩放支持有限。请安装与编译工具链匹配的 Qt PDF 开发文件和 Qt WebEngine QML 模块。
 
 ## 6. 常见问题
 

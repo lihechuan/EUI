@@ -290,6 +290,7 @@ Column {
                     EInput {
                         id: mediaPath
 
+                        clearable: true
                         width: Math.min(480, parent.width)
                         placeholderText: ELocale.texts.EnterALocalFilePathOrMediaURL
                         appendComponent: EButton {
@@ -313,7 +314,8 @@ Column {
                     EText {
                         width: parent.width
                         wrapMode: Text.WordWrap
-                        text: player.errorString.length > 0 ? player.errorString : ELocale.texts.WaitingForAMediaURL
+                        text: player.errorString || (!mediaPath.text ? ELocale.texts.WaitingForAMediaURL
+                            : player.duration || player.playbackState ? ELocale.texts.MediaReady : ELocale.texts.Loading3)
                     }
                 }
             `)
@@ -325,6 +327,7 @@ Column {
                 EInput {
                     id: mediaPath
 
+                    clearable: true
                     width: Math.min(480, parent.width)
                     placeholderText: ELocale.texts.EnterALocalFilePathOrMediaURL
                     appendComponent: EButton {
@@ -348,7 +351,8 @@ Column {
                 EText {
                     width: parent.width
                     wrapMode: Text.WordWrap
-                    text: player.errorString.length > 0 ? player.errorString : ELocale.texts.WaitingForAMediaURL
+                    text: player.errorString || (!mediaPath.text ? ELocale.texts.WaitingForAMediaURL
+                        : player.duration || player.playbackState ? ELocale.texts.MediaReady : ELocale.texts.Loading3)
                 }
             }
         }

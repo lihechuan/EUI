@@ -943,5 +943,5 @@ ExamplePage {
         }
     }
     ExtendedDataShowcase { }
-    PrimeShowcase { names: ["EImage", "EImageViewer", "ETour"] }
+    PrimeShowcase { names: ["EImage", "EImageViewer", "ETour", "EStatistic"] }
 }

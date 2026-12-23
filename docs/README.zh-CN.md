@@ -84,6 +84,8 @@ EApplicationWindow {
 
 ## 更多组件
 
+[开发版组件和示例](guide.zh-CN.md#开发版组件和示例)包含动态表单、电子表格、文档和桌面工具。请从当前源码构建 Gallery，查看 204 个组件页面。
+
 ![支持任务分列、筛选和卡片拖动的任务看板](screenshots/1.4.1/task-board-zh.png)
 
 ![使用本地图片资源的图片对比](screenshots/1.4.1/compare-zh.png)

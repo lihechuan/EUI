@@ -9,6 +9,9 @@ const repository = path.resolve(source, '../..')
 const site = JSON.parse(readFileSync(path.join(source, 'site.json')))
 const api = JSON.parse(readFileSync(path.join(repository, 'example/data/component-api.json')))
 const widgets = JSON.parse(readFileSync(path.join(repository, 'website/content/qtwidgets/source.json')))
+const published = JSON.parse(readFileSync(path.join(repository, 'website/content/qtwidgets/components.json')))
+const { components: development } = JSON.parse(readFileSync(path.join(repository, 'website/content/qtwidgets/development.json')))
+const usage = JSON.parse(readFileSync(path.join(repository, 'website/content/development.json')))
 const widgetsRevision = `${widgets.repository}/blob/${widgets.revision}`
 const editions = new Map([['', 'C++ / Qt Quick'], ['/pyside6', 'Python / PySide6'], ['/qtwidgets', 'C++ / Qt Widgets']])
 assert.equal(widgets.repository, 'https://github.com/lihechuan/EUI-QtWidgets')
@@ -87,6 +90,10 @@ const home = readFileSync(path.join(repository, 'website/.vitepress/theme/DocsHo
 assert.deepEqual(site.editions.map(edition => [edition.path, edition.label]), [...editions])
 assert(home.includes('v-for="edition in site.editions"'), 'Home must list every edition')
 assert(!home.includes('EUI-PySide6/blob/master/docs/guide.'), 'Home guide links must not leave the documentation site')
+assert.deepEqual(site.releases, JSON.parse(readFileSync(path.join(repository, 'website/content/releases.json'))))
+assert.deepEqual([...site.development].sort(), Object.keys(development).sort())
+assert.equal(site.additionCount, site.development.filter(name => !published[name]).length)
+assert(home.includes('url(developmentGuide)') && home.includes('site.additionCount') && home.includes('site.version'), 'Home must identify development work')
 assert(home.includes('site.screenshotVersion'), 'Home images must use the screenshot index version')
 for (const name of ['overview', 'table', 'task-board', 'echarts-mixed']) {
   for (const theme of ['', '-dark']) {
@@ -94,19 +101,51 @@ for (const name of ['overview', 'table', 'task-board', 'echarts-mixed']) {
   }
 }
 for (const prefix of ['', '/en']) {
-  for (const route of ['/guide/getting-started', '/guide/prerequisites', '/guide/build', '/guide/integration', '/guide/features', '/guide/gallery', '/guide/troubleshooting', '/changelog']) {
+  for (const route of ['/guide/getting-started', '/guide/prerequisites', '/guide/build', '/guide/integration', '/guide/features', '/guide/gallery', '/guide/development', '/guide/troubleshooting', '/changelog']) {
     for (const [edition, label] of editions) {
       const page = pages.get(`${prefix}${edition}${route}.html`)
       assert(page, `Missing edition page: ${prefix}${edition}${route}`)
+      if (route === '/guide/gallery' || route === '/changelog') {
+        assert(page.text.includes(`](${prefix}${edition}/guide/development)`), `Missing development link on ${page.relative}`)
+        assert(page.text.includes(`v${site.version}`), `Missing development version on ${page.relative}`)
+      }
       if (route === '/changelog') {
         const file = edition ? `website/content${edition}/CHANGELOG.md` : 'CHANGELOG.md'
         const headings = page.text.match(/^## .+$/gm) || []
-        assert.deepEqual(headings, readFileSync(path.join(repository, file), 'utf8').match(/^## .+$/gm))
+        const expected = readFileSync(path.join(repository, file), 'utf8').match(/^## .+$/gm)
+        if (expected[0] === `## 未发布 / Unreleased · ${site.version}`) {
+          assert.equal(headings.shift(), `## ${prefix ? 'Unreleased' : '未发布'} · ${site.version}`)
+          expected.shift()
+        }
+        assert.deepEqual(headings, expected)
         for (const heading of headings) assert.match(heading, /^## \d{4}-\d{2}-\d{2} · \d+\.\d+\.\d+$/, page.relative)
         if (edition === '/qtwidgets') assert.equal(headings.at(-1), '## 2026-11-11 · 1.3.2')
         if (edition === '/pyside6') assert.equal(headings.at(-1), '## 2026-10-22 · 1.3.2')
       }
-      if (edition === '/qtwidgets' && route !== '/changelog') {
+      if (route === '/guide/development') {
+        const language = prefix ? 'en' : 'zh'
+        const { id } = site.editions.find(item => item.path === edition)
+        const directory = prefix + (edition === '/qtwidgets' ? edition : '') + '/components/'
+        const count = Object.values(development).reduce((total, data) => total + data.count, 0)
+        assert(page.text.includes(`v${site.version}`) && page.text.includes(`v${site.releases[id]}`), page.relative)
+        assert(page.text.includes(`${count} `), page.relative)
+        assert(page.text.includes('EOrgChart') && page.text.includes('EForm'), page.relative)
+        for (const name of site.development) {
+          const description = usage[name]?.[language]
+          assert(description?.trim() && (!prefix || !/\p{Script=Han}/u.test(description)), `Missing ${language} usage for ${name}`)
+          assert(page.text.includes(`](${directory}${name}) — ${description}`), `Missing ${name} from ${page.relative}`)
+          const detail = pages.get(`${directory}${name}.html`)
+          assert(detail?.text.includes(description), `Update usage for ${directory}${name}`)
+          assert(detail.text.includes(`v${site.version}`), `Missing development version for ${directory}${name}`)
+        }
+        for (const name of ['EOrgChart', 'ESpreadsheet', 'EGantt', 'EImageCropper', ...(!edition ? ['overview'] : [])]) {
+          for (const theme of ['', '-dark']) {
+            const image = `/screenshots/${id}/${name}${theme}-${language}.png`
+            assert(existsSync(path.join(source, 'public', image)), `Missing ${image}`)
+            if (name !== 'overview') assert(page.text.includes(`src="${image}"`), `Wrong preview in ${page.relative}`)
+          }
+        }
+      } else if (edition === '/qtwidgets' && route !== '/changelog') {
         const guide = prefix ? 'guide.en.md' : 'guide.zh-CN.md'
         assert(page.text.includes(`sourceUrl: "${widgetsRevision}/docs/${guide}"`), `Wrong source: ${page.relative}`)
         assert(!page.text.includes('import EUI 1.0') && !page.text.includes('from eui import initialize'))
@@ -139,7 +178,15 @@ for (const prefix of ['', '/en']) {
   const catalog = pages.get(`${prefix}/qtwidgets/components/`)
   assert(catalog && !catalog.text.includes('<QmlPlayground'))
   const declarations = [...catalog.html.matchAll(/href="([^"]+\.h#L\d+)"/g)].map(([, href]) => href)
-  assert.equal(new Set(declarations).size, site.componentCount)
+  assert.deepEqual(new Set(declarations), new Set(Object.values(published).map(value => `${widgetsRevision}/${value}`)))
+  assert.equal(new Set([...Object.keys(published), ...Object.keys(development)]).size, site.componentCount)
+  for (const [name, data] of Object.entries(development)) {
+    const detail = pages.get(`${prefix}/qtwidgets/components/${name}.html`)
+    assert(detail?.text.includes(data.declaration) && detail.text.includes(data.example), `Incomplete Widgets example for ${name}`)
+    assert(detail.text.includes(`make${name}(parent, ${!prefix}, 1)`) && !detail.text.includes('<QmlPlayground'))
+    assert(catalog.html.includes(`href="./${name}.html"`) || catalog.html.includes(`href="./${name}"`))
+    assert.equal(data.count, published[name] ? 1 : 5)
+  }
   assert(declarations.every(link => link.startsWith(`${widgetsRevision}/source/controls/`)))
   for (const route of ['/components/', '/playground.html']) {
     const text = pages.get(prefix + route).text
@@ -189,6 +236,7 @@ let properties = 0
 let examples = 0
 let interfaces = 0
 for (const item of site.groups.flatMap(group => group.items).filter(item => !item.demo)) {
+  let localizedCount
   for (const prefix of ['', '/en']) {
     const page = pages.get(`${prefix}/components/${item.name}.html`)
     assert(page, `Missing component page: ${prefix}/${item.name}`)
@@ -209,9 +257,23 @@ for (const item of site.groups.flatMap(group => group.items).filter(item => !ite
     const panels = [...page.text.matchAll(/:examples="([^"]+)"/g)].map(([, serialized]) => JSON.parse(serialized.replaceAll('&quot;', '"').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&')))
     assert(panels.every(samples => samples.length === 1), `Each example must have its own editor and preview: ${prefix}/${item.name}`)
     const cases = panels.flat()
-    assert(cases.length > 0, `No examples: ${prefix}/${item.name}`)
+    assert.equal(new Set(cases.map(sample => sample.code)).size, cases.length, `Duplicate examples: ${prefix}/${item.name}`)
+    assert.equal(new Set(cases.map(sample => sample.title)).size, cases.length, `Duplicate titles: ${prefix}/${item.name}`)
+    assert(cases.length >= 5, `Incomplete Gallery examples: ${prefix}/${item.name}`)
+    if (!prefix) localizedCount = cases.length
+    else assert.equal(cases.length, localizedCount, `Mismatched example counts: ${item.name}`)
     assert(cases.some(sample => sample.code.includes(item.name)), `Wrong component examples: ${prefix}/${item.name}`)
     assert(cases.every(sample => sample.title && sample.code.startsWith('import EUI 1.0')), `Incomplete example: ${prefix}/${item.name}`)
+    if (item.name === 'EOrgChart') {
+      assert(cases.some(({ code }) => code.includes('ESlider {') && code.includes('nodeWidth:')), 'Missing interactive node width example')
+    }
+    if (item.name === 'EBarcode') {
+      for (const format of ['EAN-8', 'UPC-A']) assert(cases.some(({ code }) => code.includes(`format: "${format}"`)))
+    }
+    if (item.name === 'ETable') {
+      assert(!cases.some(sample => /exampleData\.models\.TableAvatars|\blayoutKey:/.test(sample.code)),
+        `Browser tables must use bundled avatars and an in-memory layout: ${prefix}/ETable`)
+    }
     examples += cases.length
     assert(!/点击签名|Follow a signature|查看实现/.test(page.text), `Implementation instructions in ${prefix}/${item.name}`)
     for (const [, content] of page.html.matchAll(/<section class="api-interface"[^>]*>([\s\S]*?)<\/section>/g)) {
@@ -224,6 +286,7 @@ for (const item of site.groups.flatMap(group => group.items).filter(item => !ite
     properties += api[item.name].properties.length
   }
 }
+assert.equal(examples, site.exampleCount * 2, 'Both languages must have the same number of examples')
 assert.deepEqual(errors, [], errors.join('\n'))
 assert.equal(site.missingExamples.length, 0, 'Every component should have a code example')
 assert(pages.get('/guide/features.html').text.includes('EAnimation.play'))

@@ -38,11 +38,15 @@ def prepare(source, destination):
         ('player.seek(position)', 'player.position = position'),
         ('property alias autoPlay: player.autoPlay', 'property bool autoPlay: false'),
         ('        source: player\n', '        id: videoOutput\n'),
-        ('onError: control.failed(errorString)',
-         'audioOutput: AudioOutput {\n            id: audioOutput\n        }\n'
-         '        videoOutput: videoOutput\n\n'
-         '        onErrorOccurred: control.failed(player.errorString)\n'
-         '        onSourceChanged: if (control.autoPlay) play()'),
+        ('onError: function(code, description)', 'onErrorOccurred: function(code, description)'),
+        ('        onSourceChanged: message = ""',
+         '        videoOutput: videoOutput\n'
+         '        audioOutput: AudioOutput {\n            id: audioOutput\n        }\n\n'
+         '        onSourceChanged: {\n'
+         '            message = ""\n'
+         '            if (control.autoPlay && source.toString())\n'
+         '                play()\n'
+         '        }'),
     ):
         text = replace(text, before, after)
     media.write_text(text, encoding='utf-8')
@@ -60,19 +64,23 @@ def prepare(source, destination):
          'control.addFiles(selectedFiles)'),
         ('    Component {\n        id: defaultTrigger',
          '    Component {\n        id: folderDialogComponent\n\n        FolderDialog {\n'
+         '            id: folderDialog\n\n'
+         '            readonly property PrivateControls.FileDialogGuard guard: PrivateControls.FileDialogGuard {\n'
+         '                dialog: folderDialog\n            }\n\n'
          '            objectName: "uploadFileDialog"\n'
          '            title: EControlConfig.textFor(control, "SelectFiles", ELocale.texts)\n\n'
-         '            onAccepted: control.addDirectories([selectedFolder])\n        }\n    }\n'
+         '            onAccepted: if (!guard.retired && !guard.closing)\n'
+         '                control.addDirectories([selectedFolder])\n        }\n    }\n'
          '    Component {\n        id: defaultTrigger'),
     ):
         text = replace(text, before, after)
-    text = replace(text, '    onEnabledChanged: if (!enabled && internal.fileDialog)',
+    text = replace(text, '    onDirectoryChanged: if (internal.fileDialog)\n        internal.fileDialog.guard.close()\n', '')
+    text = replace(text, '    onFileListChanged: {',
                    '    onDirectoryChanged: if (internal.fileDialog) {\n'
-                   '        internal.fileDialog.close()\n'
-                   '        internal.fileDialog.destroy()\n'
+                   '        internal.fileDialog.guard.dispose()\n'
                    '        internal.fileDialog = null\n'
                    '    }\n'
-                   '    onEnabledChanged: if (!enabled && internal.fileDialog)')
+                   '    onFileListChanged: {')
     upload.write_text(text, encoding='utf-8')
 
     picker = module / 'controls/form/EFilePicker.qml'
@@ -95,11 +103,19 @@ def prepare(source, destination):
         id: folderDialogComponent
 
         FolderDialog {
-            currentFolder: control.folder
-            title: control.dialogTitle
+            id: folderDialog
 
-            onRejected: control.rejected()
-            onAccepted: control.acceptSelection([selectedFolder])
+            readonly property PrivateControls.FileDialogGuard guard: PrivateControls.FileDialogGuard {
+                dialog: folderDialog
+            }
+
+            title: control.dialogTitle
+            currentFolder: control.folder
+
+            onRejected: if (!guard.retired)
+                control.rejected()
+            onAccepted: if (!guard.retired && !guard.closing)
+                control.acceptSelection([selectedFolder])
         }
     }
 }

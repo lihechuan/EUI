@@ -10,6 +10,7 @@ Item {
     property real padding: 0
     property bool wrap: false
     property bool reverse: false
+    property bool autoLayout: true
     property string align: "stretch"
     property string justify: "start"
     property string alignContent: "start"
@@ -242,7 +243,7 @@ Item {
         Item {
             id: geometryOverride
 
-            readonly property var slot: control.slotFor(modelData)
+            readonly property var slot: control.autoLayout ? control.slotFor(modelData) : null
 
             Binding {
                 delayed: true

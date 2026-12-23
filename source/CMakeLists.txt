@@ -126,6 +126,15 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
     Qt${QT_VERSION_MAJOR}::Widgets
     Qt${QT_VERSION_MAJOR}::PrintSupport
 )
+include(.cmake/FindEuiPdf.cmake)
+eui_find_pdf(${QT_VERSION_MAJOR})
+if(TARGET Qt${QT_VERSION_MAJOR}::Pdf)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE EUI_HAS_PDF)
+    target_link_libraries(${PROJECT_NAME} PRIVATE Qt${QT_VERSION_MAJOR}::Pdf)
+    set(EUI_HAS_PDF ON)
+else()
+    set(EUI_HAS_PDF OFF)
+endif()
 if(TARGET Qt${QT_VERSION_MAJOR}::Concurrent)
     target_link_libraries(${PROJECT_NAME} PUBLIC Qt${QT_VERSION_MAJOR}::Concurrent)
 endif()
@@ -160,7 +169,7 @@ if(EUI_BUILD_STATIC_LIB)
         ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
         OBJECTS DESTINATION "${CMAKE_INSTALL_LIBDIR}/EUI")
     install(EXPORT EUITargets NAMESPACE EUI:: DESTINATION "${EUI_CMAKE_DESTINATION}")
-    install(FILES static/EUIPluginImport.cpp "${CMAKE_CURRENT_BINARY_DIR}/EUIConfig.cmake"
+    install(FILES static/EUIPluginImport.cpp .cmake/FindEuiPdf.cmake "${CMAKE_CURRENT_BINARY_DIR}/EUIConfig.cmake"
         "${CMAKE_CURRENT_BINARY_DIR}/EUIConfigVersion.cmake" DESTINATION "${EUI_CMAKE_DESTINATION}")
 else()
     install(TARGETS ${PROJECT_NAME}

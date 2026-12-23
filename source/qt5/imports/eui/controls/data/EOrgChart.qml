@@ -193,16 +193,6 @@ Control {
                 styleType: selected ? EStyle.Primary : EStyle.Default
                 text: String(entry.node.label || entry.node.text || "")
                 x: entry.x + Math.max(12, (view.width - control.layout.width) / 2)
-                contentItem: EText {
-                    font: node.font
-                    text: node.text
-                    elide: Text.ElideRight
-                    visible: !control.nodeDelegate
-                    verticalAlignment: Text.AlignVCenter
-                    horizontalAlignment: Text.AlignHCenter
-                    color: !node.enabled ? EPaletteManager.ThemePalette.textDisabled(ETheme.dark)
-                        : node.selected ? node.accent : EPaletteManager.ThemePalette.textRegular(ETheme.dark)
-                }
                 background: ERectangle {
                     radius: 6
                     border.width: 1
@@ -211,6 +201,16 @@ Control {
                     color: node.selected
                         ? Qt.rgba(node.accent.r, node.accent.g, node.accent.b, ETheme.dark ? 0.2 : 0.08)
                         : EPaletteManager.ThemePalette.surfaceComponent(ETheme.dark)
+                }
+                contentItem: EText {
+                    font: node.font
+                    text: node.text
+                    elide: Text.ElideRight
+                    verticalAlignment: Text.AlignVCenter
+                    horizontalAlignment: Text.AlignHCenter
+                    visible: !control.nodeDelegate && node.availableWidth > 0
+                    color: !node.enabled ? EPaletteManager.ThemePalette.textDisabled(ETheme.dark)
+                        : node.selected ? node.accent : EPaletteManager.ThemePalette.textRegular(ETheme.dark)
                 }
 
                 onClicked: control.select(entry.key)

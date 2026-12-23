@@ -59,6 +59,7 @@ with sync_playwright() as playwright:
         context = browser.new_context(viewport={'width': 1440, 'height': 1000}, color_scheme='light', reduced_motion='reduce')
         page = context.new_page()
         for route, count in [('guide/gallery', 1), ('guide/features', 1), ('guide/screenshots', 19),
+                             ('guide/development', 4), ('pyside6/guide/development', 4), ('qtwidgets/guide/development', 4),
                              ('qtwidgets/guide/gallery', 1), ('qtwidgets/guide/features', 1)]:
             page.goto(base + prefix + route + '.html')
             page.wait_for_load_state('networkidle')

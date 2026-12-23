@@ -832,4 +832,5 @@ ExamplePage {
         }
     }
     BasicShowcase { }
+    PrimeShowcase { names: ["EText"] }
 }

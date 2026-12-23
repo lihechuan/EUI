@@ -18,6 +18,7 @@ Control {
     property bool showButtons: false
     property string colorFormat: "hex"
     property bool commitOnConfirm: false
+    property Component headerDelegate: null
     property var valueOnClear: EControlConfig.valueFor(control, "valueOnClear", "")
     property var value: EPaletteManager.ThemePalette.fetchColorForStyle(EStyle.Primary).toString()
 
@@ -186,6 +187,12 @@ Control {
 
         spacing: 12
 
+        Loader {
+            visible: active
+            width: parent.width
+            active: control.headerDelegate !== null
+            sourceComponent: control.headerDelegate
+        }
         ColorSquare {
             hue: control.hue
             width: parent.width

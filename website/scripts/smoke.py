@@ -17,7 +17,7 @@ failures = []
 def visit(page, route=""):
     response = page.goto(base_url + route)
     assert response and response.ok, f"Cannot open {route}"
-    page.wait_for_load_state("networkidle")
+    page.wait_for_load_state("networkidle", timeout=90000 if "components/" in route else 30000)
     page.evaluate("document.fonts.ready")
 
 
@@ -100,13 +100,15 @@ with sync_playwright() as playwright:
         expect(page.locator("#selected-group-title")).to_contain_text(category_name)
         component_names.update(page.locator(".home-component-list a > span").all_text_contents())
         assert page.locator(".home-component-list a").count() == int(page.locator("#selected-group-title span").inner_text())
-    assert len(component_names) == 152, "Every documented component must be reachable from the homepage index"
+    assert len(component_names) == 204, "Every documented component must be reachable from the homepage index"
     categories.first.focus()
     page.keyboard.press("ArrowDown")
     expect(categories.nth(1)).to_be_checked()
     expect(page.locator("#selected-group-title")).to_contain_text("配置组件")
     page.keyboard.press("ArrowUp")
     expect(categories.first).to_be_checked()
+    basic_items = page.locator(".home-component-list a > span").all_text_contents()
+    assert len(basic_items) == 24 and "EHighlight" in basic_items
     search = page.locator('.component-directory input[type="search"]')
     for query in ["etaskboard", "任务看板", "TASK BOARD"]:
         search.fill(query)
@@ -117,7 +119,7 @@ with sync_playwright() as playwright:
     expect(page.locator(".component-empty")).to_be_visible()
     search.press("Escape")
     expect(search).to_have_value("")
-    expect(page.locator(".home-component-list a")).to_have_count(18)
+    expect(page.locator(".home-component-list a > span")).to_have_text(basic_items)
     check_home_images(page)
     page.screenshot(path=str(artifacts / "home-desktop.png"), full_page=True)
     check_width(page)

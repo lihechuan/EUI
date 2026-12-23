@@ -39,6 +39,7 @@ function navigation(language) {
             items: [
               { text: chinese ? '主题、表单与常用功能' : 'Themes, forms, and common features', link: `${prefix}${edition}/guide/features` },
               { text: chinese ? '使用 Gallery' : 'Use the Gallery', link: `${prefix}${edition}/guide/gallery` },
+              { text: chinese ? '开发版组件与示例' : 'Development components', link: `${prefix}${edition}/guide/development` },
               { text: chinese ? '常见问题' : 'Troubleshooting', link: `${prefix}${edition}/guide/troubleshooting` }
             ]
           }

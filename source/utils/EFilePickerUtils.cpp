@@ -1,5 +1,7 @@
 #include <QDir>
+#include <QTimer>
 #include <QFileInfo>
+#include <QQmlEngine>
 
 #include "EFilePickerUtils.h"
 
@@ -10,6 +12,18 @@ EFilePickerUtils::EFilePickerUtils(QObject *parent) : QObject(parent)
 QString EFilePickerUtils::filePath(const QUrl &url) const
 {
     return url.isLocalFile() ? QDir::toNativeSeparators(url.toLocalFile()) : url.toDisplayString();
+}
+
+void EFilePickerUtils::releaseDialog(QObject *dialog) const
+{
+    auto *engine = qmlEngine(this);
+    if (!engine || !dialog || qmlEngine(dialog) != engine)
+        return;
+
+    // Let the Windows dialog thread enter and leave its event loop after the control is gone.
+    dialog->setParent(engine);
+    QTimer::singleShot(500, dialog, SLOT(close()));
+    QTimer::singleShot(1000, dialog, &QObject::deleteLater);
 }
 
 QVariantMap EFilePickerUtils::selection(const QVariantList &urls, const QString &mode, bool multiple) const

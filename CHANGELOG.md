@@ -4,6 +4,16 @@
 
 Features, fixes, and compatibility changes for each version.
 
+## 未发布 / Unreleased · 1.5.0
+
+1. 新增 52 个组件，涵盖动态表单、电子表格、文档编辑、甘特图、地图和多文档工作区。
+2. 为颜色选择器和文字增加渐变效果，为统计数值增加动画，为浮动按钮组增加圆弧布局。
+3. 支持 DOCX 表格与合并单元格读写、PDF 导出、跨工作表公式，以及 EAN-13、EAN-8 和 UPC-A 条码生成。
+4. Gallery 增加 264 个示例，更新中英文组件说明和 API 文档。
+5. 修复官网在线示例的打印预览空白和连续单击被误判为双击的问题。
+
+English: Add 52 components for dynamic forms, spreadsheets, document editing, Gantt charts, maps and desktop workspaces. Add gradients to the color picker and text, animate statistic values and arrange floating buttons along an arc. Support merged DOCX table cells, PDF export, cross-sheet formulas and EAN-13, EAN-8 and UPC-A barcodes. Add 264 Gallery examples and update the Chinese and English component and API documentation. Fix blank print previews and incorrect double-click detection in the online QML examples.
+
 ## 2026-12-21 · 1.4.1
 
 1. 修复表格和树在更换数据或加载函数后仍显示旧请求结果的问题。表格加载失败后可重新展开行重试，树节点加载完成后按最新勾选状态联动。

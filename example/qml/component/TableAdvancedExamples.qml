@@ -5,6 +5,7 @@ ExampleCard {
     ExampleSection {
         componentName: "ETable"
         objectName: "advancedSectionEditing"
+        height: selected && page && !loadedCard ? page.height : implicitHeight
 
         ExampleCase {
             objectName: "advancedCaseEditing"

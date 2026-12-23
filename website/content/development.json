@@ -1,0 +1,226 @@
+{
+  "EBarcode": {
+    "zh": "默认使用 EAN-13，也可选择 EAN-8 或 UPC-A。分别输入 12、7 或 11 位数字即可补齐校验位。输入完整条码时会验证末位。请用字符串保留前导零。",
+    "en": "Choose EAN-13 (default), EAN-8 or UPC-A. Enter 12, 7 or 11 digits respectively to compute the check digit. A full code validates the last digit. Use a string to keep leading zeros."
+  },
+  "EBlockEditor": {
+    "zh": "按块编辑段落、标题、代码和图片。插入或移动内容后，将块列表序列化，在下次打开时恢复顺序。",
+    "en": "Compose paragraphs, headings, code and images as blocks. After inserting or moving blocks, serialize the list to restore its order later."
+  },
+  "EBottomNavigation": {
+    "zh": "为窄窗口提供带图标和标签的底部导航。用数字或圆点表示未读状态，切换页面时同步选中项。",
+    "en": "Use icons and labels in a compact bottom navigation bar. Show unread counts or dots and keep the selection in sync with the active page."
+  },
+  "EButtonGroup": {
+    "zh": "把相关命令横排或竖排。对可选中的按钮启用互斥模式可切换视图，普通命令按钮可独立触发。",
+    "en": "Arrange related actions in a row or column. Use exclusive checkable buttons to switch views, or trigger individual commands independently."
+  },
+  "ECascaderPanel": {
+    "zh": "在页面中常驻显示多级分类。可读取完整选择路径，也可以让父子节点联动勾选或相互独立。",
+    "en": "Keep a hierarchy visible on the page. Read the selected path and choose whether checking a parent also checks its children."
+  },
+  "EChatInput": {
+    "zh": "编辑多行草稿并管理附件。可以配置回车发送、保留草稿或停止生成，实际发送和上传由应用处理。",
+    "en": "Compose a multiline draft and manage attachments. Configure Enter to send, retain the draft or stop generation. Your application handles sending and uploads."
+  },
+  "EChatView": {
+    "zh": "按角色排列消息气泡，合并相邻的同一发送者消息并显示投递状态。向前加载历史记录时保留当前阅读位置。",
+    "en": "Group adjacent messages from the same sender, align bubbles by role and show delivery status. Prepending history keeps the current reading position."
+  },
+  "ECodeEditor": {
+    "zh": "编辑纯文本代码，结合行号、语法着色和诊断定位问题。使用查找、替换和跳行处理重复修改。诊断内容由应用提供。",
+    "en": "Edit plain text with line numbers, highlighting and diagnostics. Find, replace or jump to a line. Your application supplies the diagnostic messages."
+  },
+  "EColorPicker": {
+    "zh": "启用渐变模式后，至少设置两个色标，分别编辑颜色、位置和渐变角度。位置从 0 到 1，默认仍为单色模式。",
+    "en": "Enable gradient mode and add at least two stops. Edit their colors, positions from 0 to 1 and the gradient angle. Solid color remains the default."
+  },
+  "EComment": {
+    "zh": "按作者、正文和时间展示评论及多级回复。用户选择操作后，应用可以根据目标评论处理回复。",
+    "en": "Display authors, timestamps and nested replies. Use the selected comment as the target when handling a reply action."
+  },
+  "EDashboardLayout": {
+    "zh": "拖动卡片或调整尺寸时按网格吸附。目标区域已被占用时保留原布局，确认位置后可以保存并恢复。",
+    "en": "Drag or resize cards on a grid. An occupied target leaves the current layout intact. Save the layout and restore it later."
+  },
+  "EDiagram": {
+    "zh": "移动节点、连接端口并缩放画布。可以框选多个节点，删除后再撤销。只读模式适合展示已有流程。",
+    "en": "Move nodes, connect ports and zoom the canvas. Select several nodes with a rectangle, delete them and undo. Use read-only mode to present a flow."
+  },
+  "EDiffViewer": {
+    "zh": "并排对齐两份文本中的新增、删除和修改行。联动滚动或跳转到上一个、下一个变化，可选择忽略空白差异。",
+    "en": "Review aligned additions, deletions and changes in two synchronized panes. Jump between changes and optionally ignore whitespace."
+  },
+  "EDockManager": {
+    "zh": "把工具面板停靠到工作区的侧边或底部，合并成标签页或单独浮动。为每个面板保留稳定的标识，以便恢复保存的布局。",
+    "en": "Dock tools at the side or bottom, group them as tabs or float them separately. Give each panel a stable ID so saved layouts can be restored."
+  },
+  "EDocumentEditor": {
+    "zh": "编辑正文、页眉、页脚并预览分页。桌面版可读写 DOCX 矩形表格，支持跨行和跨列合并，也可导出 PDF。嵌套表格、不规则合并、图片或编号可能仅导入部分内容，出现提示时请另存副本。",
+    "en": "Edit text, headers and footers and preview page breaks. Desktop builds read and write rectangular DOCX tables with row and column spans and export PDF. Nested tables, irregular spans, images and numbering can lose detail. Save a separate copy after a partial import."
+  },
+  "EDragMove": {
+    "zh": "把标题栏用作拖动手柄，让内部输入框继续接收点击。可限制移动方向，并将浮窗留在指定区域内。",
+    "en": "Use a title bar as the drag handle so inputs still receive clicks. Restrict movement to an axis and keep the panel within its bounds."
+  },
+  "EEquation": {
+    "zh": "用 `\\sqrt[3]{x}` 排版三次根式，`\\text{m/s}` 插入普通文字。支持分数、上下标、横线和常用符号。仅支持部分 TeX 命令，解析失败时可读 `errorString`。",
+    "en": "Use `\\sqrt[3]{x}` for a cube root and `\\text{m/s}` for plain text. Fractions, scripts, bars and common symbols are supported. This is a TeX subset. Read `errorString` for parse errors."
+  },
+  "EFileExplorer": {
+    "zh": "先选定根目录，再浏览子目录、选择文件或预览文本。只读浏览限制在根目录内，解析后指向目录外的路径也会被拒绝。",
+    "en": "Choose a root folder before browsing subfolders, selecting files or previewing text. The read-only browser rejects paths that resolve outside the root."
+  },
+  "EFilterBuilder": {
+    "zh": "将字段、运算符和值组合成筛选条件。用“且”和“或”嵌套分组，先在样本记录上验证，再保存规则供下次使用。",
+    "en": "Combine fields, operators and values in nested AND or OR groups. Test each rule against a sample record and save the rules for reuse."
+  },
+  "EFloatButtonGroup": {
+    "zh": "在单击展开的菜单中启用圆弧排列，按可用空间调整半径、起始角和扫过角度。默认仍按直线排列。",
+    "en": "Use an arc for a click-to-open menu. Adjust the radius, starting angle and sweep to fit the available space. The default layout remains linear."
+  },
+  "EFontPicker": {
+    "zh": "选择字体族、字号、字重和斜体，先预览样本文字再应用到正文。可选字体取决于当前运行环境。",
+    "en": "Preview the family, size, weight and italic style on sample text before applying the font. Available fonts depend on the runtime environment."
+  },
+  "EFormList": {
+    "zh": "同一张表单可以录入多条联系人记录。插入、调序或删除整行时，姓名和其他字段一起移动。用最小、最大行数限制可用操作。",
+    "en": "Collect several contacts in one form. Inserting, moving or deleting a row keeps its fields together. Set minimum and maximum row counts to constrain the available actions."
+  },
+  "EGantt": {
+    "zh": "按日期查看任务、子任务和里程碑。拖动任务条调整开始时间或工期，违反前置依赖的排期会被拒绝。",
+    "en": "View tasks, subtasks and milestones on a date scale. Move a bar or adjust its duration. Changes that violate a dependency are rejected."
+  },
+  "EHighlight": {
+    "zh": "在原文中标出一个或多个关键词。可切换大小写匹配，输入括号、加号等字符时按普通文字查找。",
+    "en": "Highlight one or more keywords in the original text. Toggle case sensitivity and search for literal characters such as parentheses and plus signs."
+  },
+  "EImageCropper": {
+    "zh": "拖动选区，自由裁剪或锁定宽高比。旋转、缩放后可读取原图坐标，桌面端可将选区导出为图片。",
+    "en": "Drag a free or fixed-ratio crop. After rotating or zooming, read the selection in source-image coordinates. Export the crop on the desktop."
+  },
+  "EJsonViewer": {
+    "zh": "展开对象和数组，按值筛选并复制节点路径。输入 JSON 文本有误时先查看解析错误，再修改输入。",
+    "en": "Expand objects and arrays, filter by value and copy a node path. Invalid JSON text reports a parse error so the input can be corrected."
+  },
+  "EKbd": {
+    "zh": "将按键组合拆成键帽，用于菜单和快捷键说明。可以显示 macOS 修饰键符号，组合中的加号键会单独保留。",
+    "en": "Display keycaps in menus and shortcut hints. Show macOS modifier symbols and keep a literal plus key separate from the separators."
+  },
+  "ELoadingBar": {
+    "zh": "让多个请求共用一条进度条。每次开始都要配对完成，最后一个请求结束后再收起。失败时可以提示错误并重置计数。",
+    "en": "Share a progress bar across requests. Pair each start with a finish so the last completion closes the bar. Report failures and reset the count when retrying."
+  },
+  "ELogViewer": {
+    "zh": "按级别和关键词筛选日志，复制筛选结果。向上翻阅时暂停跟随，查看积压条数后可回到末尾。",
+    "en": "Filter log entries by level and keyword and copy the results. Scrolling up pauses following. Read the pending count and resume at the end."
+  },
+  "ELottie": {
+    "zh": "播放、暂停、循环或定位动画。支持实色层、形状层、空图层和父子变换。每层可使用一个不透明、闭合的静态加法蒙版。动态蒙版、轨道遮罩及特效不在支持范围内。",
+    "en": "Play, pause, repeat or seek through an animation. Solid, shape and null layers support parenting and one opaque, closed, static additive mask per layer. Animated masks, track mattes and effects are unsupported."
+  },
+  "EMapView": {
+    "zh": "用本地 GeoJSON 显示点、线、多边形和要素集合。单击点标记可读取 `properties`，隐藏图层会同步隐藏所属标记。滚轮围绕鼠标位置缩放。组件不请求在线底图。",
+    "en": "Display points, lines, polygons and feature collections from local GeoJSON. Click a point to read its `properties`. Layer visibility also controls its markers. The wheel zooms around the pointer. No online tiles are fetched."
+  },
+  "EMarkdown": {
+    "zh": "分段显示 Markdown，可复制代码块并处理链接点击。连续追加内容时，可以选择是否跟随到末尾。",
+    "en": "Render Markdown in blocks, copy code and handle link activations. Choose whether the view follows new content as it arrives."
+  },
+  "EMarquee": {
+    "zh": "只有文字超出容器宽度时才滚动。调节播放速度和重复间距，或在阅读长消息时暂停。",
+    "en": "Scroll text only when it exceeds the available width. Adjust the speed and gap between repetitions, or pause to read a long message."
+  },
+  "EMdiArea": {
+    "zh": "在一个工作区内打开多个文档子窗口。可以激活、关闭、移动或调整窗口，支持层叠和平铺排列。",
+    "en": "Open several document windows inside one workspace. Activate, close, move or resize a window, then cascade or tile the group."
+  },
+  "EMultiColumnSelect": {
+    "zh": "通过编号、名称等多列信息检索记录。用方向键定位后确认选择，界面显示名称，模型保留主键，包括值为 0 的主键。",
+    "en": "Search records by columns such as ID and name. Use the arrow keys to highlight a row and confirm it. The field shows the label and retains the key, including zero."
+  },
+  "EOverflowList": {
+    "zh": "根据可用宽度收起首端或末端项目。缩窄窗口后，使用隐藏项目列表和数量构建“更多”入口。",
+    "en": "Collapse items from either end as space shrinks. Use the hidden items and their count to populate a More menu."
+  },
+  "EPdfViewer": {
+    "zh": "打开本地 PDF 后可翻页、缩放并按文本查找匹配页。可用功能取决于构建时启用的 Qt PDF 或 WebEngine 后端，纯扫描图像没有可搜索文本。",
+    "en": "Open a local PDF, change page or zoom and find pages containing text. Features depend on the enabled Qt PDF or WebEngine backend. Image-only scans have no searchable text."
+  },
+  "EPivotPanel": {
+    "zh": "将字段分配到行、列和指标，选择求和、平均值或计数。先用筛选条件缩小数据集，再检查透视结果。",
+    "en": "Assign fields to rows, columns and measures, then choose a sum, average or count. Filter the records before inspecting the result."
+  },
+  "EPrintPreview": {
+    "zh": "先检查页眉、页脚和分页位置，再跳页或缩放。导出 PDF 和发送到打印机需要桌面环境，打印还需可用的系统打印队列。",
+    "en": "Check headers, footers and page breaks, then change page or zoom. PDF export and printing require a desktop build and printing also requires a configured print queue."
+  },
+  "EPropertyGrid": {
+    "zh": "按组检查对象属性。展开分组后可切换布尔值、选择枚举或修改数值和颜色，检查修改标记后可逐项恢复。",
+    "en": "Inspect an object by group. Expand a group to toggle a Boolean, choose an enum or edit a number or color. Review changed fields and reset them individually."
+  },
+  "ERangeInput": {
+    "zh": "输入价格或数量的上下限。允许单边范围时，留空表示不限制这一端，输入 0 则保留零值。下限大于上限时会提示错误。",
+    "en": "Enter price or quantity limits. With open ends enabled, a blank means no limit and zero remains a value. A lower limit above the upper limit reports an error."
+  },
+  "ERelativeTime": {
+    "zh": "列表中的相对时间共用时钟，超过指定天数后显示日期。可用固定参考时间核对“刚刚”、过去和将来的显示。",
+    "en": "Relative times in a list share a clock. Switch to an absolute date after a chosen number of days. Use a fixed reference to check recent, past and future times."
+  },
+  "EResizeBox": {
+    "zh": "从指定边缘拖动手柄来改变内容尺寸。可以只开放一个方向，并用最小、最大宽高约束操作。",
+    "en": "Drag a handle on an enabled edge to resize content. Restrict resizing to one axis or constrain the minimum and maximum dimensions."
+  },
+  "ERibbon": {
+    "zh": "把命令按选项卡和分组组织，将高频操作放入快速访问区。上下文改变时，可以只显示适用于当前对象的选项卡。",
+    "en": "Group commands into tabs and place frequent actions in the quick access area. Show contextual tabs only when their commands apply to the selected object."
+  },
+  "ESchemaForm": {
+    "zh": "按字段定义创建输入框、数值框和选项。切换一个字段即可改变其他字段的可见性或值，提交前可以检查必填项。",
+    "en": "Build text, numeric and choice editors from field definitions. A change in one field can reveal or update another. Check required fields before submitting."
+  },
+  "ESettingCard": {
+    "zh": "把标题、说明和开关、选项或快捷键编辑器放在同一行。监听值变化，将用户偏好保存到应用的设置中。",
+    "en": "Pair a title and description with a switch, a choice or a shortcut editor. Listen for changes and save the preference in your application."
+  },
+  "ESignature": {
+    "zh": "用鼠标或触控笔书写，逐笔撤销或清空。导出透明背景图片时只保留笔迹，不包含身份验证信息。",
+    "en": "Draw with a mouse or stylus, undo a stroke or clear the pad. A transparent export contains the ink only and carries no identity verification."
+  },
+  "ESpreadsheet": {
+    "zh": "在公式栏输入 `=ROUND(MEDIAN(A1:A5), 2)`，修改输入即可查看重算结果。支持跨表引用、带 `$` 的单元格地址和十种函数。循环引用显示 `#CYCLE!`，超出计算限制显示 `#LIMIT!`。",
+    "en": "Enter `=ROUND(MEDIAN(A1:A5), 2)` in the formula bar and edit an input to recalculate. Use cross-sheet references, `$` in cell addresses and ten functions. Cycles show `#CYCLE!` and excessive work shows `#LIMIT!`."
+  },
+  "EStatistic": {
+    "zh": "为数值指定起始值和动画时长，改变目标值后观察数字滚动。时长以毫秒计，倒计时独立运行。",
+    "en": "Set a starting number and duration, then change the target value to animate the display. Duration is in milliseconds. The countdown runs independently."
+  },
+  "EStatusBar": {
+    "zh": "显示连接状态、光标位置等常驻信息。保存成功等临时消息可以定时消失，并恢复原来的文字。",
+    "en": "Keep connection status or cursor information visible. A temporary message can expire automatically and restore the original text."
+  },
+  "ESystemTrayIcon": {
+    "zh": "在支持托盘的桌面上显示图标和菜单，响应激活事件。发送通知前先检查运行环境是否支持，最终显示取决于系统设置。",
+    "en": "Show a tray icon and menu on supported desktops and respond to activation. Check notification support first. System settings determine whether a message appears."
+  },
+  "ETagGroup": {
+    "zh": "限制可见标签数量，在剩余数量上查看收起的内容。可以允许逐个关闭标签，也可以优先保留末尾的标签。",
+    "en": "Limit visible tags and inspect the remaining items from the count. Allow individual tags to close or keep the last tags visible first."
+  },
+  "EText": {
+    "zh": "为单行纯文本指定一组颜色和渐变角度。清空颜色列表即可恢复普通文字颜色。",
+    "en": "Apply a list of gradient colors and an angle to a single line of plain text. Clear the list to restore the normal text color."
+  },
+  "ETrigger": {
+    "zh": "将弹层绑定到指定控件。可以用单击或悬停打开，设置显示方向、关闭时间以及弹层中的内容。",
+    "en": "Anchor a popup to a control. Open it on click or hover and choose the placement, dismissal delay and content."
+  },
+  "EUndoView": {
+    "zh": "列出操作历史，选择任意一步可回到对应状态。回退后执行新操作会清除原先的重做分支。",
+    "en": "List the history of edits and jump to a chosen state. Making a new edit after undoing discards the old redo branch."
+  },
+  "EWheelPicker": {
+    "zh": "按列选择时间或地区。选中上一列后可以更新下一列的选项，用键盘步进时会跳过禁用项。",
+    "en": "Pick a time or location across columns. An earlier choice can update the next column. Keyboard navigation skips disabled entries."
+  }
+}

@@ -135,7 +135,7 @@ try:
         QT_QPA_FONTDIR=str(Path(os.environ["WINDIR"]) / "Fonts"),
         QT_FORCE_STDERR_LOGGING="1",
     )
-    os.environ["PATH"] = str(runner.resolve().parent) + os.pathsep + os.environ["PATH"]
+    os.environ["PATH"] = os.pathsep.join((str(runner.resolve().parent), str(imports.resolve()), os.environ["PATH"]))
     startup = StartupInfo()
     startup.cb = ctypes.sizeof(startup)
     startup.dwFlags = 1
@@ -193,7 +193,7 @@ try:
         raise TimeoutError(f"Isolated-desktop visual test exceeded {timeout:g} seconds")
     code = wintypes.DWORD()
     kernel32.GetExitCodeProcess(process.hProcess, ctypes.byref(code))
-    print(log.read_text(encoding="utf-8"))
+    print(log.read_text(encoding="utf-8", errors="replace"))
     print("User foreground unchanged:", foreground == user32.GetForegroundWindow())
     if native and code.value == 0:
         native.verify()

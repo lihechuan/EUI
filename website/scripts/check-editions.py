@@ -24,7 +24,11 @@ editions = [
 def visit(page, route=""):
     response = page.goto(base_url + route)
     assert response and response.ok, route
-    page.wait_for_load_state("networkidle")
+    if route.endswith("components/EButton.html"):
+        status = "Running" if route.startswith("en/") else "已运行"
+        expect(page.locator(".qml-status").first).to_contain_text(status, timeout=90000)
+    else:
+        page.wait_for_load_state("networkidle")
     page.evaluate("document.fonts.ready")
 
 
@@ -76,7 +80,16 @@ with sync_playwright() as playwright:
             page.wait_for_url(base_url + route + "guide/getting-started.html")
             check_edition(page, label)
             sidebar = page.locator('.VPSidebar a[href*="/guide/"]')
-            expect(sidebar).to_have_count(7)
+            expect(sidebar).to_have_count(8)
+            updates = page.locator('.VPSidebar a[href$="/guide/development.html"]')
+            expect(updates).to_have_attribute("href", base_path + route + "guide/development.html")
+            updates.click()
+            page.wait_for_url(base_url + route + "guide/development.html")
+            check_edition(page, label)
+            expect(page.locator('.development-previews img:visible')).to_have_count(4)
+            expect(page.locator(".vp-doc")).to_contain_text("EOrgChart")
+            expect(page.locator(".vp-doc")).to_contain_text("ESpreadsheet")
+            expect(page.locator(".vp-doc")).to_contain_text("EEquation")
             assert all(link.get_attribute("href").startswith(base_path + route + "guide/") for link in sidebar.all())
             nav(page, log).click()
             page.wait_for_url(base_url + route + "changelog.html")
@@ -89,6 +102,12 @@ with sync_playwright() as playwright:
             expect(nav(page, log)).to_have_attribute("href", base_path + route + "changelog.html")
             if anchor == "qtwidgets":
                 expect(page.locator('.component-links a[href*="EUI-QtWidgets/blob/"]')).to_have_count(152)
+                expect(page.locator(".component-links a")).to_have_count(204)
+                page.locator("#EFormList").click()
+                page.wait_for_url(base_url + directory + "components/EFormList.html")
+                expect(page.locator("main")).to_contain_text("Development" if language else "开发版")
+                expect(page.locator("main")).to_contain_text("makeEFormList")
+                expect(page.locator("main")).to_contain_text("class EFormList")
                 expect(page.locator(".qml-playground")).to_have_count(0)
             nav(page, "Downloads" if language else "版本下载").click()
             page.wait_for_url(base_url + language + "versions.html#" + anchor)

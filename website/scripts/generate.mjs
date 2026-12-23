@@ -28,6 +28,12 @@ const editions = [
   { id: 'qtwidgets', path: '/qtwidgets', label: 'C++ / Qt Widgets', ...widgetsSource }
 ]
 const widgetDeclarations = JSON.parse(read('website/content/qtwidgets/components.json'))
+const development = JSON.parse(read('website/content/qtwidgets/development.json'))
+const widgetAdditions = Object.keys(development.components).filter(name => !widgetDeclarations[name])
+const widgetUpdates = Object.keys(development.components).filter(name => widgetDeclarations[name])
+const usage = JSON.parse(read('website/content/development.json'))
+const developmentCount = Object.values(development.components).reduce((count, item) => count + item.count, 0)
+assert.deepEqual(Object.keys(usage).sort(), Object.keys(development.components).sort(), 'Check the development component descriptions')
 const screenshotVersion = read('docs/screenshots/README.md').match(/\((\d+\.\d+\.\d+)\/home-(?:zh|en)\.png\)/)?.[1]
 assert(screenshotVersion, 'Cannot read the screenshot version from docs/screenshots/README.md')
 
@@ -44,7 +50,7 @@ const groups = [...catalog.matchAll(/\{sizeof\((\w+)\) \/ sizeof\(Entry\), "(\w+
 assert(groups.length && groups.every(group => group.items?.length), 'The Gallery catalog format has changed')
 const components = groups.flatMap(group => group.items.filter(item => !item.demo).map(item => ({ ...item, group })))
 assert.equal(new Set(components.map(item => item.name)).size, components.length, 'Duplicate Gallery component')
-assert.deepEqual(Object.keys(widgetDeclarations).sort(), components.map(item => item.name).sort(), 'Check the Widgets component snapshot')
+assert.deepEqual([...Object.keys(widgetDeclarations), ...widgetAdditions].sort(), components.map(item => item.name).sort(), 'Check the Widgets component snapshot')
 for (const item of components) assert(api[item.name]?.properties, `Missing API: ${item.name}`)
 
 const qmlTypes = new Map([...read(`${moduleRoot}/qmldir`).matchAll(/^(?:internal )?(\w+)(?: 1\.0)? (controls\/.*\.qml)$/gm)]
@@ -63,6 +69,8 @@ const core = jsonAssignment('example/qml/component/AntDesignSamples.js')
 const desktopText = read('example/qml/component/DesktopExamples.qml')
 const desktop = JSON.parse(desktopText.match(/readonly property var definitions:\s*(\[[\s\S]*?\n\])/)[1])
 const charts = JSON.parse(read('example/data/echarts-options.json'))
+const uiLabels = new Map([...read('example/src/ExampleData.cpp').matchAll(/\{QStringLiteral\("(\w+)"\),\s*QString::fromUtf8\(chinese \? "([^"]+)" : "([^"]+)"\)\}/g)]
+  .map(([, name, zh, en]) => [name, { zh, en }]))
 const chartLabels = new Map([...read('example/src/ExampleData.cpp').matchAll(/\{QStringLiteral\("value"\), QStringLiteral\("(\w+)"\)\},\s*\{QStringLiteral\("label"\), QString::fromUtf8\(chinese \? "([^"]+)" : "([^"]+)"\)\}/g)]
   .map(([, name, zh, en]) => [name, { zh, en }]))
 const guideNames = ['prerequisites', 'build', 'integration', 'features', 'gallery', 'troubleshooting']
@@ -112,9 +120,68 @@ function guidePages(language, edition, quickStart) {
     assert.equal(Number(heading[1]), index + 1, `Unexpected chapter order: ${source}`)
     const route = '/guide/' + guideNames[index]
     const chapter = text.slice(heading.index, headings[index + 1]?.index ?? text.length).trim().replace(/^(#{2,}) /gm, (_, marks) => marks.slice(1) + ' ')
-    const body = rewriteLinks(chapter, `docs/${file}`, language, edition.path)
+    let body = rewriteLinks(chapter, `docs/${file}`, language, edition.path)
+    if (route === '/guide/gallery') {
+      const updates = prefix + '/guide/development'
+      const info = language === 'zh'
+        ? `[v${version} 开发版组件与示例](${updates}) 介绍 ${components.length} 个组件页面中的 ${widgetAdditions.length} 个新组件和 ${widgetUpdates.length} 项增强。v${releases[edition.id]} 下载包保留发行时的功能。`
+        : `[Explore ${widgetAdditions.length} new components and ${widgetUpdates.length} enhancements](${updates}) in the ${components.length}-page v${version} development catalog. Downloads for v${releases[edition.id]} retain the features of that release.`
+      body = body.replace(/^(# .+)$/m, `$1\n\n${info}`)
+    }
     page(prefix + route, editionNavigation(language, edition.path, route) + body, source, meta)
   }
+}
+
+function developmentPage(language, edition) {
+  const zh = language === 'zh'
+  const widgets = edition.id === 'qtwidgets'
+  const prefix = zh ? '' : '/en'
+  const route = '/guide/development'
+  const root = prefix + edition.path
+  const catalog = prefix + (widgets ? '/qtwidgets' : '') + '/components/'
+  const orgChart = `${prefix}/components/EOrgChart`
+  let body = editionNavigation(language, edition.path, route)
+  body += zh
+    ? `# 开发版组件与示例\n\n${edition.label} 的 v${version} 开发版包含 **${widgetAdditions.length} 个新组件**和 **${widgetUpdates.length} 项增强**，共 ${developmentCount} 个新增示例。使用包含这些功能的源码[构建 Gallery](${root}/guide/build)。[v${releases[edition.id]} 下载包](${prefix}/versions#${edition.id}) 保留发行时的功能。\n\n`
+    : `# Development components and examples\n\nThe ${edition.label} v${version} development build adds **${widgetAdditions.length} components**, **${widgetUpdates.length} enhancements** and ${developmentCount} examples. [Build the Gallery](${root}/guide/build) from source containing these changes. [Downloads for v${releases[edition.id]}](${prefix}/versions#${edition.id}) contain the features of that release.\n\n`
+  if (widgets) {
+    body += zh
+      ? '下方组件名链接到 C++ 示例和公开声明。在本地运行示例时，请将父控件传给示例函数。可选模块决定 PDF、网页等功能是否可用。\n\n'
+      : 'Each name opens a C++ example and public declarations. Pass a parent widget to the example function. Optional modules determine the available PDF and web features.\n\n'
+  } else {
+    body += zh
+      ? `下方组件页可查看 QML 示例和 API。浏览器运行的是 Qt Quick 预览。目录浏览、PDF 阅读和系统托盘需要桌面环境。文件导出和打印也请在本地验证。\n\n`
+      : `Open a component to see its QML examples and API. The browser runs a Qt Quick preview. Use a desktop build for folder browsing, PDF viewing, system tray integration, file export and printing.\n\n`
+  }
+  body += zh ? '## 界面预览\n\n' : '## Gallery previews\n\n'
+  body += '<div class="screenshot-grid development-previews">\n'
+  for (const name of ['ESpreadsheet', 'EGantt', 'EImageCropper', 'EOrgChart']) {
+    const title = components.find(item => item.name === name)[language]
+    const image = `/screenshots/${edition.id}/${name}-${language}.png`
+    const original = '../'.repeat(root.split('/').length).slice(0, -1)
+    body += `<figure>${screenshotMarkup(image, title, original)}<figcaption><strong>${escape(title)}</strong><span>${name}</span></figcaption></figure>\n`
+  }
+  body += '</div>\n\n'
+  body += zh
+    ? `## 组织图与表单\n\n[组织图](${orgChart}) 的默认节点会省略过长的标题。内边距占满整行时隐藏文字，恢复宽度后重新显示。折叠按钮和原始节点数据保留。\n\n`
+    : `## Org charts and forms\n\nThe default [org chart](${orgChart}) node elides long titles. Text disappears when padding takes up all available space and returns when the node widens. The toggle and original node data remain available.\n\n`
+  body += formNote(language, prefix)
+  for (const group of groups) {
+    const items = group.items.filter(item => widgetAdditions.includes(item.name))
+    if (!items.length) continue
+    body += `## ${group[language]} {#${group.id}}\n\n`
+    for (const item of items) body += `- [${item.name} · ${item[language]}](${catalog}${item.name}) — ${usage[item.name][language]}\n`
+    body += '\n'
+  }
+  body += zh ? '## 已有组件增强\n\n' : '## Enhancements to existing components\n\n'
+  for (const name of widgetUpdates) body += `- [${name}](${catalog}${name}) — ${usage[name][language]}\n`
+  page(root + route, body, 'website/content/development.json', { titleTemplate: `${edition.label} | EUI` })
+}
+
+function formNote(language, prefix) {
+  return language === 'zh'
+    ? `[EForm](${prefix}/components/EForm) 跨版本使用时，建议用字符串或数字作为枚举键。QML 按引用比较数组和对象，Widgets 按内容比较，并在模型更新时同步对应字段。清空模型后，Widgets 可从已有字段重新取值。\n\n`
+    : `For [EForm](${prefix}/components/EForm), use string or numeric enum keys across editions. QML compares arrays and objects by reference. Widgets compares their contents and synchronizes fields on model updates. After clearing the model, Widgets can repopulate it from existing fields.\n\n`
 }
 
 function downloadPage(language) {
@@ -154,6 +221,10 @@ Qt Quick and PySide6 share the [QML API](${prefix}/components/) and [online QML 
   return `# ${heading}
 
 ${intro}
+
+${chinese
+    ? `以下为已发布版本。[v${version} 开发版组件和增强功能](/guide/development)需要从对应源码构建。`
+    : `These downloads are released builds. [Development features for v${version}](/en/guide/development) require a build from matching source.`}
 
 <nav class="version-jumps" aria-label="${heading}">${editions.map(({ id, label }) => `<a href="#${id}">${label.split(' / ')[1]}</a>`).join('')}</nav>
 
@@ -224,7 +295,7 @@ function changelogPage(language, edition) {
   assert(sections.length, 'No changelog versions found')
   const entries = sections.map(section => {
     const end = section.indexOf('\n')
-    const heading = section.slice(0, end)
+    const heading = section.slice(0, end).replace('未发布 / Unreleased', chinese ? '未发布' : 'Unreleased')
     const translations = section.slice(end).split(id === 'python' ? /(?=^1\. )/m : /^English: */m).map(text => text.trim()).filter(Boolean)
     assert(translations.length === 2 && translations.every(Boolean), `Missing changelog translation: ${heading}`)
     return `## ${heading}\n\n${translations[chinese ? 0 : 1]}`
@@ -233,9 +304,13 @@ function changelogPage(language, edition) {
     ? '# 更新记录\n\n记录各版本的功能、修复和兼容性变化。'
     : '# Changelog\n\nFeatures, fixes, and compatibility changes for each version.'
   const prefix = chinese ? '' : '/en'
-  const implementation = `${path.posix.basename(edition.repository)} · ${label} · v${edition.version}`
+  const implementation = `${path.posix.basename(edition.repository)} · ${label} · v${version}`
   const download = `${chinese ? '下载发行版' : 'Download release'} v${releases[id]}`
-  const body = editionNavigation(language, folder, '/changelog') + introduction + `\n\n**${implementation}**　[${download}](${prefix}/versions#${id})\n\n` + entries.join('\n\n')
+  const updates = prefix + folder + '/guide/development'
+  const unreleased = chinese
+    ? `**v${version} 开发中，尚未发布**　[${widgetAdditions.length} 个新组件与 ${widgetUpdates.length} 项增强](${updates}) 覆盖动态表单、电子表格、文档编辑和桌面工作区。EOrgChart 已修复窄节点的标题溢出，切换尺寸后也会重新计算可用宽度。`
+    : `**v${version} in development · Unreleased**　[${widgetAdditions.length} new components and ${widgetUpdates.length} enhancements](${updates}) include dynamic forms, spreadsheets, document editing and desktop workspaces. EOrgChart now keeps titles within narrow nodes when the control size changes.`
+  const body = editionNavigation(language, folder, '/changelog') + introduction + `\n\n**${implementation}**　[${download}](${prefix}/versions#${id})\n\n${unreleased}\n\n` + entries.join('\n\n')
   const meta = { titleTemplate: `${label} | EUI` }
   if (revision) meta.sourceUrl = `${edition.repository}/blob/${revision}/CHANGELOG.md`
   page(`${prefix}${folder}/changelog`, body, source, meta)
@@ -317,15 +392,19 @@ function examples(item, language) {
     })
   }
   const qml = read(`example/qml/component/${item.source}`)
+    .replace(/^\s*(\w+Showcase|TableAdvancedExamples|TableAvatarExample) \{ *\}$/gm,
+      (_, file) => `\n${read(`example/qml/component/${file}.qml`)}\n`)
   for (const section of qml.split(/\bExampleSection\s*\{/).slice(1)) {
     if (section.match(/componentName: "(\w+)"/)?.[1] !== item.name) continue
-    const expressions = /code:\s*(?:GalleryStyle\.sourceCode\(`([\s\S]*?)`\)|exampleData\.samples\.(\w+))/g
-    for (const match of section.matchAll(expressions)) {
-      const preceding = section.slice(0, match.index)
-      const title = [...preceding.matchAll(/title: (?:ELocale\.texts\.(\w+)|"([^"]+)")/g)].at(-1)
-      const code = match[1] !== undefined ? dedent(match[1]) : samples.get(match[2])?.[language]
+    for (const example of section.split(/\bExampleCase\s*\{/)) {
+      const match = example.match(/code:\s*(?:GalleryStyle\.sourceCode\(`([\s\S]*?)`\)|exampleData\.samples\.(\w+))/)
+      if (!match) continue
+      const header = example.replace(match[0], '')
+      const title = header.match(/^\s*title: (?:ELocale\.texts\.(\w+)|exampleData\.ui\.(\w+)|"([^"]+)")/m)
+      const code = match[1] !== undefined ? dedent(match[1]).replaceAll('\\\\', '\\') : samples.get(match[2])?.[language]
       assert(code, `Missing Gallery sample: ${item.name} ${match[2]}`)
-      result.push({ title: locales[language][title?.[1]] || title?.[2] || item[language], code })
+      const label = locales[language][title?.[1]] || uiLabels.get(title?.[2])?.[language] || title?.[3]
+      result.push({ title: label, code })
     }
   }
   if (group) {
@@ -334,10 +413,14 @@ function examples(item, language) {
     else result.unshift(...cases)
   }
   const unique = new Map()
+  const titles = new Set(result.map(sample => sample.title))
   for (const sample of result) {
     let code = translateCode(sample.code, language).trim()
     if (!/^import /m.test(code)) code = `import EUI 1.0\nimport QtQuick 2.15\n\n${code}`
-    if (!unique.has(code)) unique.set(code, { title: sample.title, code })
+    if (unique.has(code)) continue
+    const title = sample.title || (titles.has(item[language]) ? locales[language].BasicUsage : item[language])
+    titles.add(title)
+    unique.set(code, { title, code })
   }
   return [...unique.values()]
 }
@@ -434,24 +517,55 @@ function componentIndex(language, widgets) {
   let index
   if (widgets) {
     meta.sourceUrl = `${widgetsRevision}/${file}`
+    const updates = widgetUpdates.map(name => `[${name}](./${name})`).join(' · ')
     index = chinese
-      ? `# Qt Widgets 组件目录\n\nv${widgetsSource.version} 包含 ${components.length} 个原生组件。点击组件名查看 C++ 类声明。在[本地 Gallery](/qtwidgets/guide/gallery) 搜索同名组件，运行示例并复制 C++ 代码。\n\n[接入 QWidget 应用](/qtwidgets/guide/integration) · [QML 组件目录](/components/)\n\n`
-      : `# Qt Widgets components\n\nSelect one of the ${components.length} native components to open its C++ declaration in v${widgetsSource.version}. Search for the same name in the [local Gallery](/en/qtwidgets/guide/gallery) to run and copy C++ examples.\n\n[Integrate with QWidget](/en/qtwidgets/guide/integration) · [QML components](/en/components/)\n\n`
+      ? `# Qt Widgets 组件目录\n\nv${widgetsSource.version} 的 ${Object.keys(widgetDeclarations).length} 个组件链接到对应版本的 C++ 声明。另有 ${widgetAdditions.length} 个开发版组件，点击可查看示例和接口。请用对应源码构建[本地 Gallery](/qtwidgets/guide/gallery) 体验新功能。\n\n开发版增强 · ${updates}\n\n[接入 QWidget 应用](/qtwidgets/guide/integration) · [QML 组件目录](/components/)\n\n`
+      : `# Qt Widgets components\n\nThe ${Object.keys(widgetDeclarations).length} components in v${widgetsSource.version} link to their published C++ declarations. Another ${widgetAdditions.length} components have development examples and API details. Build the [local Gallery](/en/qtwidgets/guide/gallery) from the matching source to use them.\n\nUpdated in development · ${updates}\n\n[Integrate with QWidget](/en/qtwidgets/guide/integration) · [QML components](/en/components/)\n\n`
   } else {
     index = chinese
       ? `# QML 组件目录\n\nQt Quick 和 PySide6 共用以下 ${components.length} 个组件。打开组件即可查看 QML 示例、属性、信号与方法。使用 QWidget 开发请查看 [Qt Widgets 组件目录](/qtwidgets/components/)。\n\n`
       : `# QML components\n\nQt Quick and PySide6 share these ${components.length} components. Open a component for QML examples, properties, signals and methods. For native C++ APIs, see [Qt Widgets components](/en/qtwidgets/components/).\n\n`
   }
+  const guide = prefix + (widgets ? '/qtwidgets' : '') + '/guide/development'
+  index += chinese
+    ? `[查看 v${version} 开发版组件、示例和适用范围](${guide})\n\n`
+    : `[Explore v${version} development components, examples and limitations](${guide})\n\n`
   for (const group of groups) {
     const items = group.items.filter(item => !item.demo)
     index += `## ${group[language]} <span class="group-count">${items.length}</span> {#${group.id}}\n\n<div class="component-links">\n`
     for (const item of items) {
-      const link = widgets ? `id="${item.name}" href="${widgetsRevision}/${widgetDeclarations[item.name]}"` : `href="./${item.name}.html"`
-      index += `<a ${link}><span>${item.name}</span><small>${escape(item[language])}</small></a>\n`
+      const published = widgets && widgetDeclarations[item.name]
+      const href = published ? `${widgetsRevision}/${published}` : `./${item.name}.html`
+      const id = widgets ? ` id="${item.name}"` : ''
+      const badge = !widgetDeclarations[item.name] ? (chinese ? ' · 开发版' : ' · Dev') : ''
+      index += `<a${id} href="${href}"><span>${item.name}</span><small>${escape(item[language])}${badge}</small></a>\n`
     }
     index += '</div>\n\n'
   }
   page(`${prefix}${widgets ? '/qtwidgets' : ''}/components/`, index, widgets ? file : 'example/src/ExampleCatalog.cpp', meta)
+}
+
+function widgetPage(item, language, data) {
+  const chinese = language === 'zh'
+  const prefix = chinese ? '' : '/en'
+  const label = chinese ? `v${version} 开发版` : `v${version} Development`
+  const name = item.name
+  const call = `auto *preview = make${name}(parent, ${chinese}, 1);`
+  const code = source => '```cpp\n' + source + '\n```\n\n'
+  let text = `# ${name} · ${item[language]}\n\n`
+  text += chinese
+    ? `**${label}** · [Qt Widgets 目录](./#${name}) · [QML 示例](${prefix}/components/${name})\n\n请使用包含该功能的源码构建 [Qt Widgets Gallery](${prefix}/qtwidgets/guide/gallery)。已发布的 v${widgetsSource.version} 不包含此更新。\n\n${usage[name][language]}\n\n## C++ 示例\n\n`
+    : `**${label}** · [Qt Widgets index](./#${name}) · [QML examples](${prefix}/components/${name})\n\nBuild the [Qt Widgets Gallery](${prefix}/qtwidgets/guide/gallery) from source containing this change. It is not included in v${widgetsSource.version}.\n\n${usage[name][language]}\n\n## C++ example\n\n`
+  text += code(development.includes + '\n\nusing namespace EUI;\n\n' + data.example)
+  text += chinese
+    ? '在已有的 QWidget 父控件中调用该函数。'
+    : 'Call the function with an existing parent QWidget.'
+  if (data.count > 1) text += chinese
+    ? ` 最后一个参数选择第 1 到第 ${data.count} 个示例。`
+    : ` The last argument selects examples 1 through ${data.count}.`
+  text += '\n\n' + code(call)
+  text += `## ${chinese ? '公开声明' : 'Public declaration'}\n\n` + code(data.declaration)
+  page(`${prefix}/qtwidgets/components/${name}`, text, 'website/content/qtwidgets/development.json')
 }
 
 function componentPage(item, language) {
@@ -460,11 +574,32 @@ function componentPage(item, language) {
   const documentation = api[item.name]
   const sampleList = prepareExamples(item.name, examples(item, language), language)
   const declarations = interfaces(item.name)
+  const native = development.components[item.name]
+  if (native) widgetPage(item, language, native)
   const introduced = item.introducedIn ? `<span class="component-introduced">${chinese ? '引入于' : 'Introduced in'} ${item.introducedIn}</span>` : ''
   let text = `<div class="component-breadcrumb"><a href="./">${chinese ? '组件' : 'Components'}</a><span>/</span><a href="./#${item.group.id}">${item.group[language]}</a>${introduced}</div>\n\n`
   text += `# ${item.name} <span class="component-subtitle">${escape(item[language])}</span>\n\n`
-  text += `<div class="component-meta">\n\n\`import EUI 1.0\`\n\n[${chinese ? 'Qt Widgets 版' : 'Qt Widgets edition'}](${prefix}/qtwidgets/components/#${item.name})\n\n</div>\n\n`
+  const target = native ? item.name : '#' + item.name
+  text += `<div class="component-meta">\n\n\`import EUI 1.0\`\n\n[${chinese ? 'Qt Widgets 版' : 'Qt Widgets edition'}](${prefix}/qtwidgets/components/${target})\n\n</div>\n\n`
+  if (native) {
+    const change = widgetDeclarations[item.name]
+    text += chinese
+      ? `**v${version} 开发版** · ${change ? '此页包含新增的功能和示例' : '此组件需要开发版源码'}。已发布的安装包不包含这项更新。\n\n`
+      : `**v${version} Development** · ${change ? 'This page includes new features and examples' : 'This component requires the development source'}. Released packages do not include this update.\n\n`
+  }
+  if (usage[item.name]) text += usage[item.name][language] + '\n\n'
+  if (item.name === 'EForm') text += formNote(language, prefix)
+  if (item.name === 'EOrgChart') {
+    text += chinese
+      ? '默认节点按 `nodeWidth` 和当前内边距计算文字宽度。长标题在右侧显示省略号，放不下文字时隐藏标题。试着把最后一个示例的滑块拖到 0 再拉宽，完整标题仍保留在模型中。自定义 `nodeDelegate` 负责自己的文字布局。\n\n'
+      : 'Default nodes use `nodeWidth` minus the current padding for text. Long titles are elided on the right and hidden when no space remains. In the last example, move the slider to zero and back. The model keeps the full title. A custom `nodeDelegate` controls its own text layout.\n\n'
+  }
   text += `## ${chinese ? '示例与代码' : 'Examples'}\n\n`
+  if (sampleList.some(sample => sample.code.includes('exampleData.'))) {
+    text += chinese
+      ? 'Gallery 和在线预览提供了示例数据。将代码复制到项目后，请把 `exampleData` 的引用替换为自己的数据。\n\n'
+      : 'The Gallery and the online preview supply sample data. When copying code into your project, replace references to `exampleData` with your own data.\n\n'
+  }
   for (const sample of sampleList) {
     text += `### ${escape(sample.title)}\n\n<QmlPlayground initial="${item.name}" :examples="${escape(JSON.stringify([sample]))}" />\n\n`
   }
@@ -508,6 +643,7 @@ for (const [file, name] of [
 copyFileSync(path.join(root, 'assets/eui-mark.svg'), path.join(output, 'public/eui-mark.svg'))
 for (const [directory, destination] of [
   [`docs/screenshots/${screenshotVersion}`, `screenshots/${screenshotVersion}`],
+  ...editions.map(({ id }) => [`website/content/previews/${id}`, `screenshots/${id}`]),
   ['website/content/qtwidgets/screenshots', `qtwidgets/screenshots/${widgetsSource.version}`]
 ]) {
   const source = path.join(root, directory)
@@ -620,12 +756,12 @@ cmake --build build/local --target example --parallel
   const widgetsSteps = chinese
     ? `启动后会打开表格示例。点击“显示源代码”查看 C++ 代码，或在 [Gallery](/qtwidgets/guide/gallery) 中搜索[组件目录](/qtwidgets/components/)里的类名。
 
-## 接入应用
+## 在 QWidget 应用中使用 EUI
 
 按[接入指南](/qtwidgets/guide/integration)用 \`add_subdirectory\` 引入源码，或用 \`find_package\` 加载已安装的 SDK。两种方式都链接 \`EUI::Widgets\`。参阅 [C++ 示例](${widgetsRevision}/example/integration/main.cpp)和[更新记录](/qtwidgets/changelog)。`
     : `The Gallery opens the table example. Select **Show source** to view the C++ code, or search the [Gallery](/en/qtwidgets/guide/gallery) for a class in the [component directory](/en/qtwidgets/components/).
 
-## Integrate with your app
+## Integrate EUI with a QWidget app
 
 [Add the source or an installed SDK](/en/qtwidgets/guide/integration) with \`add_subdirectory\` or \`find_package\`. Both approaches link \`EUI::Widgets\`. See the [C++ example](${widgetsRevision}/example/integration/main.cpp) and [changelog](/en/qtwidgets/changelog).`
   const starts = {
@@ -635,6 +771,7 @@ cmake --build build/local --target example --parallel
   }
   for (const edition of editions) {
     guidePages(language, edition, starts[edition.id])
+    developmentPage(language, edition)
     changelogPage(language, edition)
   }
   page(`${prefix}/versions`, downloadPage(language), 'website/scripts/generate.mjs', { pageClass: 'versions-page', aside: false })
@@ -653,6 +790,6 @@ cmake --build build/local --target example --parallel
   }
 }
 
-write('site.json', JSON.stringify({ version, pythonVersion, editions, releases, screenshotVersion, groups, componentCount: components.length, exampleCount, missingExamples }, null, 2))
+write('site.json', JSON.stringify({ version, pythonVersion, editions, releases, screenshotVersion, groups, development: Object.keys(usage), additionCount: widgetAdditions.length, componentCount: components.length, exampleCount, missingExamples }, null, 2))
 console.log(`Generated EUI ${version}: ${components.length} component pages per language, ${exampleCount} examples, ${guideNames.length} shared guide chapters.`)
 if (missingExamples.length) console.log(`Source links provided for components without standalone snippets: ${missingExamples.join(', ')}`)

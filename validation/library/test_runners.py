@@ -29,6 +29,9 @@ class RunnerTests(unittest.TestCase):
         commands = []
 
         def complete(command, **options):
+            if os.name == "nt":
+                paths = options["env"]["PATH"].split(os.pathsep)
+                self.assertEqual(paths[:2], [str(arguments.qt_bin.resolve()), str(arguments.imports.resolve())])
             commands.append(command)
             summary = "Totals: 1 passed, 0 failed, 0 skipped\n"
             if "-o" in command:
@@ -42,7 +45,7 @@ class RunnerTests(unittest.TestCase):
                 qt_bin=root,
                 runner=root / "qmltestrunner.exe",
                 gallery_runner=root / "eui_gallery_tests.exe",
-                imports=root,
+                imports=root / "bin",
                 qt5_interpreter=False,
             )
             with (

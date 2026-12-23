@@ -4,8 +4,68 @@
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QTextListFormat>
+#include <QRegularExpression>
+#include <QSyntaxHighlighter>
 
 #include "ETextDocument.h"
+
+class EEditorHighlighter : public QSyntaxHighlighter
+{
+public:
+    explicit EEditorHighlighter(QObject *parent);
+
+    void setColors(const QVariantMap &colors);
+    void highlightBlock(const QString &text) override;
+
+private:
+    QVariantMap colors_;
+};
+
+EEditorHighlighter::EEditorHighlighter(QObject *parent) : QSyntaxHighlighter(parent)
+{
+}
+
+void EEditorHighlighter::setColors(const QVariantMap &colors)
+{
+    colors_ = colors;
+    rehighlight();
+}
+
+void EEditorHighlighter::highlightBlock(const QString &text)
+{
+    if (colors_.isEmpty())
+        return;
+    static const QRegularExpression tokens(QStringLiteral(
+        R"rx((//.*|/\*.*?(?:\*/|$))|("(?:\\.|[^"\\])*"?|'(?:\\.|[^'\\])*'?)|)rx"
+        R"rx((\b(?:as|if|on|for|let|new|var|else|case|break|const|while|import|return|signal|switch|default|property|readonly|continue|function|true|false|null|undefined)\b)|)rx"
+        R"rx((\b(?:0[xX][0-9a-fA-F]+|\d+(?:\.\d+)?)\b)|(\b[A-Z]\w*\b)|(\b\w+(?=\s*:)))rx"));
+    static const QStringList roles = {QStringLiteral("comment"), QStringLiteral("string"), QStringLiteral("keyword"),
+                                      QStringLiteral("number"), QStringLiteral("type"), QStringLiteral("property")};
+    int start = 0;
+    setCurrentBlockState(0);
+    if (previousBlockState() == 1)
+    {
+        const int end = text.indexOf(QStringLiteral("*/"));
+        start         = end < 0 ? int(text.size()) : end + 2;
+        setFormat(0, start, QColor(colors_.value(roles.first()).toString()));
+        if (end < 0)
+        {
+            setCurrentBlockState(1);
+            return;
+        }
+    }
+    auto matches = tokens.globalMatch(text, start);
+    while (matches.hasNext())
+    {
+        const auto match = matches.next();
+        const int role   = match.lastCapturedIndex() - 1;
+        if (role == 0 && match.captured().startsWith(QStringLiteral("/*")) &&
+            !match.captured().endsWith(QStringLiteral("*/")))
+            setCurrentBlockState(1);
+        if (role >= 0 && role < roles.size())
+            setFormat(match.capturedStart(), match.capturedLength(), QColor(colors_.value(roles[role]).toString()));
+    }
+}
 
 ETextDocument::ETextDocument(QObject *parent) : QObject(parent)
 {
@@ -25,7 +85,19 @@ void ETextDocument::setDocument(QQuickTextDocument *document)
     document_ = document;
     if (document_)
         connect(document_, &QObject::destroyed, this, [this]() { document_ = nullptr; emit documentChanged(); });
+    if (highlighter_)
+        highlighter_->setDocument(document_ ? document_->textDocument() : nullptr);
     emit documentChanged();
+}
+
+void ETextDocument::setSyntaxColors(const QVariantMap &colors)
+{
+    if (!highlighter_)
+    {
+        highlighter_ = new EEditorHighlighter(this);
+        highlighter_->setDocument(document_ ? document_->textDocument() : nullptr);
+    }
+    highlighter_->setColors(colors);
 }
 
 QVariantMap ETextDocument::formatAt(int position) const

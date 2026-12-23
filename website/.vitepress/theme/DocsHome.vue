@@ -15,6 +15,9 @@ const prefix = computed(() => chinese.value ? '' : '/en')
 const language = computed(() => chinese.value ? 'zh' : 'en')
 const catalog = computed(() => editionChoice.value?.id === 'qtwidgets' ? '/qtwidgets/components/' : '/components/')
 
+const development = new Set(site.development)
+const developmentGuide = computed(() => (editionChoice.value?.path || '') + '/guide/development')
+
 const groupIcons = {
   basic: 'M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 15h6v6h-6z',
   config: 'M4 7h7m4 0h5M4 17h13m4 0h-1M11 4v6M17 14v6',
@@ -28,6 +31,8 @@ const groupIcons = {
 }
 const previews = {
   overview: { zh: '总览', en: 'Overview' },
+  ESpreadsheet: { zh: '电子表格', en: 'Spreadsheet' },
+  EGantt: { zh: '甘特图', en: 'Gantt' },
   table: { zh: '表格', en: 'Table' },
   'task-board': { zh: '任务看板', en: 'Task board' },
   'echarts-mixed': { zh: '图表', en: 'Charts' }
@@ -74,7 +79,8 @@ function integration(id) {
 
 function screenshot(theme) {
   const name = preview.value + (theme === 'dark' ? '-dark' : '')
-  return withBase('/screenshots/' + site.screenshotVersion + '/' + name + '-' + language.value + '.png')
+  const directory = preview.value === 'overview' || development.has(preview.value) ? 'cpp' : site.screenshotVersion
+  return withBase('/screenshots/' + directory + '/' + name + '-' + language.value + '.png')
 }
 </script>
 
@@ -86,13 +92,13 @@ function screenshot(theme) {
           <div class="intro-brand">
             <strong>EUI</strong>
             <a :href="url('/versions')" :aria-label="chinese ? '版本对比与下载' : 'Compare and download'">
-              v{{ site.releases.cpp }}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+              {{ chinese ? '稳定版' : 'Stable' }} v{{ site.releases.cpp }}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
             </a>
           </div>
           <h1 id="intro-title"><span class="visually-hidden">EUI </span>{{ chinese ? 'Qt 桌面组件库' : 'Qt desktop components' }}</h1>
           <p class="intro-description">{{ chinese
-            ? '用 Qt Quick、PySide6 或原生 Qt Widgets 构建桌面应用。表单、表格、图表和任务看板均支持明暗主题与中英文切换。'
-            : 'Build desktop apps with Qt Quick, PySide6 or native Qt Widgets. Explore forms, tables, charts and task boards in light and dark themes.' }}</p>
+            ? '用 Qt Quick、PySide6 或原生 Qt Widgets 构建桌面应用。从表单录入、电子表格到甘特图和停靠工作区，查看可运行的中英文示例。'
+            : 'Build desktop apps with Qt Quick, PySide6 or native Qt Widgets. Try forms, spreadsheets, Gantt charts and dockable workspaces.' }}</p>
           <div class="intro-actions">
             <a class="primary-action" :href="editionChoice ? url(editionChoice.path + '/guide/getting-started') : '#version-selection-title'">
               {{ chinese ? '快速开始' : 'Get started' }}
@@ -106,7 +112,7 @@ function screenshot(theme) {
           <div class="intro-facts">
             <a href="#directory-title">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7zm-9 5 9 5 9-5m-9 5v10" /></svg>
-              {{ site.componentCount }} {{ chinese ? '个组件' : 'components' }}
+              {{ site.componentCount }} {{ chinese ? '个组件页面' : 'component pages' }}
             </a>
             <a :href="url('/components/')">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7-5 5 5 5m10-10 5 5-5 5m-3-14-4 18" /></svg>
@@ -117,6 +123,12 @@ function screenshot(theme) {
               {{ chinese ? 'MIT 开源' : 'MIT license' }}
             </a>
           </div>
+          <a class="development-link" :href="url(developmentGuide)">
+            {{ chinese
+              ? `v${site.version} 开发版 · ${site.additionCount} 个新组件与 ${development.size - site.additionCount} 项增强`
+              : `v${site.version} in development · ${site.additionCount} new components and ${development.size - site.additionCount} updates` }}
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg>
+          </a>
         </div>
         <div class="intro-art">
           <img class="brand-structure" src="./hero.svg" width="760" height="600" fetchpriority="high" alt="">
@@ -208,7 +220,7 @@ function screenshot(theme) {
             <ul id="component-list" :key="keyword || selectedGroup.id" class="home-component-list" aria-labelledby="selected-group-title" tabindex="0">
               <li v-for="item in results" :key="item.name">
                 <a :href="url('/components/' + item.name)">
-                  <strong>{{ item[language] }}</strong>
+                  <strong>{{ item[language] }}<small v-if="development.has(item.name)">{{ chinese ? '开发版' : 'Dev' }}</small></strong>
                   <span>{{ item.name }}</span>
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
                 </a>
@@ -226,8 +238,8 @@ function screenshot(theme) {
         <div class="gallery-copy">
           <h2 id="showcase-title">{{ chinese ? '体验 QML Gallery' : 'Explore the QML Gallery' }}</h2>
           <p>{{ chinese
-            ? '在桌面上操作组件、切换主题，直接复制示例的 QML 源码。下载后即可运行，无需安装 Qt SDK。'
-            : 'Try the controls, switch themes and copy QML examples in the desktop app. No Qt SDK required.' }}</p>
+            ? '在桌面上切换主题，直接复制示例的 QML 源码。总览、电子表格和甘特图来自开发版。体验新功能时，请使用对应源码构建 Gallery。'
+            : 'Switch themes and copy QML in the desktop app. The overview, spreadsheet and Gantt previews show the development Gallery. Build it from matching source to try these features.' }}</p>
           <div class="gallery-links">
             <a class="primary-action" :href="url('/versions')">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg>

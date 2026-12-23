@@ -318,24 +318,49 @@ ExamplePage {
                 import QtQuick 2.15
 
                 Column {
-                    width: 640
-                    spacing: 16
+                    spacing: 12
+                    width: parent.width
 
+                    EInput {
+                        id: webFormUploadEndpoint
+
+                        clearable: true
+                        width: parent.width
+                        placeholderText: ELocale.texts.UploadEndpointEGHttpsExampleComUpload
+                    }
                     EUpload {
                         id: webFormUpload
-                        action: "https://your-server.example/upload"
-                        autoUpload: false
-                        drag: true
-                        accept: ".txt,.json,.png,.jpg"
+
                         limit: 3
+                        drag: true
+                        autoUpload: false
+                        width: parent.width
                         maxFileSize: 5 * 1024 * 1024
-                        data: {folder: "documents"}
-                        method: "POST"
-                        beforeUpload: function(file) { return file.size <= 5 * 1024 * 1024 }
+                        accept: ".txt,.json,.png,.jpg"
+                        action: webFormUploadEndpoint.text.trim()
+                        beforeUpload: function(file) {
+                            return file.size <= 5 * 1024 * 1024
+                        }
                     }
-                    EButton {
-                        text: "Upload queue"
-                        onClicked: webFormUpload.submit()
+                    Flow {
+                        spacing: 12
+                        width: parent.width
+
+                        EButton {
+                            styleType: EStyle.Primary
+                            text: ELocale.texts.UploadQueue
+                            enabled: webFormUpload.action.length > 0
+                                && !webFormUpload.uploading
+                                && webFormUpload.fileList.length > 0
+
+                            onClicked: webFormUpload.submit()
+                        }
+                        ETextButton {
+                            enabled: webFormUpload.uploading
+                            text: ELocale.texts.CancelUpload
+
+                            onClicked: webFormUpload.cancel()
+                        }
                     }
                 }`)
 
@@ -359,7 +384,7 @@ ExamplePage {
                     objectName: "webFormUpload"
                     maxFileSize: 5 * 1024 * 1024
                     accept: ".txt,.json,.png,.jpg"
-                    action: webFormUploadEndpoint.text
+                    action: webFormUploadEndpoint.text.trim()
                     beforeUpload: function(file) {
                         return file.size <= 5 * 1024 * 1024
                     }
@@ -1205,12 +1230,13 @@ ExamplePage {
                 EInput {
                     id: uploadUrl
 
+                    clearable: true
                     width: Math.min(parent.width, 520)
                     placeholderText: ELocale.texts.HttpOrHttpsUploadUrl
                 }
                 EUpload {
                     limit: 5
-                    action: uploadUrl.text
+                    action: uploadUrl.text.trim()
                     width: Math.min(parent.width, 520)
                 }
             }

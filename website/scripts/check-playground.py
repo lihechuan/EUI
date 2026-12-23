@@ -80,6 +80,7 @@ with sync_playwright() as playwright:
         styleType: EStyle.Primary
 
         onClicked: parent.count += 1
+        onDoubleClicked: console.log("double click")
     }
     EText {
         y: 100
@@ -97,9 +98,13 @@ with sync_playwright() as playwright:
     run(page, imports + 'Item {\n    nonexistentProperty: true\n}')
     expect(page.locator('[role="alert"]')).to_contain_text('5:', timeout=10000)
     expect(page.locator('[role="alert"]')).to_contain_text('nonexistentProperty')
+    page.wait_for_timeout(650)
     canvas(page).click(position={'x': 100, 'y': 84})
-    page.keyboard.press('Space')
     output(page, 'bound 计数：3')
+    page.keyboard.press('Space')
+    output(page, 'bound 计数：4')
+    canvas(page).dblclick(position={'x': 195, 'y': 84})
+    output(page, 'double click')
 
     run(page, imports + '''Item {
     EInput {
@@ -208,4 +213,4 @@ with sync_playwright() as playwright:
     browser.close()
 
 assert not failures, '\n'.join(failures)
-print('PASS: genuine EUI click/input/binding, Chinese text, errors and recovery, theme, reset/restart, lazy loading, locales, component pages, responsive layout.')
+print('PASS: genuine EUI single/double clicks, input/binding, Chinese text, errors and recovery, theme, reset/restart, lazy loading, locales, component pages, responsive layout.')

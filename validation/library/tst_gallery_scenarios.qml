@@ -36,6 +36,13 @@ TestCase {
         verify(steps.select(0))
     }
 
+    function test_folderPickerExamples() {
+        const custom = sample("EFolderPicker", 3)
+        verify(!custom.clearable)
+        compare(custom.dialogTitle, ELocale.texts.PickerProjectFolder)
+        compare(sample("EFolderPicker", 4).size, EStyle.Small)
+    }
+
     function test_boardTags() {
         const content = sample("ETaskBoard", 6).children
         const board = content[0]
@@ -180,21 +187,6 @@ TestCase {
         crumbs.clicked.connect(function(index) { selected = index })
         mouseClick(crumbs.contentItem.children[0].children[1])
         compare(selected, 0)
-    }
-
-    function test_backtop() {
-        const view = sample("EBacktop", 6)
-        const button = view.children[1].children[0]
-        const original = button.target
-        compare(original.contentY, 260)
-        mouseClick(view.children[3])
-        verify(button.target !== original)
-        compare(button.target.contentY, 260)
-        mouseClick(button)
-        tryCompare(button.target, "contentY", 0)
-        compare(original.contentY, 260)
-        mouseClick(view.children[3])
-        compare(button.target, original)
     }
 
     function test_asyncTabs() {
@@ -404,21 +396,6 @@ TestCase {
         compare(status.text, "")
     }
 
-    function test_mediaErrorAction() {
-        const page = pageFor("EMediaPlayer")
-        const scenario = findChild(page, "showcaseEMediaPlayer3")
-        verify(scenario !== null)
-        verify(scenario.code.includes("example.mp4"))
-        page.contentY = scenario.mapToItem(page.contentItem, 0, 0).y - 12
-        verify(waitForRendering(scenario))
-        const content = findChild(scenario, "galleryPreviewContent").children[0].children
-        const missing = findChild(content[0], "loadMissingMedia")
-        verify(missing !== null)
-        mouseClick(missing)
-        compare(content[0].text, "file:///eui-missing-media/example.mp4")
-        compare(content[1].source.toString(), content[0].text)
-    }
-
     function test_mediaAutoPlay() {
         const page = pageFor("EMediaPlayer")
         const scenario = findChild(page, "showcaseEMediaPlayer0")
@@ -435,6 +412,20 @@ TestCase {
         mouseClick(autoPlay)
         verify(!player.autoPlay)
         verify(scenario.code.includes("autoPlay: autoPlayBox.checked"))
+    }
+
+    function test_pastedMediaAndUpload() {
+        const imports = "import EUI 1.0\nimport QtQuick 2.15\n\n"
+        const upload = createTemporaryQmlObject(imports + exampleData.samples.EUploadExample, testCase)
+        const media = createTemporaryQmlObject(imports + exampleData.samples.MediaPlayer, testCase)
+        compare(upload.children[1].action, "")
+        upload.children[0].text = "  https://example.com/upload  "
+        compare(upload.children[1].action, "https://example.com/upload")
+        upload.children[0].clear()
+        compare(upload.children[1].action, "")
+        compare(media.children[1].source.toString(), "")
+        compare(media.children[1].duration, 0)
+        verify(media.children[0].clearable)
     }
 
     function test_colorConfirmation() {
@@ -517,7 +508,7 @@ TestCase {
             {tag: "ECascader", first: 5, total: 6},
             {tag: "ECheckBox", first: 6, total: 8},
             {tag: "ECheckBoxButton", first: 5, total: 6},
-            {tag: "EColorPicker", first: 5, total: 6},
+            {tag: "EColorPicker", first: 5, total: 7},
             {tag: "EColorPickerPanel", first: 5, total: 6},
             {tag: "EConfigProvider", first: 5, total: 8},
             {tag: "EForm", first: 6, total: 7},
@@ -532,6 +523,35 @@ TestCase {
             {tag: "ETreeSelect", first: 5, total: 6},
             {tag: "EWizard", first: 5, total: 6}
         ]
+    }
+
+    function test_backtop() {
+        const view = sample("EBacktop", 6)
+        const button = view.children[1].children[0]
+        const original = button.target
+        const switcher = view.children[3]
+        const label = view.children[1].children[1]
+        compare(original.contentY, 260)
+        original.contentY = 156
+        compare(switcher.text, ELocale.texts.DemoSwitchBacktop)
+        compare(label.text, ELocale.texts.DemoBacktopTarget.arg("A"))
+        mouseClick(switcher)
+        const alternate = button.target
+        verify(alternate !== original)
+        compare(alternate.contentY, 260)
+        compare(label.text, ELocale.texts.DemoBacktopTarget.arg("B"))
+        mouseClick(button)
+        tryCompare(alternate, "contentY", 0)
+        compare(original.contentY, 156)
+        mouseClick(switcher)
+        compare(button.target, original)
+        compare(original.contentY, 156)
+        compare(label.text, ELocale.texts.DemoBacktopTarget.arg("A"))
+        mouseClick(button)
+        tryCompare(original, "contentY", 0)
+        mouseClick(switcher)
+        compare(button.target, alternate)
+        compare(alternate.contentY, 0)
     }
 
     function test_asyncForm() {
@@ -564,6 +584,34 @@ TestCase {
         mouseClick(actions[2])
         compare(name.field.text, "")
         compare(email.field.text, "ada@example.com")
+    }
+
+    function test_mediaErrorAction() {
+        const page = pageFor("EMediaPlayer")
+        const scenario = findChild(page, "showcaseEMediaPlayer3")
+        verify(scenario !== null)
+        verify(scenario.code.includes("example.mp4"))
+        page.contentY = scenario.mapToItem(page.contentItem, 0, 0).y - 12
+        verify(waitForRendering(scenario))
+        const content = findChild(scenario, "galleryPreviewContent").children[0].children
+        const missing = findChild(content[0], "loadMissingMedia")
+        verify(missing !== null)
+        const player = content[1]
+        const failures = []
+        player.failed.connect(function(message) { failures.push(message) })
+        mouseClick(missing)
+        compare(content[0].text, "file:///eui-missing-media/example.mp4")
+        compare(player.source.toString(), content[0].text)
+        tryVerify(function() { return failures.length > 0 })
+        verify(failures[0].length > 0)
+        compare(content[2].text, failures[0])
+        verify(content[0].clearable)
+        const clear = Array.prototype.find.call(content[0].children, function(child) { return child.canClear })
+        verify(!!clear)
+        mouseClick(clear)
+        tryCompare(player, "errorString", "")
+        compare(player.source.toString(), "")
+        compare(content[2].text, ELocale.texts.WaitingForAMediaURL)
     }
 
     height: 760

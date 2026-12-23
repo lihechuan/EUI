@@ -58,5 +58,5 @@ ExamplePage {
             }
         }
     }
-    PrimeShowcase { names: ["EApp"] }
+    PrimeShowcase { names: ["EApp", "EFloatButtonGroup"] }
 }

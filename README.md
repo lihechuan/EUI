@@ -84,6 +84,8 @@ The [application integration guide](docs/guide.en.md#3-integrate-a-qt-quick-appl
 
 ## More components
 
+Build the Gallery from source to explore 204 component pages. See [components in development](docs/guide.en.md#components-in-development) for dynamic forms, spreadsheets, documents and desktop tools.
+
 ![Task board with task columns, filtering, and draggable cards](docs/screenshots/1.4.1/task-board-en.png)
 
 ![Image comparison with bundled local photos](docs/screenshots/1.4.1/compare-en.png)

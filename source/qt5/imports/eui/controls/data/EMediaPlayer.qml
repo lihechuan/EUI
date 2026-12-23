@@ -13,10 +13,10 @@ Control {
     property alias volume: player.volume
     property alias autoPlay: player.autoPlay
 
-    readonly property int duration: player.duration
     readonly property int position: player.position
-    readonly property string errorString: player.errorString
+    readonly property string errorString: player.message
     readonly property int playbackState: player.playbackState
+    readonly property int duration: player.source.toString() ? player.duration : 0
 
     signal failed(string message)
 
@@ -48,7 +48,13 @@ Control {
     MediaPlayer {
         id: player
 
-        onError: control.failed(errorString)
+        property string message: ""
+
+        onSourceChanged: message = ""
+        onError: function(code, description) {
+            message = description || qsTr("Media playback failed (%1)").arg(code)
+            control.failed(message)
+        }
     }
     ERectangle {
         height: 48
@@ -80,7 +86,7 @@ Control {
             ESlider {
                 from: 0
                 stepSize: 1000
-                to: player.duration
+                to: control.duration
                 value: player.position
                 enabled: player.seekable
                 width: Math.max(0, parent.width - 168)

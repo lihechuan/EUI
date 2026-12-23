@@ -7,10 +7,14 @@ Item {
     default property alias content: menu.content
 
     property real gap: 8
+    property bool arc: false
     property bool open: false
+    property real arcRadius: 96
+    property real spanAngle: 90
     property string tooltip: ""
     property string trigger: ""
     property real buttonSize: 48
+    property real startAngle: -180
     property string shape: "circle"
     property string placement: "top"
     property int closeIcon: EIcons.XMARK
@@ -32,6 +36,14 @@ Item {
 
         open = !open
         return true
+    }
+
+    function arcPosition(index, count) {
+        const sweep = Math.max(-360, Math.min(360, spanAngle))
+        const steps = Math.abs(sweep) === 360 ? count : count - 1
+        const angle = (startAngle + (steps > 0 ? sweep * index / steps : sweep / 2)) * Math.PI / 180
+        const radius = Math.max(0, arcRadius)
+        return Qt.point(buttonSize / 2 + radius * Math.cos(angle), buttonSize / 2 + radius * Math.sin(angle))
     }
 
     z: 100
@@ -76,16 +88,22 @@ Item {
             EFlex {
                 id: menu
 
+                readonly property real arcInset: Math.max(0, control.arcRadius)
+                readonly property var radialItems: Array.prototype.filter.call(contentChildren, function(item) {
+                    return item && item.visible
+                })
+
                 gap: control.gap
-                width: implicitWidth
-                height: implicitHeight
+                autoLayout: !control.arc
                 visible: !control.menuMode || control.open
                 orientation: control.horizontal ? "horizontal" : "vertical"
-                x: !control.menuMode ? 0
+                width: control.arc ? arcInset * 2 + control.buttonSize : implicitWidth
+                height: control.arc ? arcInset * 2 + control.buttonSize : implicitHeight
+                x: control.arc ? -arcInset : !control.menuMode ? 0
                     : control.placement === "left" ? -width - control.gap
                     : control.placement === "right" ? control.buttonSize + control.gap
                     : 0
-                y: !control.menuMode ? 0
+                y: control.arc ? -arcInset : !control.menuMode ? 0
                     : control.placement === "bottom" ? control.buttonSize + control.gap
                     : control.placement === "top" ? -height - control.gap
                     : 0
@@ -94,6 +112,25 @@ Item {
                 model: menu.contentChildren
 
                 Item {
+                    id: slot
+
+                    readonly property point center: control.arcPosition(menu.radialItems.indexOf(modelData),
+                        menu.radialItems.length)
+
+                    Binding {
+                        property: "x"
+                        target: modelData
+                        when: control.arc && !!modelData
+                        restoreMode: Binding.RestoreBindingOrValue
+                        value: modelData ? menu.arcInset + slot.center.x - modelData.width / 2 : 0
+                    }
+                    Binding {
+                        property: "y"
+                        target: modelData
+                        when: control.arc && !!modelData
+                        restoreMode: Binding.RestoreBindingOrValue
+                        value: modelData ? menu.arcInset + slot.center.y - modelData.height / 2 : 0
+                    }
                     Binding {
                         property: "shape"
                         target: modelData

@@ -19,6 +19,8 @@ SOURCES += ../../source/layout/ELayout.cpp \
     ../../source/utils/EAnimation.cpp \
     ../../source/utils/ECodeTools.cpp \
     ../../source/utils/EImageIO.cpp \
+    ../../source/utils/EDocumentIO.cpp \
+    ../../source/utils/EDocumentPackage.cpp \
     ../../source/utils/ETextDocument.cpp \
     ../../source/utils/ETableIO.cpp \
     ../../source/utils/ETableWorkbook.cpp \
@@ -53,6 +55,7 @@ HEADERS += ../../source/enum/EOrientation.h \
     ../../source/utils/EAnimation.h \
     ../../source/utils/ECodeTools.h \
     ../../source/utils/EImageIO.h \
+    ../../source/utils/EDocumentIO.h \
     ../../source/utils/ETextDocument.h \
     ../../source/utils/ETableIO.h \
     ../../source/config/EValueUtils.h \
@@ -72,3 +75,5 @@ QMAKE_CXXFLAGS_RELEASE += -Os
 QMAKE_LFLAGS_RELEASE -= -O2
 QMAKE_LFLAGS_RELEASE += -Os
 QMAKE_LFLAGS += -s TOTAL_MEMORY=33554432
+QMAKE_LFLAGS += --js-library $$shell_quote($$PWD/event-time.js)
+PRE_TARGETDEPS += $$PWD/event-time.js

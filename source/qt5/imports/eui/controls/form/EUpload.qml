@@ -1,5 +1,6 @@
 import EUI 1.0
 import EUI.Private 1.0
+import "../private" as PrivateControls
 import "../config/EControlConfig.js" as EControlConfig
 import QtQuick 2.15
 import QtQuick.Dialogs 1.3
@@ -78,7 +79,7 @@ Control {
         if (!internal.fileDialog)
             internal.fileDialog = fileDialogComponent.createObject(control)
         if (internal.fileDialog)
-            internal.fileDialog.open()
+            internal.fileDialog.guard.open()
     }
 
     function clearFiles(statuses) {
@@ -550,8 +551,12 @@ Control {
     onRejected: function(message) {
         lastError = message
     }
+    onDirectoryChanged: if (internal.fileDialog)
+        internal.fileDialog.guard.close()
+    Component.onDestruction: if (internal.fileDialog)
+        internal.fileDialog.guard.dispose()
     onEnabledChanged: if (!enabled && internal.fileDialog)
-        internal.fileDialog.close()
+        internal.fileDialog.guard.close()
     onFileListChanged: {
         if (!Array.isArray(fileList))
             fileList = []
@@ -656,13 +661,20 @@ Control {
         id: fileDialogComponent
 
         FileDialog {
+            id: fileDialog
+
+            readonly property PrivateControls.FileDialogGuard guard: PrivateControls.FileDialogGuard {
+                dialog: fileDialog
+            }
+
             objectName: "uploadFileDialog"
             selectFolder: control.directory
             nameFilters: control.nameFilters
             selectMultiple: !control.directory && control.multiple
             title: EControlConfig.textFor(control, "SelectFiles", ELocale.texts)
 
-            onAccepted: control.directory ? control.addDirectories([fileUrl]) : control.addFiles(fileUrls)
+            onAccepted: if (!guard.retired && !guard.closing)
+                control.directory ? control.addDirectories([fileUrl]) : control.addFiles(fileUrls)
         }
     }
     Component {

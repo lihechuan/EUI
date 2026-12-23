@@ -10,6 +10,7 @@ Module {
     dependencies: [
         "Qt.labs.calendar 1.0",
         "Qt.labs.folderlistmodel 2.1",
+        "Qt.labs.platform 1.1",
         "Qt.labs.settings 1.0",
         "QtGraphicalEffects 1.15",
         "QtMultimedia 5.15",
@@ -223,6 +224,31 @@ Module {
         }
     }
     Component {
+        name: "EDocumentIO"
+        prototype: "QObject"
+        exports: ["EUI.Private/DocumentIO 1.0"]
+        exportMetaObjectRevisions: [0]
+        Method {
+            name: "readDocx"
+            type: "QVariantMap"
+            Parameter { name: "url"; type: "QUrl" }
+        }
+        Method {
+            name: "writeDocx"
+            type: "QVariantMap"
+            Parameter { name: "url"; type: "QUrl" }
+            Parameter { name: "content"; type: "QVariantMap" }
+        }
+        Method {
+            name: "render"
+            type: "QVariantMap"
+            Parameter { name: "content"; type: "QVariantMap" }
+            Parameter { name: "page"; type: "int" }
+            Parameter { name: "scale"; type: "double" }
+            Parameter { name: "output"; type: "QUrl" }
+        }
+    }
+    Component {
         name: "EEChartsBridge"
         prototype: "QObject"
         exports: ["EUI.Private/EChartsBridge 1.0"]
@@ -289,6 +315,18 @@ Module {
         }
     }
     Component {
+        name: "EFileBrowser"
+        prototype: "QObject"
+        exports: ["EUI.Private/FileBrowser 1.0"]
+        exportMetaObjectRevisions: [0]
+        Method {
+            name: "inspect"
+            type: "QVariantMap"
+            Parameter { name: "root"; type: "QUrl" }
+            Parameter { name: "location"; type: "QUrl" }
+        }
+    }
+    Component {
         name: "EFilePickerUtils"
         prototype: "QObject"
         exports: ["EUI.Private/PickerFileUtils 1.0"]
@@ -297,6 +335,10 @@ Module {
             name: "filePath"
             type: "string"
             Parameter { name: "url"; type: "QUrl" }
+        }
+        Method {
+            name: "releaseDialog"
+            Parameter { name: "dialog"; type: "QObject"; isPointer: true }
         }
         Method {
             name: "selection"
@@ -1494,6 +1536,34 @@ Module {
         }
     }
     Component {
+        name: "EPdfPages"
+        prototype: "QObject"
+        exports: ["EUI.Private/PdfPages 1.0"]
+        exportMetaObjectRevisions: [0]
+        Property { name: "supported"; type: "bool"; isReadonly: true }
+        Method {
+            name: "open"
+            type: "int"
+            Parameter { name: "file"; type: "QUrl" }
+        }
+        Method {
+            name: "size"
+            type: "QSizeF"
+            Parameter { name: "page"; type: "int" }
+        }
+        Method {
+            name: "image"
+            type: "string"
+            Parameter { name: "page"; type: "int" }
+            Parameter { name: "width"; type: "int" }
+        }
+        Method {
+            name: "search"
+            type: "QVariantList"
+            Parameter { name: "text"; type: "string" }
+        }
+    }
+    Component {
         name: "EPlacement"
         exports: ["EUI/EPlacement 1.0"]
         isCreatable: false
@@ -1597,6 +1667,10 @@ Module {
             name: "formatAt"
             type: "QVariantMap"
             Parameter { name: "position"; type: "int" }
+        }
+        Method {
+            name: "setSyntaxColors"
+            Parameter { name: "colors"; type: "QVariantMap" }
         }
         Method {
             name: "apply"
@@ -2235,6 +2309,109 @@ Module {
     }
     Component {
         prototype: "QQuickItem"
+        name: "EUI/EBarcode 1.0"
+        exports: ["EUI/EBarcode 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "value"; type: "string" }
+        Property { name: "barHeight"; type: "int" }
+        Property { name: "quietZone"; type: "int" }
+        Property { name: "moduleWidth"; type: "int" }
+        Property { name: "showText"; type: "bool" }
+        Property { name: "barColor"; type: "QColor" }
+        Property { name: "backgroundColor"; type: "QColor" }
+        Property { name: "digits"; type: "string"; isReadonly: true }
+        Property { name: "valid"; type: "bool"; isReadonly: true }
+        Property { name: "pixelWidth"; type: "int"; isReadonly: true }
+        Property { name: "marginModules"; type: "int"; isReadonly: true }
+        Property { name: "modules"; type: "string"; isReadonly: true }
+        Signal {
+            name: "exported"
+            Parameter { name: "success"; type: "bool" }
+            Parameter { name: "path"; type: "string" }
+        }
+        Method {
+            name: "exportImage"
+            type: "QVariant"
+            Parameter { name: "path"; type: "QVariant" }
+        }
+        Method {
+            name: "normalize"
+            type: "QVariant"
+            Parameter { name: "input"; type: "QVariant" }
+        }
+        Method {
+            name: "encode"
+            type: "QVariant"
+            Parameter { name: "code"; type: "QVariant" }
+        }
+    }
+    Component {
+        prototype: "QQuickItem"
+        name: "EUI/EBlockEditor 1.0"
+        exports: ["EUI/EBlockEditor 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "blocks"; type: "QVariant" }
+        Property { name: "currentIndex"; type: "int" }
+        Property { name: "readOnly"; type: "bool" }
+        Property { name: "blockDelegate"; type: "QQmlComponent"; isPointer: true }
+        Property { name: "types"; type: "QVariant"; isReadonly: true }
+        Property { name: "typeLabels"; type: "QVariant"; isReadonly: true }
+        Signal {
+            name: "edited"
+            Parameter { name: "blocks"; type: "QVariant" }
+        }
+        Method { name: "serialize"; type: "QVariant" }
+        Method {
+            name: "publish"
+            type: "QVariant"
+            Parameter { name: "next"; type: "QVariant" }
+            Parameter { name: "index"; type: "QVariant" }
+        }
+        Method {
+            name: "validIndex"
+            type: "QVariant"
+            Parameter { name: "index"; type: "QVariant" }
+        }
+        Method {
+            name: "remove"
+            type: "QVariant"
+            Parameter { name: "index"; type: "QVariant" }
+        }
+        Method {
+            name: "validBlock"
+            type: "QVariant"
+            Parameter { name: "block"; type: "QVariant" }
+        }
+        Method {
+            name: "update"
+            type: "QVariant"
+            Parameter { name: "index"; type: "QVariant" }
+            Parameter { name: "block"; type: "QVariant" }
+        }
+        Method {
+            name: "move"
+            type: "QVariant"
+            Parameter { name: "from"; type: "QVariant" }
+            Parameter { name: "to"; type: "QVariant" }
+        }
+        Method {
+            name: "insert"
+            type: "QVariant"
+            Parameter { name: "index"; type: "QVariant" }
+            Parameter { name: "block"; type: "QVariant" }
+        }
+        Method {
+            name: "load"
+            type: "QVariant"
+            Parameter { name: "input"; type: "QVariant" }
+        }
+    }
+    Component {
+        prototype: "QQuickItem"
         name: "EUI/EBorderBeam 1.0"
         exports: ["EUI/EBorderBeam 1.0"]
         exportMetaObjectRevisions: [0]
@@ -2261,6 +2438,37 @@ Module {
             Parameter { name: "position"; type: "QVariant" }
         }
         Method { name: "normalizeStops"; type: "QVariant" }
+    }
+    Component {
+        prototype: "QQuickItem"
+        name: "EUI/EBottomNavigation 1.0"
+        exports: ["EUI/EBottomNavigation 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "items"; type: "QVariant" }
+        Property { name: "currentIndex"; type: "int" }
+        Property { name: "currentItem"; type: "QVariant"; isReadonly: true }
+        Signal {
+            name: "activated"
+            Parameter { name: "index"; type: "int" }
+            Parameter { name: "item"; type: "QVariant" }
+        }
+        Method {
+            name: "itemAt"
+            type: "QVariant"
+            Parameter { name: "index"; type: "QVariant" }
+        }
+        Method {
+            name: "select"
+            type: "QVariant"
+            Parameter { name: "index"; type: "QVariant" }
+        }
+        Method {
+            name: "step"
+            type: "QVariant"
+            Parameter { name: "delta"; type: "QVariant" }
+        }
     }
     Component {
         prototype: "QQuickControl"
@@ -2316,6 +2524,31 @@ Module {
         Property { name: "autoInsertSpace"; type: "bool" }
         Property { name: "displayText"; type: "string"; isReadonly: true }
         Method { name: "activateForm"; type: "QVariant" }
+    }
+    Component {
+        prototype: "QQuickItem"
+        name: "EUI/EButtonGroup 1.0"
+        exports: ["EUI/EButtonGroup 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "content"
+        Property { name: "spacing"; type: "int" }
+        Property { name: "exclusive"; type: "bool" }
+        Property { name: "orientation"; type: "int" }
+        Property { name: "size"; type: "int" }
+        Property { name: "euiConfigProvider"; type: "bool"; isReadonly: true }
+        Property { name: "content"; type: "QObject"; isList: true; isReadonly: true }
+        Property { name: "contentChildren"; type: "QQuickItem"; isList: true; isReadonly: true }
+        Property {
+            name: "checkedButton"
+            type: "QQuickAbstractButton"
+            isReadonly: true
+            isPointer: true
+        }
+        Signal {
+            name: "clicked"
+            Parameter { name: "button"; type: "QVariant" }
+        }
     }
     Component {
         prototype: "QQuickControl"
@@ -2562,6 +2795,7 @@ Module {
             Parameter { name: "message"; type: "string" }
         }
         Method { name: "open"; type: "QVariant" }
+        Method { name: "preparePanel"; type: "QVariant" }
         Method {
             name: "isChecked"
             type: "QVariant"
@@ -2654,12 +2888,140 @@ Module {
         }
     }
     Component {
+        prototype: "QQuickControl"
+        name: "EUI/ECascaderPanel 1.0"
+        exports: ["EUI/ECascaderPanel 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "lazy"; type: "bool" }
+        Property { name: "query"; type: "string" }
+        Property { name: "value"; type: "QVariant" }
+        Property { name: "options"; type: "QVariant" }
+        Property { name: "emitPath"; type: "bool" }
+        Property { name: "lazyLoad"; type: "QVariant" }
+        Property { name: "multiple"; type: "bool" }
+        Property { name: "labelRole"; type: "string" }
+        Property { name: "valueRole"; type: "string" }
+        Property { name: "filterable"; type: "bool" }
+        Property { name: "childrenRole"; type: "string" }
+        Property { name: "filterMethod"; type: "QVariant" }
+        Property { name: "nodeDelegate"; type: "QQmlComponent"; isPointer: true }
+        Property { name: "checkStrictly"; type: "bool" }
+        Property { name: "expandTrigger"; type: "string" }
+        Property { name: "nodePaths"; type: "QVariant"; isReadonly: true }
+        Property { name: "selectedLabel"; type: "string"; isReadonly: true }
+        Signal {
+            name: "selected"
+            Parameter { name: "value"; type: "QVariant" }
+        }
+        Signal {
+            name: "loadFailed"
+            Parameter { name: "message"; type: "string" }
+        }
+        Method { name: "clearSelection"; type: "QVariant" }
+        Method {
+            name: "commitPath"
+            type: "QVariant"
+            Parameter { name: "path"; type: "QVariant" }
+        }
+        Method {
+            name: "checkedState"
+            type: "QVariant"
+            Parameter { name: "path"; type: "QVariant" }
+        }
+        Method {
+            name: "checkPath"
+            type: "QVariant"
+            Parameter { name: "path"; type: "QVariant" }
+            Parameter { name: "checked"; type: "QVariant" }
+        }
+        Method {
+            name: "selectLevel"
+            type: "QVariant"
+            Parameter { name: "level"; type: "QVariant" }
+            Parameter { name: "index"; type: "QVariant" }
+        }
+    }
+    Component {
         prototype: "EChartRenderer"
         name: "EUI/EChart 1.0"
         exports: ["EUI/EChart 1.0"]
         exportMetaObjectRevisions: [0]
         isComposite: true
         defaultProperty: "data"
+    }
+    Component {
+        prototype: "QQuickItem"
+        name: "EUI/EChatInput 1.0"
+        exports: ["EUI/EChatInput 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "busy"; type: "bool" }
+        Property { name: "attachments"; type: "QVariant" }
+        Property { name: "clearOnSend"; type: "bool" }
+        Property { name: "sendOnEnter"; type: "bool" }
+        Property { name: "allowAttachments"; type: "bool" }
+        Property { name: "canSend"; type: "bool"; isReadonly: true }
+        Property { name: "text"; type: "string" }
+        Property { name: "placeholderText"; type: "string" }
+        Property { name: "input"; type: "ETextArea_QMLTYPE_55"; isReadonly: true; isPointer: true }
+        Signal { name: "stopRequested" }
+        Signal { name: "attachRequested" }
+        Signal {
+            name: "sent"
+            Parameter { name: "text"; type: "string" }
+            Parameter { name: "attachments"; type: "QVariant" }
+        }
+        Method {
+            name: "attach"
+            type: "QVariant"
+            Parameter { name: "file"; type: "QVariant" }
+        }
+        Method { name: "send"; type: "QVariant" }
+        Method {
+            name: "removeAttachment"
+            type: "QVariant"
+            Parameter { name: "index"; type: "QVariant" }
+        }
+    }
+    Component {
+        prototype: "QQuickListView"
+        name: "EUI/EChatView 1.0"
+        exports: ["EUI/EChatView 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "messages"; type: "QVariant" }
+        Property { name: "ownRole"; type: "string" }
+        Property { name: "messageDelegate"; type: "QQmlComponent"; isPointer: true }
+        Signal { name: "historyRequested" }
+        Signal {
+            name: "messageClicked"
+            Parameter { name: "index"; type: "int" }
+            Parameter { name: "message"; type: "QVariant" }
+        }
+        Method {
+            name: "messageAt"
+            type: "QVariant"
+            Parameter { name: "row"; type: "QVariant" }
+        }
+        Method {
+            name: "grouped"
+            type: "QVariant"
+            Parameter { name: "row"; type: "QVariant" }
+        }
+        Method {
+            name: "append"
+            type: "QVariant"
+            Parameter { name: "message"; type: "QVariant" }
+        }
+        Method {
+            name: "prepend"
+            type: "QVariant"
+            Parameter { name: "older"; type: "QVariant" }
+        }
     }
     Component {
         prototype: "QQuickCheckBox"
@@ -2796,6 +3158,45 @@ Module {
     }
     Component {
         prototype: "QQuickControl"
+        name: "EUI/ECodeEditor 1.0"
+        exports: ["EUI/ECodeEditor 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "diagnostics"; type: "QVariant" }
+        Property { name: "highlight"; type: "bool" }
+        Property { name: "showToolbar"; type: "bool" }
+        Property { name: "caseSensitive"; type: "bool" }
+        Property { name: "lineCount"; type: "int"; isReadonly: true }
+        Property { name: "line"; type: "int"; isReadonly: true }
+        Property { name: "column"; type: "int"; isReadonly: true }
+        Property { name: "syntaxColors"; type: "QVariant"; isReadonly: true }
+        Property { name: "text"; type: "string" }
+        Property { name: "query"; type: "string" }
+        Property { name: "readOnly"; type: "bool" }
+        Property { name: "replacement"; type: "string" }
+        Property { name: "editor"; type: "QQuickTextEdit"; isReadonly: true; isPointer: true }
+        Signal {
+            name: "diagnosticActivated"
+            Parameter { name: "diagnostic"; type: "QVariant" }
+        }
+        Method { name: "expression"; type: "QVariant" }
+        Method {
+            name: "diagnosticAt"
+            type: "QVariant"
+            Parameter { name: "lineNumber"; type: "QVariant" }
+        }
+        Method { name: "findNext"; type: "QVariant" }
+        Method { name: "replaceAll"; type: "QVariant" }
+        Method {
+            name: "goTo"
+            type: "QVariant"
+            Parameter { name: "row"; type: "QVariant" }
+            Parameter { name: "col"; type: "QVariant" }
+        }
+    }
+    Component {
+        prototype: "QQuickControl"
         name: "EUI/ECodeView 1.0"
         exports: ["EUI/ECodeView 1.0"]
         exportMetaObjectRevisions: [0]
@@ -2901,14 +3302,18 @@ Module {
         defaultProperty: "data"
         Property { name: "predefine"; type: "QVariant" }
         Property { name: "clearable"; type: "bool" }
+        Property { name: "gradientAngle"; type: "double" }
         Property { name: "showAlpha"; type: "bool" }
         Property { name: "showButtons"; type: "bool" }
         Property { name: "validateEvent"; type: "bool" }
         Property { name: "colorFormat"; type: "string" }
         Property { name: "commitOnConfirm"; type: "bool" }
+        Property { name: "gradientEnabled"; type: "bool" }
         Property { name: "valueOnClear"; type: "QVariant" }
+        Property { name: "gradientStops"; type: "QVariant" }
         Property { name: "value"; type: "QVariant" }
         Property { name: "emptyValues"; type: "QVariant" }
+        Property { name: "currentStop"; type: "int"; isReadonly: true }
         Property { name: "popup"; type: "PickerPopup_QMLTYPE_107"; isReadonly: true; isPointer: true }
         Signal { name: "cleared" }
         Signal {
@@ -2931,11 +3336,49 @@ Module {
             name: "popupVisibleChanged"
             Parameter { name: "visible"; type: "bool" }
         }
+        Signal {
+            name: "gradientEdited"
+            Parameter { name: "stops"; type: "QVariant" }
+            Parameter { name: "angle"; type: "double" }
+        }
+        Signal {
+            name: "gradientConfirmed"
+            Parameter { name: "stops"; type: "QVariant" }
+            Parameter { name: "angle"; type: "double" }
+        }
         Method { name: "hide"; type: "QVariant" }
-        Method { name: "clear"; type: "QVariant" }
         Method { name: "cancel"; type: "QVariant" }
-        Method { name: "confirm"; type: "QVariant" }
         Method { name: "show"; type: "QVariant" }
+        Method { name: "confirm"; type: "QVariant" }
+        Method { name: "clear"; type: "QVariant" }
+        Method {
+            name: "stopAt"
+            type: "QVariant"
+            Parameter { name: "index"; type: "QVariant" }
+        }
+        Method {
+            name: "removeStop"
+            type: "QVariant"
+            Parameter { name: "index"; type: "QVariant" }
+        }
+        Method {
+            name: "selectStop"
+            type: "QVariant"
+            Parameter { name: "index"; type: "QVariant" }
+        }
+        Method {
+            name: "setStop"
+            type: "QVariant"
+            Parameter { name: "index"; type: "QVariant" }
+            Parameter { name: "position"; type: "QVariant" }
+            Parameter { name: "color"; type: "QVariant" }
+        }
+        Method {
+            name: "setGradient"
+            type: "QVariant"
+            Parameter { name: "stops"; type: "QVariant" }
+            Parameter { name: "angle"; type: "QVariant" }
+        }
         Property { name: "bg"; type: "bool" }
         Property { name: "iconSource"; type: "int" }
         Property { name: "link"; type: "bool" }
@@ -2982,6 +3425,7 @@ Module {
         Property { name: "showButtons"; type: "bool" }
         Property { name: "colorFormat"; type: "string" }
         Property { name: "commitOnConfirm"; type: "bool" }
+        Property { name: "headerDelegate"; type: "QQmlComponent"; isPointer: true }
         Property { name: "valueOnClear"; type: "QVariant" }
         Property { name: "value"; type: "QVariant" }
         Signal { name: "cleared" }
@@ -3060,6 +3504,29 @@ Module {
             type: "QVariant"
             Parameter { name: "index"; type: "QVariant" }
         }
+    }
+    Component {
+        prototype: "QQuickColumn"
+        name: "EUI/EComment 1.0"
+        exports: ["EUI/EComment 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "indent"; type: "int" }
+        Property { name: "replies"; type: "QVariant" }
+        Property { name: "text"; type: "string" }
+        Property { name: "time"; type: "string" }
+        Property { name: "author"; type: "string" }
+        Property { name: "actionDelegate"; type: "QQmlComponent"; isPointer: true }
+        Property { name: "actions"; type: "QVariant" }
+        Property { name: "comments"; type: "QVariant"; isReadonly: true }
+        Signal {
+            name: "actionTriggered"
+            Parameter { name: "action"; type: "string" }
+            Parameter { name: "comment"; type: "QVariant" }
+            Parameter { name: "path"; type: "QVariant" }
+        }
+        Method { name: "flatten"; type: "QVariant" }
     }
     Component {
         prototype: "QQuickControl"
@@ -3145,9 +3612,12 @@ Module {
         Property { name: "value"; type: "QVariant" }
         Property { name: "precision"; type: "int" }
         Property { name: "title"; type: "string" }
+        Property { name: "duration"; type: "int" }
         Property { name: "prefix"; type: "string" }
         Property { name: "suffix"; type: "string" }
+        Property { name: "startValue"; type: "double" }
         Property { name: "formatter"; type: "QVariant" }
+        Property { name: "animated"; type: "bool" }
         Property { name: "countdown"; type: "bool" }
         Property { name: "format"; type: "string" }
         Property { name: "titleDelegate"; type: "QQmlComponent"; isPointer: true }
@@ -3155,16 +3625,80 @@ Module {
         Property { name: "suffixDelegate"; type: "QQmlComponent"; isPointer: true }
         Property { name: "groupSeparator"; type: "string" }
         Property { name: "decimalSeparator"; type: "string" }
+        Property { name: "animating"; type: "bool"; isReadonly: true }
         Property { name: "displayValue"; type: "string"; isReadonly: true }
         Property { name: "remaining"; type: "double"; isReadonly: true }
+        Property { name: "displayNumber"; type: "QVariant"; isReadonly: true }
         Signal { name: "finished" }
         Signal {
             name: "changed"
             Parameter { name: "remaining"; type: "double" }
         }
         Method { name: "tick"; type: "QVariant" }
+        Method { name: "restartAnimation"; type: "QVariant" }
         Method { name: "formatValue"; type: "QVariant" }
         Method { name: "formatCountdown"; type: "QVariant" }
+    }
+    Component {
+        prototype: "QQuickItem"
+        name: "EUI/EDashboardLayout 1.0"
+        exports: ["EUI/EDashboardLayout 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "gap"; type: "int" }
+        Property { name: "panels"; type: "QVariant" }
+        Property { name: "columns"; type: "int" }
+        Property { name: "rowHeight"; type: "int" }
+        Property { name: "editable"; type: "bool" }
+        Property { name: "panelDelegate"; type: "QQmlComponent"; isPointer: true }
+        Property { name: "valid"; type: "bool"; isReadonly: true }
+        Property { name: "stride"; type: "double"; isReadonly: true }
+        Property { name: "rowCount"; type: "int"; isReadonly: true }
+        Signal {
+            name: "conflict"
+            Parameter { name: "id"; type: "QVariant" }
+        }
+        Signal {
+            name: "moved"
+            Parameter { name: "panel"; type: "QVariant" }
+        }
+        Signal {
+            name: "resized"
+            Parameter { name: "panel"; type: "QVariant" }
+        }
+        Method { name: "saveLayout"; type: "QVariant" }
+        Method {
+            name: "movePanel"
+            type: "QVariant"
+            Parameter { name: "id"; type: "QVariant" }
+            Parameter { name: "x"; type: "QVariant" }
+            Parameter { name: "y"; type: "QVariant" }
+        }
+        Method {
+            name: "resizePanel"
+            type: "QVariant"
+            Parameter { name: "id"; type: "QVariant" }
+            Parameter { name: "w"; type: "QVariant" }
+            Parameter { name: "h"; type: "QVariant" }
+        }
+        Method {
+            name: "restoreLayout"
+            type: "QVariant"
+            Parameter { name: "data"; type: "QVariant" }
+        }
+        Method {
+            name: "change"
+            type: "QVariant"
+            Parameter { name: "id"; type: "QVariant" }
+            Parameter { name: "patch"; type: "QVariant" }
+            Parameter { name: "resize"; type: "QVariant" }
+        }
+        Method {
+            name: "validate"
+            type: "QVariant"
+            Parameter { name: "layout"; type: "QVariant" }
+        }
     }
     Component {
         prototype: "QQuickTextField"
@@ -3653,6 +4187,73 @@ Module {
         Method { name: "measureColumns"; type: "QVariant" }
     }
     Component {
+        prototype: "QQuickRectangle"
+        name: "EUI/EDiagram 1.0"
+        exports: ["EUI/EDiagram 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "zoom"; type: "double" }
+        Property { name: "edges"; type: "QVariant" }
+        Property { name: "nodes"; type: "QVariant" }
+        Property { name: "gridSize"; type: "int" }
+        Property { name: "selection"; type: "QVariant" }
+        Property { name: "nodeHeight"; type: "int" }
+        Property { name: "nodeWidth"; type: "int" }
+        Property { name: "editable"; type: "bool" }
+        Property { name: "nodeDelegate"; type: "QQmlComponent"; isPointer: true }
+        Property { name: "canUndo"; type: "bool"; isReadonly: true }
+        Property { name: "scaleFactor"; type: "double"; isReadonly: true }
+        Property { name: "items"; type: "QVariant"; isReadonly: true }
+        Signal {
+            name: "connected"
+            Parameter { name: "from"; type: "QVariant" }
+            Parameter { name: "to"; type: "QVariant" }
+        }
+        Signal {
+            name: "edited"
+            Parameter { name: "nodes"; type: "QVariant" }
+            Parameter { name: "edges"; type: "QVariant" }
+        }
+        Method { name: "save"; type: "QVariant" }
+        Method {
+            name: "nodeFor"
+            type: "QVariant"
+            Parameter { name: "id"; type: "QVariant" }
+        }
+        Method {
+            name: "commit"
+            type: "QVariant"
+            Parameter { name: "points"; type: "QVariant" }
+            Parameter { name: "links"; type: "QVariant" }
+        }
+        Method { name: "undo"; type: "QVariant" }
+        Method {
+            name: "selectRect"
+            type: "QVariant"
+            Parameter { name: "rect"; type: "QVariant" }
+        }
+        Method {
+            name: "addNode"
+            type: "QVariant"
+            Parameter { name: "node"; type: "QVariant" }
+        }
+        Method {
+            name: "connectNodes"
+            type: "QVariant"
+            Parameter { name: "from"; type: "QVariant" }
+            Parameter { name: "to"; type: "QVariant" }
+        }
+        Method {
+            name: "moveNode"
+            type: "QVariant"
+            Parameter { name: "id"; type: "QVariant" }
+            Parameter { name: "x"; type: "QVariant" }
+            Parameter { name: "y"; type: "QVariant" }
+        }
+        Method { name: "removeSelected"; type: "QVariant" }
+    }
+    Component {
         prototype: "QQuickDialog"
         name: "EUI/EDialog 1.0"
         exports: ["EUI/EDialog 1.0"]
@@ -3733,6 +4334,36 @@ Module {
         }
     }
     Component {
+        prototype: "QQuickControl"
+        name: "EUI/EDiffViewer 1.0"
+        exports: ["EUI/EDiffViewer 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "after"; type: "string" }
+        Property { name: "before"; type: "string" }
+        Property { name: "showToolbar"; type: "bool" }
+        Property { name: "ignoreWhitespace"; type: "bool" }
+        Property { name: "rows"; type: "QVariant"; isReadonly: true }
+        Property { name: "changeCount"; type: "int"; isReadonly: true }
+        Property { name: "currentChange"; type: "int"; isReadonly: true }
+        Property { name: "changes"; type: "QVariant"; isReadonly: true }
+        Property { name: "view"; type: "QQuickListView"; isReadonly: true; isPointer: true }
+        Signal {
+            name: "navigated"
+            Parameter { name: "change"; type: "int" }
+            Parameter { name: "row"; type: "int" }
+        }
+        Method { name: "nextChange"; type: "QVariant" }
+        Method { name: "previousChange"; type: "QVariant" }
+        Method {
+            name: "goToChange"
+            type: "QVariant"
+            Parameter { name: "index"; type: "QVariant" }
+        }
+        Method { name: "compareLines"; type: "QVariant" }
+    }
+    Component {
         prototype: "QQuickItem"
         name: "EUI/EDivider 1.0"
         exports: ["EUI/EDivider 1.0"]
@@ -3779,6 +4410,139 @@ Module {
             name: "trigger"
             type: "QVariant"
             Parameter { name: "index"; type: "QVariant" }
+        }
+    }
+    Component {
+        prototype: "QQuickItem"
+        name: "EUI/EDockManager 1.0"
+        exports: ["EUI/EDockManager 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "content"
+        Property { name: "panels"; type: "QVariant" }
+        Property { name: "sideWidth"; type: "double" }
+        Property { name: "bottomHeight"; type: "double" }
+        Property { name: "panelDelegate"; type: "QQmlComponent"; isPointer: true }
+        Property { name: "floating"; type: "QVariant"; isReadonly: true }
+        Property { name: "areas"; type: "QVariant"; isReadonly: true }
+        Property { name: "content"; type: "QObject"; isList: true; isReadonly: true }
+        Property { name: "workspace"; type: "QQuickItem"; isReadonly: true; isPointer: true }
+        Property { name: "floatingArea"; type: "EMdiArea_QMLTYPE_363"; isReadonly: true; isPointer: true }
+        Signal { name: "layoutEdited" }
+        Signal {
+            name: "docked"
+            Parameter { name: "id"; type: "QVariant" }
+            Parameter { name: "area"; type: "string" }
+        }
+        Method {
+            name: "floatPanel"
+            type: "QVariant"
+            Parameter { name: "id"; type: "QVariant" }
+            Parameter { name: "x"; type: "QVariant" }
+            Parameter { name: "y"; type: "QVariant" }
+        }
+        Method {
+            name: "inArea"
+            type: "QVariant"
+            Parameter { name: "area"; type: "QVariant" }
+        }
+        Method { name: "saveLayout"; type: "QVariant" }
+        Method {
+            name: "areaAt"
+            type: "QVariant"
+            Parameter { name: "x"; type: "QVariant" }
+            Parameter { name: "y"; type: "QVariant" }
+        }
+        Method {
+            name: "dock"
+            type: "QVariant"
+            Parameter { name: "id"; type: "QVariant" }
+            Parameter { name: "area"; type: "QVariant" }
+            Parameter { name: "position"; type: "QVariant" }
+        }
+        Method {
+            name: "restoreLayout"
+            type: "QVariant"
+            Parameter { name: "value"; type: "QVariant" }
+        }
+    }
+    Component {
+        prototype: "QQuickItem"
+        name: "EUI/EDocumentEditor 1.0"
+        exports: ["EUI/EDocumentEditor 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "readOnly"; type: "bool" }
+        Property { name: "previewOnly"; type: "bool" }
+        Property { name: "splitView"; type: "bool" }
+        Property { name: "header"; type: "string" }
+        Property { name: "html"; type: "string" }
+        Property { name: "footer"; type: "string" }
+        Property { name: "editor"; type: "ETextEditor_QMLTYPE_375"; isReadonly: true; isPointer: true }
+        Property { name: "preview"; type: "EPrintPreview_QMLTYPE_378"; isReadonly: true; isPointer: true }
+        Property { name: "fileUrl"; type: "QUrl"; isReadonly: true }
+        Property { name: "errorString"; type: "string"; isReadonly: true }
+        Property { name: "partialImport"; type: "bool"; isReadonly: true }
+        Property { name: "pageCount"; type: "int"; isReadonly: true }
+        Signal {
+            name: "saved"
+            Parameter { name: "file"; type: "QUrl" }
+        }
+        Signal {
+            name: "loaded"
+            Parameter { name: "file"; type: "QUrl" }
+        }
+        Signal {
+            name: "failed"
+            Parameter { name: "message"; type: "string" }
+        }
+        Method {
+            name: "exportPdf"
+            type: "QVariant"
+            Parameter { name: "url"; type: "QVariant" }
+        }
+        Method {
+            name: "reject"
+            type: "QVariant"
+            Parameter { name: "message"; type: "QVariant" }
+        }
+        Method {
+            name: "openDocx"
+            type: "QVariant"
+            Parameter { name: "url"; type: "QVariant" }
+        }
+        Method {
+            name: "saveDocx"
+            type: "QVariant"
+            Parameter { name: "url"; type: "QVariant" }
+            Parameter { name: "overwrite"; type: "QVariant" }
+        }
+    }
+    Component {
+        prototype: "QQuickItem"
+        name: "EUI/EDragMove 1.0"
+        exports: ["EUI/EDragMove 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "content"
+        Property { name: "handle"; type: "QQuickItem"; isPointer: true }
+        Property { name: "bounded"; type: "bool" }
+        Property { name: "vertical"; type: "bool" }
+        Property { name: "horizontal"; type: "bool" }
+        Property { name: "bounds"; type: "QRectF" }
+        Property { name: "dragging"; type: "bool"; isReadonly: true }
+        Property { name: "content"; type: "QObject"; isList: true; isReadonly: true }
+        Signal {
+            name: "dropped"
+            Parameter { name: "x"; type: "double" }
+            Parameter { name: "y"; type: "double" }
+        }
+        Method {
+            name: "moveTo"
+            type: "QVariant"
+            Parameter { name: "left"; type: "QVariant" }
+            Parameter { name: "top"; type: "QVariant" }
         }
     }
     Component {
@@ -4049,6 +4813,26 @@ Module {
         Property { name: "content"; type: "QObject"; isList: true; isReadonly: true }
     }
     Component {
+        prototype: "QQuickItem"
+        name: "EUI/EEquation 1.0"
+        exports: ["EUI/EEquation 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "pixelSize"; type: "int" }
+        Property { name: "formula"; type: "string" }
+        Property { name: "color"; type: "QColor" }
+        Property { name: "fontFamily"; type: "string" }
+        Property { name: "valid"; type: "bool"; isReadonly: true }
+        Property { name: "result"; type: "QVariant"; isReadonly: true }
+        Property { name: "errorString"; type: "string"; isReadonly: true }
+        Method {
+            name: "parse"
+            type: "QVariant"
+            Parameter { name: "source"; type: "QVariant" }
+        }
+    }
+    Component {
         prototype: "QQuickControl"
         name: "EUI/EFieldset 1.0"
         exports: ["EUI/EFieldset 1.0"]
@@ -4064,6 +4848,48 @@ Module {
             Parameter { name: "collapsed"; type: "bool" }
         }
         Method { name: "toggle"; type: "QVariant" }
+    }
+    Component {
+        prototype: "QQuickItem"
+        name: "EUI/EFileExplorer 1.0"
+        exports: ["EUI/EFileExplorer 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "rootFolder"; type: "QUrl" }
+        Property { name: "showTree"; type: "bool" }
+        Property { name: "showPreview"; type: "bool" }
+        Property { name: "path"; type: "string"; isReadonly: true }
+        Property { name: "entries"; type: "QVariant"; isReadonly: true }
+        Property { name: "errorString"; type: "string"; isReadonly: true }
+        Property { name: "previewText"; type: "string"; isReadonly: true }
+        Property { name: "selectedUrl"; type: "QUrl"; isReadonly: true }
+        Property { name: "currentFolder"; type: "QUrl"; isReadonly: true }
+        Signal {
+            name: "selected"
+            Parameter { name: "file"; type: "QUrl" }
+        }
+        Signal {
+            name: "navigated"
+            Parameter { name: "folder"; type: "QUrl" }
+        }
+        Signal {
+            name: "rejected"
+            Parameter { name: "location"; type: "QUrl" }
+        }
+        Method { name: "refresh"; type: "QVariant" }
+        Method { name: "up"; type: "QVariant" }
+        Method {
+            name: "folders"
+            type: "QVariant"
+            Parameter { name: "location"; type: "QVariant" }
+        }
+        Method { name: "reset"; type: "QVariant" }
+        Method {
+            name: "open"
+            type: "QVariant"
+            Parameter { name: "location"; type: "QVariant" }
+        }
     }
     Component {
         prototype: "QQuickTextField"
@@ -4138,6 +4964,75 @@ Module {
         }
     }
     Component {
+        prototype: "QQuickControl"
+        name: "EUI/EFilterBuilder 1.0"
+        exports: ["EUI/EFilterBuilder 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "rules"; type: "QVariant" }
+        Property { name: "fields"; type: "QVariant" }
+        Property { name: "conjunction"; type: "string" }
+        Property { name: "rows"; type: "QVariant"; isReadonly: true }
+        Property { name: "operators"; type: "QVariant"; isReadonly: true }
+        Property { name: "fieldNames"; type: "QVariant"; isReadonly: true }
+        Signal {
+            name: "rulesEdited"
+            Parameter { name: "tree"; type: "QVariant" }
+        }
+        Method { name: "toJSON"; type: "QVariant" }
+        Method {
+            name: "removeRule"
+            type: "QVariant"
+            Parameter { name: "index"; type: "QVariant" }
+        }
+        Method {
+            name: "addGroup"
+            type: "QVariant"
+            Parameter { name: "mode"; type: "QVariant" }
+            Parameter { name: "parent"; type: "QVariant" }
+        }
+        Method {
+            name: "addRule"
+            type: "QVariant"
+            Parameter { name: "field"; type: "QVariant" }
+            Parameter { name: "op"; type: "QVariant" }
+            Parameter { name: "value"; type: "QVariant" }
+            Parameter { name: "parent"; type: "QVariant" }
+        }
+        Method {
+            name: "updateRule"
+            type: "QVariant"
+            Parameter { name: "index"; type: "QVariant" }
+            Parameter { name: "key"; type: "QVariant" }
+            Parameter { name: "value"; type: "QVariant" }
+        }
+        Method {
+            name: "restore"
+            type: "QVariant"
+            Parameter { name: "tree"; type: "QVariant" }
+        }
+        Method { name: "flatten"; type: "QVariant" }
+        Method {
+            name: "valid"
+            type: "QVariant"
+            Parameter { name: "rule"; type: "QVariant" }
+            Parameter { name: "depth"; type: "QVariant" }
+        }
+        Method {
+            name: "edit"
+            type: "QVariant"
+            Parameter { name: "path"; type: "QVariant" }
+            Parameter { name: "operation"; type: "QVariant" }
+            Parameter { name: "value"; type: "QVariant" }
+        }
+        Method {
+            name: "matches"
+            type: "QVariant"
+            Parameter { name: "record"; type: "QVariant" }
+        }
+    }
+    Component {
         prototype: "QQuickItem"
         name: "EUI/EFlex 1.0"
         exports: ["EUI/EFlex 1.0"]
@@ -4148,6 +5043,7 @@ Module {
         Property { name: "padding"; type: "double" }
         Property { name: "wrap"; type: "bool" }
         Property { name: "reverse"; type: "bool" }
+        Property { name: "autoLayout"; type: "bool" }
         Property { name: "align"; type: "string" }
         Property { name: "justify"; type: "string" }
         Property { name: "alignContent"; type: "string" }
@@ -4263,10 +5159,14 @@ Module {
         isComposite: true
         defaultProperty: "content"
         Property { name: "gap"; type: "double" }
+        Property { name: "arc"; type: "bool" }
         Property { name: "open"; type: "bool" }
+        Property { name: "arcRadius"; type: "double" }
+        Property { name: "spanAngle"; type: "double" }
         Property { name: "tooltip"; type: "string" }
         Property { name: "trigger"; type: "string" }
         Property { name: "buttonSize"; type: "double" }
+        Property { name: "startAngle"; type: "double" }
         Property { name: "shape"; type: "string" }
         Property { name: "placement"; type: "string" }
         Property { name: "closeIcon"; type: "int" }
@@ -4286,6 +5186,12 @@ Module {
         }
         Method { name: "close"; type: "QVariant" }
         Method { name: "toggle"; type: "QVariant" }
+        Method {
+            name: "arcPosition"
+            type: "QVariant"
+            Parameter { name: "index"; type: "QVariant" }
+            Parameter { name: "count"; type: "QVariant" }
+        }
     }
     Component {
         prototype: "QQuickItem"
@@ -4386,6 +5292,34 @@ Module {
             name: "formatInput"
             type: "QVariant"
             Parameter { name: "value"; type: "QVariant" }
+        }
+    }
+    Component {
+        prototype: "QQuickControl"
+        name: "EUI/EFontPicker 1.0"
+        exports: ["EUI/EFontPicker 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "minimumSize"; type: "int" }
+        Property { name: "maximumSize"; type: "int" }
+        Property { name: "sample"; type: "string" }
+        Property { name: "families"; type: "QVariant" }
+        Property { name: "value"; type: "QFont" }
+        Property { name: "weights"; type: "QVariant"; isReadonly: true }
+        Property { name: "preview"; type: "EText_QMLTYPE_6"; isReadonly: true; isPointer: true }
+        Property { name: "familyPicker"; type: "ESelect_QMLTYPE_123"; isReadonly: true; isPointer: true }
+        Signal {
+            name: "picked"
+            Parameter { name: "value"; type: "QFont" }
+        }
+        Method {
+            name: "choose"
+            type: "QVariant"
+            Parameter { name: "name"; type: "QVariant" }
+            Parameter { name: "points"; type: "QVariant" }
+            Parameter { name: "weight"; type: "QVariant" }
+            Parameter { name: "italic"; type: "QVariant" }
         }
     }
     Component {
@@ -4707,6 +5641,150 @@ Module {
         }
     }
     Component {
+        prototype: "QQuickItem"
+        name: "EUI/EFormList 1.0"
+        exports: ["EUI/EFormList 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "max"; type: "int" }
+        Property { name: "min"; type: "int" }
+        Property { name: "model"; type: "QVariant" }
+        Property { name: "addable"; type: "bool" }
+        Property { name: "movable"; type: "bool" }
+        Property { name: "createItem"; type: "QVariant" }
+        Property { name: "removable"; type: "bool" }
+        Property { name: "addText"; type: "string" }
+        Property { name: "itemDelegate"; type: "QQmlComponent"; isPointer: true }
+        Property { name: "itemCount"; type: "int"; isReadonly: true }
+        Property { name: "canAdd"; type: "bool"; isReadonly: true }
+        Property { name: "canRemove"; type: "bool"; isReadonly: true }
+        Property { name: "modelValue"; type: "QVariant" }
+        Signal {
+            name: "moved"
+            Parameter { name: "from"; type: "int" }
+            Parameter { name: "to"; type: "int" }
+        }
+        Signal {
+            name: "added"
+            Parameter { name: "item"; type: "QVariant" }
+            Parameter { name: "index"; type: "int" }
+        }
+        Signal {
+            name: "edited"
+            Parameter { name: "index"; type: "int" }
+            Parameter { name: "item"; type: "QVariant" }
+        }
+        Signal {
+            name: "removed"
+            Parameter { name: "item"; type: "QVariant" }
+            Parameter { name: "index"; type: "int" }
+        }
+        Signal {
+            name: "modelChangedByUser"
+            Parameter { name: "model"; type: "QVariant" }
+        }
+        Method {
+            name: "add"
+            type: "QVariant"
+            Parameter { name: "item"; type: "QVariant" }
+        }
+        Method {
+            name: "itemAt"
+            type: "QVariant"
+            Parameter { name: "index"; type: "QVariant" }
+        }
+        Method {
+            name: "validIndex"
+            type: "QVariant"
+            Parameter { name: "index"; type: "QVariant" }
+        }
+        Method {
+            name: "publish"
+            type: "QVariant"
+            Parameter { name: "next"; type: "QVariant" }
+        }
+        Method {
+            name: "remove"
+            type: "QVariant"
+            Parameter { name: "index"; type: "QVariant" }
+        }
+        Method {
+            name: "update"
+            type: "QVariant"
+            Parameter { name: "index"; type: "QVariant" }
+            Parameter { name: "item"; type: "QVariant" }
+        }
+        Method {
+            name: "move"
+            type: "QVariant"
+            Parameter { name: "from"; type: "QVariant" }
+            Parameter { name: "to"; type: "QVariant" }
+        }
+        Method {
+            name: "insert"
+            type: "QVariant"
+            Parameter { name: "index"; type: "QVariant" }
+            Parameter { name: "item"; type: "QVariant" }
+        }
+    }
+    Component {
+        prototype: "QQuickItem"
+        name: "EUI/EGantt 1.0"
+        exports: ["EUI/EGantt 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "tasks"; type: "QVariant" }
+        Property { name: "dayCount"; type: "int" }
+        Property { name: "dayWidth"; type: "int" }
+        Property { name: "collapsed"; type: "QVariant" }
+        Property { name: "rowHeight"; type: "int" }
+        Property { name: "editable"; type: "bool" }
+        Property { name: "labelWidth"; type: "int" }
+        Property { name: "startDate"; type: "QDateTime" }
+        Property { name: "rows"; type: "QVariant"; isReadonly: true }
+        Property { name: "step"; type: "int"; isReadonly: true }
+        Property { name: "stride"; type: "int"; isReadonly: true }
+        Property { name: "days"; type: "int"; isReadonly: true }
+        Signal {
+            name: "taskChanged"
+            Parameter { name: "task"; type: "QVariant" }
+        }
+        Signal {
+            name: "scheduleRejected"
+            Parameter { name: "id"; type: "QVariant" }
+        }
+        Method {
+            name: "end"
+            type: "QVariant"
+            Parameter { name: "task"; type: "QVariant" }
+        }
+        Method {
+            name: "dependencies"
+            type: "QVariant"
+            Parameter { name: "task"; type: "QVariant" }
+        }
+        Method {
+            name: "dayAt"
+            type: "QVariant"
+            Parameter { name: "offset"; type: "QVariant" }
+        }
+        Method {
+            name: "toggle"
+            type: "QVariant"
+            Parameter { name: "id"; type: "QVariant" }
+        }
+        Method { name: "visibleTasks"; type: "QVariant" }
+        Method {
+            name: "schedule"
+            type: "QVariant"
+            Parameter { name: "id"; type: "QVariant" }
+            Parameter { name: "start"; type: "QVariant" }
+            Parameter { name: "duration"; type: "QVariant" }
+        }
+    }
+    Component {
         prototype: "QQuickPane"
         name: "EUI/EHeader 1.0"
         exports: ["EUI/EHeader 1.0"]
@@ -4714,6 +5792,28 @@ Module {
         isComposite: true
         defaultProperty: "contentData"
         Property { name: "containerSection"; type: "string"; isReadonly: true }
+    }
+    Component {
+        prototype: "QQuickControl"
+        name: "EUI/EHighlight 1.0"
+        exports: ["EUI/EHighlight 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "text"; type: "string" }
+        Property { name: "keywords"; type: "QVariant" }
+        Property { name: "caseSensitive"; type: "bool" }
+        Property { name: "highlightColor"; type: "QColor" }
+        Property { name: "highlightTextColor"; type: "QColor" }
+        Property { name: "result"; type: "QVariant"; isReadonly: true }
+        Property { name: "matchCount"; type: "int"; isReadonly: true }
+        Property { name: "renderedText"; type: "string"; isReadonly: true }
+        Method {
+            name: "escapeHtml"
+            type: "QVariant"
+            Parameter { name: "value"; type: "QVariant" }
+        }
+        Method { name: "renderText"; type: "QVariant" }
     }
     Component {
         prototype: "QQuickText"
@@ -4726,7 +5826,9 @@ Module {
         Property { name: "iconSize"; type: "int" }
         Property { name: "type"; type: "string" }
         Property { name: "lineClamp"; type: "int" }
+        Property { name: "gradientAngle"; type: "double" }
         Property { name: "truncated"; type: "bool" }
+        Property { name: "gradientColors"; type: "QVariant" }
         Property { name: "size"; type: "int" }
     }
     Component {
@@ -4838,6 +5940,56 @@ Module {
             Parameter { name: "index"; type: "QVariant" }
         }
         Method { name: "checkVisibility"; type: "QVariant" }
+    }
+    Component {
+        prototype: "QQuickControl"
+        name: "EUI/EImageCropper 1.0"
+        exports: ["EUI/EImageCropper 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "source"; type: "QUrl" }
+        Property { name: "movable"; type: "bool" }
+        Property { name: "aspectRatio"; type: "double" }
+        Property { name: "ready"; type: "bool"; isReadonly: true }
+        Property { name: "sourceRect"; type: "QRectF"; isReadonly: true }
+        Property { name: "cropRect"; type: "QRectF"; isReadonly: true }
+        Property { name: "rotationAngle"; type: "int"; isReadonly: true }
+        Signal {
+            name: "cropChanged"
+            Parameter { name: "area"; type: "QRectF" }
+        }
+        Signal {
+            name: "cropped"
+            Parameter { name: "sourceRect"; type: "QRectF" }
+        }
+        Signal {
+            name: "exported"
+            Parameter { name: "success"; type: "bool" }
+            Parameter { name: "path"; type: "string" }
+        }
+        Method { name: "reset"; type: "QVariant" }
+        Method {
+            name: "rotate"
+            type: "QVariant"
+            Parameter { name: "degrees"; type: "QVariant" }
+        }
+        Method {
+            name: "zoom"
+            type: "QVariant"
+            Parameter { name: "factor"; type: "QVariant" }
+        }
+        Method {
+            name: "exportImage"
+            type: "QVariant"
+            Parameter { name: "path"; type: "QVariant" }
+            Parameter { name: "callback"; type: "QVariant" }
+        }
+        Method {
+            name: "setCrop"
+            type: "QVariant"
+            Parameter { name: "area"; type: "QVariant" }
+        }
     }
     Component {
         prototype: "QQuickControl"
@@ -5117,6 +6269,53 @@ Module {
     }
     Component {
         prototype: "QQuickControl"
+        name: "EUI/EJsonViewer 1.0"
+        exports: ["EUI/EJsonViewer 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "value"; type: "QVariant" }
+        Property { name: "maxDepth"; type: "int" }
+        Property { name: "expanded"; type: "bool" }
+        Property { name: "toggledPaths"; type: "QVariant" }
+        Property { name: "filterText"; type: "string" }
+        Property { name: "sourceText"; type: "string" }
+        Property { name: "nodes"; type: "QVariant"; isReadonly: true }
+        Property { name: "parsed"; type: "QVariant"; isReadonly: true }
+        Property { name: "jsonText"; type: "string"; isReadonly: true }
+        Property { name: "parseError"; type: "string"; isReadonly: true }
+        Signal {
+            name: "pathCopied"
+            Parameter { name: "path"; type: "string" }
+            Parameter { name: "value"; type: "QVariant" }
+        }
+        Method {
+            name: "copyPath"
+            type: "QVariant"
+            Parameter { name: "item"; type: "QVariant" }
+        }
+        Method {
+            name: "toggle"
+            type: "QVariant"
+            Parameter { name: "path"; type: "QVariant" }
+        }
+        Method { name: "parseValue"; type: "QVariant" }
+        Method { name: "flatten"; type: "QVariant" }
+    }
+    Component {
+        prototype: "QQuickRow"
+        name: "EUI/EKbd 1.0"
+        exports: ["EUI/EKbd 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "sequence"; type: "string" }
+        Property { name: "macOS"; type: "bool" }
+        Property { name: "keys"; type: "QVariant"; isReadonly: true }
+        Method { name: "labels"; type: "QVariant" }
+    }
+    Component {
+        prototype: "QQuickControl"
         name: "EUI/EKnob 1.0"
         exports: ["EUI/EKnob 1.0"]
         exportMetaObjectRevisions: [0]
@@ -5161,7 +6360,9 @@ Module {
         Method { name: "activate"; type: "QVariant" }
         Property { name: "type"; type: "string" }
         Property { name: "lineClamp"; type: "int" }
+        Property { name: "gradientAngle"; type: "double" }
         Property { name: "truncated"; type: "bool" }
+        Property { name: "gradientColors"; type: "QVariant" }
         Property { name: "size"; type: "int" }
     }
     Component {
@@ -5394,6 +6595,132 @@ Module {
         Method { name: "close"; type: "QVariant" }
     }
     Component {
+        prototype: "QQuickItem"
+        name: "EUI/ELoadingBar 1.0"
+        exports: ["EUI/ELoadingBar 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "content"
+        Property { name: "failed"; type: "bool"; isReadonly: true }
+        Property { name: "pendingCount"; type: "int"; isReadonly: true }
+        Method { name: "fail"; type: "QVariant" }
+        Method { name: "reset"; type: "QVariant" }
+        Method { name: "start"; type: "QVariant" }
+        Method {
+            name: "finish"
+            type: "QVariant"
+            Parameter { name: "success"; type: "QVariant" }
+        }
+        Property { name: "value"; type: "QVariant" }
+        Property { name: "percentage"; type: "QVariant" }
+        Property { name: "format"; type: "QVariant" }
+        Property { name: "status"; type: "string" }
+        Property { name: "duration"; type: "int" }
+        Property { name: "strokeWidth"; type: "int" }
+        Property { name: "striped"; type: "bool" }
+        Property { name: "showText"; type: "bool" }
+        Property { name: "textInside"; type: "bool" }
+        Property { name: "stripedFlow"; type: "bool" }
+        Property { name: "indeterminate"; type: "bool" }
+        Property { name: "strokeLinecap"; type: "string" }
+        Property { name: "styleType"; type: "int" }
+        Property { name: "color"; type: "QVariant" }
+        Property { name: "effectiveColor"; type: "QColor"; isReadonly: true }
+        Property { name: "displayText"; type: "string"; isReadonly: true }
+        Property { name: "effectiveStyle"; type: "int"; isReadonly: true }
+        Property { name: "normalizedValue"; type: "double"; isReadonly: true }
+        Property { name: "content"; type: "QObject"; isList: true; isReadonly: true }
+        Method { name: "resolveColor"; type: "QVariant" }
+    }
+    Component {
+        prototype: "QQuickControl"
+        name: "EUI/ELogViewer 1.0"
+        exports: ["EUI/ELogViewer 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "entries"; type: "QVariant" }
+        Property { name: "level"; type: "string" }
+        Property { name: "follow"; type: "bool" }
+        Property { name: "filterText"; type: "string" }
+        Property { name: "historyLimit"; type: "int" }
+        Property { name: "showToolbar"; type: "bool" }
+        Property { name: "filteredEntries"; type: "QVariant"; isReadonly: true }
+        Property { name: "levels"; type: "QVariant"; isReadonly: true }
+        Property { name: "view"; type: "QQuickListView"; isReadonly: true; isPointer: true }
+        Property { name: "pendingCount"; type: "int"; isReadonly: true }
+        Signal {
+            name: "entryAdded"
+            Parameter { name: "entry"; type: "QVariant" }
+        }
+        Method { name: "clear"; type: "QVariant" }
+        Method { name: "resume"; type: "QVariant" }
+        Method { name: "copy"; type: "QVariant" }
+        Method {
+            name: "append"
+            type: "QVariant"
+            Parameter { name: "text"; type: "QVariant" }
+            Parameter { name: "entryLevel"; type: "QVariant" }
+        }
+        Method {
+            name: "appendBatch"
+            type: "QVariant"
+            Parameter { name: "items"; type: "QVariant" }
+        }
+        Method { name: "filterEntries"; type: "QVariant" }
+    }
+    Component {
+        prototype: "QQuickItem"
+        name: "EUI/ELottie 1.0"
+        exports: ["EUI/ELottie 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "loops"; type: "int" }
+        Property { name: "speed"; type: "double" }
+        Property { name: "source"; type: "QUrl" }
+        Property { name: "autoPlay"; type: "bool" }
+        Property { name: "animationData"; type: "QVariant" }
+        Property { name: "ready"; type: "bool"; isReadonly: true }
+        Property { name: "duration"; type: "double"; isReadonly: true }
+        Property { name: "frame"; type: "double"; isReadonly: true }
+        Property { name: "playing"; type: "bool"; isReadonly: true }
+        Property { name: "errorString"; type: "string"; isReadonly: true }
+        Property { name: "progress"; type: "double"; isReadonly: true }
+        Signal { name: "finished" }
+        Signal {
+            name: "failed"
+            Parameter { name: "message"; type: "string" }
+        }
+        Method { name: "pause"; type: "QVariant" }
+        Method { name: "stop"; type: "QVariant" }
+        Method {
+            name: "reject"
+            type: "QVariant"
+            Parameter { name: "reason"; type: "QVariant" }
+        }
+        Method {
+            name: "seek"
+            type: "QVariant"
+            Parameter { name: "ratio"; type: "QVariant" }
+        }
+        Method { name: "play"; type: "QVariant" }
+        Method {
+            name: "validateShapes"
+            type: "QVariant"
+            Parameter { name: "items"; type: "QVariant" }
+            Parameter { name: "depth"; type: "QVariant" }
+        }
+        Method { name: "reload"; type: "QVariant" }
+        Method {
+            name: "sample"
+            type: "QVariant"
+            Parameter { name: "property"; type: "QVariant" }
+            Parameter { name: "time"; type: "QVariant" }
+            Parameter { name: "fallback"; type: "QVariant" }
+        }
+    }
+    Component {
         prototype: "QQuickPane"
         name: "EUI/EMain 1.0"
         exports: ["EUI/EMain 1.0"]
@@ -5401,6 +6728,196 @@ Module {
         isComposite: true
         defaultProperty: "contentData"
         Property { name: "containerSection"; type: "string"; isReadonly: true }
+    }
+    Component {
+        prototype: "QQuickRectangle"
+        name: "EUI/EMapView 1.0"
+        exports: ["EUI/EMapView 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "zoom"; type: "double" }
+        Property { name: "layers"; type: "QVariant" }
+        Property { name: "markers"; type: "QVariant" }
+        Property { name: "latitude"; type: "double" }
+        Property { name: "longitude"; type: "double" }
+        Property { name: "hiddenLayers"; type: "QVariant" }
+        Property { name: "showControls"; type: "bool" }
+        Property { name: "markerDelegate"; type: "QQmlComponent"; isPointer: true }
+        Property { name: "center"; type: "QPointF"; isReadonly: true }
+        Property { name: "worldSize"; type: "double"; isReadonly: true }
+        Property { name: "visibleLayers"; type: "QVariant"; isReadonly: true }
+        Property { name: "visibleMarkers"; type: "QVariant"; isReadonly: true }
+        Signal {
+            name: "markerClicked"
+            Parameter { name: "marker"; type: "QVariant" }
+        }
+        Signal {
+            name: "viewChanged"
+            Parameter { name: "longitude"; type: "double" }
+            Parameter { name: "latitude"; type: "double" }
+            Parameter { name: "zoom"; type: "double" }
+        }
+        Method {
+            name: "layerVisible"
+            type: "QVariant"
+            Parameter { name: "id"; type: "QVariant" }
+        }
+        Method {
+            name: "validCoordinate"
+            type: "QVariant"
+            Parameter { name: "lon"; type: "QVariant" }
+            Parameter { name: "lat"; type: "QVariant" }
+        }
+        Method {
+            name: "toScreen"
+            type: "QVariant"
+            Parameter { name: "lon"; type: "QVariant" }
+            Parameter { name: "lat"; type: "QVariant" }
+        }
+        Method {
+            name: "project"
+            type: "QVariant"
+            Parameter { name: "lon"; type: "QVariant" }
+            Parameter { name: "lat"; type: "QVariant" }
+        }
+        Method {
+            name: "fromScreen"
+            type: "QVariant"
+            Parameter { name: "x"; type: "QVariant" }
+            Parameter { name: "y"; type: "QVariant" }
+        }
+        Method {
+            name: "setView"
+            type: "QVariant"
+            Parameter { name: "lon"; type: "QVariant" }
+            Parameter { name: "lat"; type: "QVariant" }
+            Parameter { name: "level"; type: "QVariant" }
+        }
+        Method {
+            name: "setLayerVisible"
+            type: "QVariant"
+            Parameter { name: "id"; type: "QVariant" }
+            Parameter { name: "visible"; type: "QVariant" }
+        }
+    }
+    Component {
+        prototype: "QQuickScrollView"
+        name: "EUI/EMarkdown 1.0"
+        exports: ["EUI/EMarkdown 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "contentData"
+        Property { name: "text"; type: "string" }
+        Property { name: "follow"; type: "bool" }
+        Property { name: "showCopy"; type: "bool" }
+        Property { name: "blocks"; type: "QVariant"; isReadonly: true }
+        Property { name: "view"; type: "QQuickItem"; isReadonly: true; isPointer: true }
+        Signal {
+            name: "codeCopied"
+            Parameter { name: "code"; type: "string" }
+        }
+        Signal {
+            name: "linkActivated"
+            Parameter { name: "link"; type: "string" }
+        }
+        Method {
+            name: "append"
+            type: "QVariant"
+            Parameter { name: "chunk"; type: "QVariant" }
+        }
+        Method { name: "scrollToEnd"; type: "QVariant" }
+        Method { name: "splitBlocks"; type: "QVariant" }
+    }
+    Component {
+        prototype: "QQuickControl"
+        name: "EUI/EMarquee 1.0"
+        exports: ["EUI/EMarquee 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "gap"; type: "int" }
+        Property { name: "speed"; type: "double" }
+        Property { name: "text"; type: "string" }
+        Property { name: "paused"; type: "bool" }
+        Property { name: "pauseOnHover"; type: "bool" }
+        Property { name: "running"; type: "bool"; isReadonly: true }
+        Property { name: "overflowing"; type: "bool"; isReadonly: true }
+    }
+    Component {
+        prototype: "QQuickItem"
+        name: "EUI/EMdiArea 1.0"
+        exports: ["EUI/EMdiArea 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "documents"; type: "QVariant" }
+        Property { name: "activeId"; type: "QVariant" }
+        Property { name: "closable"; type: "bool" }
+        Property { name: "minimumHeight"; type: "int" }
+        Property { name: "minimumWidth"; type: "int" }
+        Property { name: "documentDelegate"; type: "QQmlComponent"; isPointer: true }
+        Property { name: "count"; type: "int"; isReadonly: true }
+        Signal {
+            name: "closed"
+            Parameter { name: "id"; type: "QVariant" }
+        }
+        Signal {
+            name: "activated"
+            Parameter { name: "id"; type: "QVariant" }
+        }
+        Signal {
+            name: "moved"
+            Parameter { name: "id"; type: "QVariant" }
+            Parameter { name: "geometry"; type: "QRectF" }
+        }
+        Signal {
+            name: "resized"
+            Parameter { name: "id"; type: "QVariant" }
+            Parameter { name: "geometry"; type: "QRectF" }
+        }
+        Signal {
+            name: "dropped"
+            Parameter { name: "id"; type: "QVariant" }
+            Parameter { name: "x"; type: "double" }
+            Parameter { name: "y"; type: "double" }
+        }
+        Method {
+            name: "activate"
+            type: "QVariant"
+            Parameter { name: "id"; type: "QVariant" }
+        }
+        Method {
+            name: "indexOf"
+            type: "QVariant"
+            Parameter { name: "id"; type: "QVariant" }
+        }
+        Method {
+            name: "add"
+            type: "QVariant"
+            Parameter { name: "document"; type: "QVariant" }
+        }
+        Method {
+            name: "close"
+            type: "QVariant"
+            Parameter { name: "id"; type: "QVariant" }
+        }
+        Method {
+            name: "setGeometry"
+            type: "QVariant"
+            Parameter { name: "id"; type: "QVariant" }
+            Parameter { name: "rect"; type: "QVariant" }
+        }
+        Method {
+            name: "geometry"
+            type: "QVariant"
+            Parameter { name: "index"; type: "QVariant" }
+        }
+        Method {
+            name: "arrange"
+            type: "QVariant"
+            Parameter { name: "mode"; type: "QVariant" }
+        }
     }
     Component {
         prototype: "QQuickControl"
@@ -5962,6 +7479,87 @@ Module {
         }
     }
     Component {
+        prototype: "QQuickTextField"
+        name: "EUI/EMultiColumnSelect 1.0"
+        exports: ["EUI/EMultiColumnSelect 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "value"; type: "QVariant" }
+        Property { name: "rows"; type: "QVariant" }
+        Property { name: "columns"; type: "QVariant" }
+        Property { name: "query"; type: "string" }
+        Property { name: "maxVisibleRows"; type: "int" }
+        Property { name: "searchable"; type: "bool" }
+        Property { name: "valueRole"; type: "string" }
+        Property { name: "labelRole"; type: "string" }
+        Property { name: "filteredRows"; type: "QVariant"; isReadonly: true }
+        Property { name: "fields"; type: "QVariant"; isReadonly: true }
+        Property { name: "tableWidth"; type: "double"; isReadonly: true }
+        Property { name: "currentRow"; type: "QVariant"; isReadonly: true }
+        Property { name: "popup"; type: "PickerPopup_QMLTYPE_92"; isReadonly: true; isPointer: true }
+        Property { name: "highlightedIndex"; type: "int"; isReadonly: true }
+        Signal {
+            name: "changed"
+            Parameter { name: "value"; type: "QVariant" }
+            Parameter { name: "row"; type: "QVariant" }
+        }
+        Method {
+            name: "cell"
+            type: "QVariant"
+            Parameter { name: "row"; type: "QVariant" }
+            Parameter { name: "key"; type: "QVariant" }
+        }
+        Method { name: "open"; type: "QVariant" }
+        Method {
+            name: "selectRow"
+            type: "QVariant"
+            Parameter { name: "index"; type: "QVariant" }
+        }
+        Method {
+            name: "step"
+            type: "QVariant"
+            Parameter { name: "delta"; type: "QVariant" }
+        }
+        Method { name: "filterRows"; type: "QVariant" }
+        Property { name: "prefixIcon"; type: "int" }
+        Property { name: "suffixIcon"; type: "int" }
+        Property { name: "parser"; type: "QVariant" }
+        Property { name: "formatter"; type: "QVariant" }
+        Property { name: "clearable"; type: "bool" }
+        Property { name: "showPassword"; type: "bool" }
+        Property { name: "validateEvent"; type: "bool" }
+        Property { name: "showWordLimit"; type: "bool" }
+        Property { name: "passwordVisible"; type: "bool" }
+        Property { name: "validationMessage"; type: "string" }
+        Property { name: "styleType"; type: "int" }
+        Property { name: "appendComponent"; type: "QQmlComponent"; isPointer: true }
+        Property { name: "prefixComponent"; type: "QQmlComponent"; isPointer: true }
+        Property { name: "suffixComponent"; type: "QQmlComponent"; isPointer: true }
+        Property { name: "prependComponent"; type: "QQmlComponent"; isPointer: true }
+        Property { name: "showPasswordStrength"; type: "bool" }
+        Property { name: "clearIcon"; type: "int" }
+        Property { name: "accessibleName"; type: "string" }
+        Property { name: "size"; type: "int" }
+        Property { name: "validationState"; type: "int" }
+        Property { name: "textColor"; type: "QColor" }
+        Property { name: "passwordRules"; type: "QVariant" }
+        Property { name: "wordCount"; type: "int"; isReadonly: true }
+        Property { name: "hasValidationError"; type: "bool"; isReadonly: true }
+        Property { name: "passwordStrength"; type: "double"; isReadonly: true }
+        Property { name: "passwordRequirements"; type: "QVariant"; isReadonly: true }
+        Signal { name: "cleared" }
+        Signal {
+            name: "formatFailed"
+            Parameter { name: "message"; type: "string" }
+        }
+        Method {
+            name: "formatInput"
+            type: "QVariant"
+            Parameter { name: "value"; type: "QVariant" }
+        }
+    }
+    Component {
         prototype: "QQuickItem"
         name: "EUI/ENotification 1.0"
         exports: ["EUI/ENotification 1.0"]
@@ -6149,6 +7747,38 @@ Module {
         Method { name: "buildLayout"; type: "QVariant" }
     }
     Component {
+        prototype: "QQuickItem"
+        name: "EUI/EOverflowList 1.0"
+        exports: ["EUI/EOverflowList 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "items"; type: "QVariant" }
+        Property { name: "spacing"; type: "int" }
+        Property { name: "maxVisible"; type: "int" }
+        Property { name: "collapseStart"; type: "bool" }
+        Property { name: "itemDelegate"; type: "QQmlComponent"; isPointer: true }
+        Property { name: "overflowDelegate"; type: "QQmlComponent"; isPointer: true }
+        Property { name: "visibleCount"; type: "int"; isReadonly: true }
+        Property { name: "hiddenCount"; type: "int"; isReadonly: true }
+        Property { name: "hiddenItems"; type: "QVariant"; isReadonly: true }
+        Signal {
+            name: "moreClicked"
+            Parameter { name: "hiddenItems"; type: "QVariant" }
+        }
+        Signal {
+            name: "activated"
+            Parameter { name: "index"; type: "int" }
+            Parameter { name: "item"; type: "QVariant" }
+        }
+        Method {
+            name: "label"
+            type: "QVariant"
+            Parameter { name: "item"; type: "QVariant" }
+        }
+        Method { name: "fit"; type: "QVariant" }
+    }
+    Component {
         prototype: "QQuickControl"
         name: "EUI/EPageHeader 1.0"
         exports: ["EUI/EPageHeader 1.0"]
@@ -6243,6 +7873,81 @@ Module {
         Property { name: "content"; type: "QObject"; isList: true; isReadonly: true }
         Property { name: "flickable"; type: "QQuickFlickable"; isReadonly: true; isPointer: true }
         Property { name: "backgroundComponent"; type: "QQmlComponent"; isPointer: true }
+    }
+    Component {
+        prototype: "QQuickItem"
+        name: "EUI/EPdfViewer 1.0"
+        exports: ["EUI/EPdfViewer 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "page"; type: "int" }
+        Property { name: "zoom"; type: "double" }
+        Property { name: "source"; type: "QUrl" }
+        Property { name: "showToolbar"; type: "bool" }
+        Property { name: "valid"; type: "bool"; isReadonly: true }
+        Property { name: "nativeReader"; type: "bool"; isReadonly: true }
+        Property { name: "ready"; type: "bool"; isReadonly: true }
+        Property { name: "errorString"; type: "string"; isReadonly: true }
+        Property { name: "viewer"; type: "QObject"; isReadonly: true; isPointer: true }
+        Property { name: "pageCount"; type: "int"; isReadonly: true }
+        Property { name: "matchedPages"; type: "QVariant"; isReadonly: true }
+        Signal { name: "loaded" }
+        Signal {
+            name: "failed"
+            Parameter { name: "message"; type: "string" }
+        }
+        Method { name: "localSource"; type: "QVariant" }
+        Method {
+            name: "setZoom"
+            type: "QVariant"
+            Parameter { name: "factor"; type: "QVariant" }
+        }
+        Method { name: "reveal"; type: "QVariant" }
+        Method {
+            name: "goToPage"
+            type: "QVariant"
+            Parameter { name: "number"; type: "QVariant" }
+        }
+        Method { name: "reload"; type: "QVariant" }
+        Method {
+            name: "find"
+            type: "QVariant"
+            Parameter { name: "text"; type: "QVariant" }
+        }
+    }
+    Component {
+        prototype: "QQuickItem"
+        name: "EUI/EPivotPanel 1.0"
+        exports: ["EUI/EPivotPanel 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "rows"; type: "QVariant" }
+        Property { name: "fields"; type: "QVariant" }
+        Property { name: "filters"; type: "QVariant" }
+        Property { name: "rowFields"; type: "QVariant" }
+        Property { name: "method"; type: "string" }
+        Property { name: "showTable"; type: "bool" }
+        Property { name: "valueField"; type: "string" }
+        Property { name: "columnField"; type: "string" }
+        Property { name: "result"; type: "QVariant"; isReadonly: true }
+        Property { name: "methods"; type: "QVariant"; isReadonly: true }
+        Property { name: "available"; type: "QVariant"; isReadonly: true }
+        Signal { name: "configured" }
+        Method {
+            name: "filter"
+            type: "QVariant"
+            Parameter { name: "field"; type: "QVariant" }
+            Parameter { name: "value"; type: "QVariant" }
+        }
+        Method {
+            name: "assign"
+            type: "QVariant"
+            Parameter { name: "role"; type: "QVariant" }
+            Parameter { name: "key"; type: "QVariant" }
+        }
+        Method { name: "compute"; type: "QVariant" }
     }
     Component {
         prototype: "QQuickPopup"
@@ -6348,6 +8053,53 @@ Module {
     }
     Component {
         prototype: "QQuickItem"
+        name: "EUI/EPrintPreview 1.0"
+        exports: ["EUI/EPrintPreview 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "page"; type: "int" }
+        Property { name: "zoom"; type: "double" }
+        Property { name: "html"; type: "string" }
+        Property { name: "footer"; type: "string" }
+        Property { name: "header"; type: "string" }
+        Property { name: "showToolbar"; type: "bool" }
+        Property { name: "pageCount"; type: "int"; isReadonly: true }
+        Property { name: "errorString"; type: "string"; isReadonly: true }
+        Property { name: "content"; type: "QVariant"; isReadonly: true }
+        Property { name: "pageImage"; type: "QQuickImage"; isReadonly: true; isPointer: true }
+        Signal {
+            name: "failed"
+            Parameter { name: "message"; type: "string" }
+        }
+        Signal {
+            name: "exported"
+            Parameter { name: "destination"; type: "QUrl" }
+        }
+        Method {
+            name: "setZoom"
+            type: "QVariant"
+            Parameter { name: "factor"; type: "QVariant" }
+        }
+        Method {
+            name: "goToPage"
+            type: "QVariant"
+            Parameter { name: "number"; type: "QVariant" }
+        }
+        Method {
+            name: "printTo"
+            type: "QVariant"
+            Parameter { name: "printerName"; type: "QVariant" }
+        }
+        Method {
+            name: "exportPdf"
+            type: "QVariant"
+            Parameter { name: "destination"; type: "QVariant" }
+        }
+        Method { name: "refresh"; type: "QVariant" }
+    }
+    Component {
+        prototype: "QQuickItem"
         name: "EUI/EProgress 1.0"
         exports: ["EUI/EProgress 1.0"]
         exportMetaObjectRevisions: [0]
@@ -6373,6 +8125,67 @@ Module {
         Property { name: "normalizedValue"; type: "double"; isReadonly: true }
         Property { name: "content"; type: "QObject"; isList: true; isReadonly: true }
         Method { name: "resolveColor"; type: "QVariant" }
+    }
+    Component {
+        prototype: "QQuickControl"
+        name: "EUI/EPropertyGrid 1.0"
+        exports: ["EUI/EPropertyGrid 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "fields"; type: "QVariant" }
+        Property { name: "object"; type: "QVariant" }
+        Property { name: "editable"; type: "bool" }
+        Property { name: "labelWidth"; type: "int" }
+        Property { name: "collapsedGroups"; type: "QVariant" }
+        Property { name: "rows"; type: "QVariant"; isReadonly: true }
+        Signal {
+            name: "valueEdited"
+            Parameter { name: "name"; type: "string" }
+            Parameter { name: "value"; type: "QVariant" }
+        }
+        Method {
+            name: "valueFor"
+            type: "QVariant"
+            Parameter { name: "name"; type: "QVariant" }
+        }
+        Method {
+            name: "definition"
+            type: "QVariant"
+            Parameter { name: "name"; type: "QVariant" }
+        }
+        Method {
+            name: "modified"
+            type: "QVariant"
+            Parameter { name: "name"; type: "QVariant" }
+        }
+        Method {
+            name: "resetField"
+            type: "QVariant"
+            Parameter { name: "name"; type: "QVariant" }
+        }
+        Method {
+            name: "original"
+            type: "QVariant"
+            Parameter { name: "field"; type: "QVariant" }
+        }
+        Method {
+            name: "toggleGroup"
+            type: "QVariant"
+            Parameter { name: "title"; type: "QVariant" }
+        }
+        Method {
+            name: "editorFor"
+            type: "QVariant"
+            Parameter { name: "field"; type: "QVariant" }
+        }
+        Method { name: "collect"; type: "QVariant" }
+        Method {
+            name: "setValue"
+            type: "QVariant"
+            Parameter { name: "name"; type: "QVariant" }
+            Parameter { name: "value"; type: "QVariant" }
+        }
     }
     Component {
         prototype: "EQrCodeRenderer"
@@ -6449,6 +8262,50 @@ Module {
             name: "select"
             type: "QVariant"
             Parameter { name: "key"; type: "QVariant" }
+        }
+    }
+    Component {
+        prototype: "QQuickItem"
+        name: "EUI/ERangeInput 1.0"
+        exports: ["EUI/ERangeInput 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "step"; type: "double" }
+        Property { name: "minimum"; type: "double" }
+        Property { name: "unit"; type: "string" }
+        Property { name: "precision"; type: "int" }
+        Property { name: "maximum"; type: "double" }
+        Property { name: "allowEmpty"; type: "bool" }
+        Property { name: "separator"; type: "string" }
+        Property { name: "value"; type: "QVariant" }
+        Property { name: "endPlaceholder"; type: "string" }
+        Property { name: "startPlaceholder"; type: "string" }
+        Property { name: "valid"; type: "bool"; isReadonly: true }
+        Property { name: "endValue"; type: "QVariant"; isReadonly: true }
+        Property { name: "startValue"; type: "QVariant"; isReadonly: true }
+        Property { name: "validationMessage"; type: "string"; isReadonly: true }
+        Signal {
+            name: "invalid"
+            Parameter { name: "message"; type: "string" }
+        }
+        Signal {
+            name: "rangeChanged"
+            Parameter { name: "start"; type: "QVariant" }
+            Parameter { name: "end"; type: "QVariant" }
+        }
+        Method { name: "clear"; type: "QVariant" }
+        Method {
+            name: "check"
+            type: "QVariant"
+            Parameter { name: "start"; type: "QVariant" }
+            Parameter { name: "end"; type: "QVariant" }
+        }
+        Method {
+            name: "commit"
+            type: "QVariant"
+            Parameter { name: "start"; type: "QVariant" }
+            Parameter { name: "end"; type: "QVariant" }
         }
     }
     Component {
@@ -6562,6 +8419,61 @@ Module {
         defaultProperty: "data"
     }
     Component {
+        prototype: "QQuickText"
+        name: "EUI/ERelativeTime 1.0"
+        exports: ["EUI/ERelativeTime 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "absoluteDays"; type: "int" }
+        Property { name: "timestamp"; type: "QVariant" }
+        Property { name: "referenceTime"; type: "QVariant" }
+        Property { name: "format"; type: "string" }
+        Method {
+            name: "display"
+            type: "QVariant"
+            Parameter { name: "value"; type: "QVariant" }
+            Parameter { name: "now"; type: "QVariant" }
+        }
+        Property { name: "type"; type: "string" }
+        Property { name: "lineClamp"; type: "int" }
+        Property { name: "gradientAngle"; type: "double" }
+        Property { name: "truncated"; type: "bool" }
+        Property { name: "gradientColors"; type: "QVariant" }
+        Property { name: "size"; type: "int" }
+    }
+    Component {
+        prototype: "QQuickItem"
+        name: "EUI/EResizeBox 1.0"
+        exports: ["EUI/EResizeBox 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "content"
+        Property { name: "handleSize"; type: "int" }
+        Property { name: "minimumWidth"; type: "double" }
+        Property { name: "minimumHeight"; type: "double" }
+        Property { name: "maximumWidth"; type: "double" }
+        Property { name: "maximumHeight"; type: "double" }
+        Property { name: "edges"; type: "int" }
+        Property { name: "content"; type: "QObject"; isList: true; isReadonly: true }
+        Signal {
+            name: "resized"
+            Parameter { name: "width"; type: "double" }
+            Parameter { name: "height"; type: "double" }
+        }
+        Signal {
+            name: "resizeFinished"
+            Parameter { name: "width"; type: "double" }
+            Parameter { name: "height"; type: "double" }
+        }
+        Method {
+            name: "resizeTo"
+            type: "QVariant"
+            Parameter { name: "w"; type: "QVariant" }
+            Parameter { name: "h"; type: "QVariant" }
+        }
+    }
+    Component {
         prototype: "QQuickControl"
         name: "EUI/EResult 1.0"
         exports: ["EUI/EResult 1.0"]
@@ -6576,6 +8488,41 @@ Module {
         Property { name: "subTitleDelegate"; type: "QQmlComponent"; isPointer: true }
         Property { name: "iconSource"; type: "int"; isReadonly: true }
         Property { name: "content"; type: "QObject"; isList: true; isReadonly: true }
+    }
+    Component {
+        prototype: "QQuickColumn"
+        name: "EUI/ERibbon 1.0"
+        exports: ["EUI/ERibbon 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "pages"; type: "QVariant" }
+        Property { name: "context"; type: "string" }
+        Property { name: "currentIndex"; type: "int" }
+        Property { name: "quickActions"; type: "QVariant" }
+        Property { name: "collapsed"; type: "bool" }
+        Property { name: "currentPage"; type: "QVariant"; isReadonly: true }
+        Property { name: "visiblePages"; type: "QVariant"; isReadonly: true }
+        Signal {
+            name: "pageSelected"
+            Parameter { name: "index"; type: "int" }
+            Parameter { name: "page"; type: "QVariant" }
+        }
+        Signal {
+            name: "triggered"
+            Parameter { name: "command"; type: "QVariant" }
+            Parameter { name: "action"; type: "QVariant" }
+        }
+        Method {
+            name: "invoke"
+            type: "QVariant"
+            Parameter { name: "action"; type: "QVariant" }
+        }
+        Method {
+            name: "select"
+            type: "QVariant"
+            Parameter { name: "index"; type: "QVariant" }
+        }
     }
     Component {
         prototype: "QQuickItem"
@@ -6615,7 +8562,9 @@ Module {
         Property { name: "iconSize"; type: "int" }
         Property { name: "type"; type: "string" }
         Property { name: "lineClamp"; type: "int" }
+        Property { name: "gradientAngle"; type: "double" }
         Property { name: "truncated"; type: "bool" }
+        Property { name: "gradientColors"; type: "QVariant" }
         Property { name: "size"; type: "int" }
     }
     Component {
@@ -6701,6 +8650,198 @@ Module {
             type: "QVariant"
             Parameter { name: "key"; type: "QVariant" }
             Parameter { name: "start"; type: "QVariant" }
+        }
+    }
+    Component {
+        prototype: "QQuickItem"
+        name: "EUI/ESchemaForm 1.0"
+        exports: ["EUI/ESchemaForm 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "contentData"
+        Property { name: "schema"; type: "QVariant" }
+        Property { name: "linkFields"; type: "QVariant" }
+        Property { name: "fieldDelegate"; type: "QQmlComponent"; isPointer: true }
+        Property { name: "definitions"; type: "QVariant"; isReadonly: true }
+        Signal {
+            name: "edited"
+            Parameter { name: "prop"; type: "string" }
+            Parameter { name: "value"; type: "QVariant" }
+        }
+        Method {
+            name: "editorFor"
+            type: "QVariant"
+            Parameter { name: "key"; type: "QVariant" }
+        }
+        Method {
+            name: "resolve"
+            type: "QVariant"
+            Parameter { name: "value"; type: "QVariant" }
+            Parameter { name: "fallback"; type: "QVariant" }
+        }
+        Method { name: "validFields"; type: "QVariant" }
+        Method {
+            name: "edit"
+            type: "QVariant"
+            Parameter { name: "prop"; type: "QVariant" }
+            Parameter { name: "value"; type: "QVariant" }
+        }
+        Property { name: "model"; type: "QVariant" }
+        Property { name: "rules"; type: "QVariant" }
+        Property { name: "spacing"; type: "int" }
+        Property { name: "labelWidth"; type: "int" }
+        Property { name: "inline"; type: "bool" }
+        Property { name: "disabled"; type: "bool" }
+        Property { name: "labelSuffix"; type: "string" }
+        Property { name: "showMessage"; type: "bool" }
+        Property { name: "inlineMessage"; type: "bool" }
+        Property { name: "columnSpacing"; type: "int" }
+        Property { name: "focusFirstError"; type: "bool" }
+        Property { name: "labelPosition"; type: "string" }
+        Property { name: "validateOnChange"; type: "bool" }
+        Property { name: "validateOnRuleChange"; type: "bool" }
+        Property { name: "hideRequiredAsterisk"; type: "bool" }
+        Property { name: "requiredAsteriskPosition"; type: "string" }
+        Property { name: "size"; type: "int" }
+        Property { name: "fields"; type: "QVariant"; isReadonly: true }
+        Property { name: "valid"; type: "bool"; isReadonly: true }
+        Property { name: "validating"; type: "bool"; isReadonly: true }
+        Property { name: "firstInvalidItem"; type: "QVariant"; isReadonly: true }
+        Property { name: "contentData"; type: "QObject"; isList: true; isReadonly: true }
+        Signal {
+            name: "submitted"
+            Parameter { name: "valid"; type: "bool" }
+            Parameter { name: "model"; type: "QVariant" }
+        }
+        Signal {
+            name: "validationFinished"
+            Parameter { name: "valid"; type: "bool" }
+            Parameter { name: "firstInvalidItem"; type: "QVariant" }
+        }
+        Signal {
+            name: "fieldValidated"
+            Parameter { name: "prop"; type: "string" }
+            Parameter { name: "valid"; type: "bool" }
+            Parameter { name: "message"; type: "string" }
+        }
+        Method {
+            name: "clearValidation"
+            type: "QVariant"
+            Parameter { name: "props"; type: "QVariant" }
+        }
+        Method {
+            name: "rulesFor"
+            type: "QVariant"
+            Parameter { name: "prop"; type: "QVariant" }
+        }
+        Method {
+            name: "modelValue"
+            type: "QVariant"
+            Parameter { name: "prop"; type: "QVariant" }
+        }
+        Method {
+            name: "validateAsync"
+            type: "QVariant"
+            Parameter { name: "callback"; type: "QVariant" }
+        }
+        Method {
+            name: "setModelValue"
+            type: "QVariant"
+            Parameter { name: "prop"; type: "QVariant" }
+            Parameter { name: "value"; type: "QVariant" }
+        }
+        Method {
+            name: "validate"
+            type: "QVariant"
+            Parameter { name: "callback"; type: "QVariant" }
+        }
+        Method { name: "submit"; type: "QVariant" }
+        Method {
+            name: "getField"
+            type: "QVariant"
+            Parameter { name: "prop"; type: "QVariant" }
+        }
+        Method {
+            name: "notifyFieldValidation"
+            type: "QVariant"
+            Parameter { name: "item"; type: "QVariant" }
+            Parameter { name: "itemValid"; type: "QVariant" }
+            Parameter { name: "message"; type: "QVariant" }
+        }
+        Method {
+            name: "validateField"
+            type: "QVariant"
+            Parameter { name: "props"; type: "QVariant" }
+            Parameter { name: "callback"; type: "QVariant" }
+            Parameter { name: "trigger"; type: "QVariant" }
+        }
+        Method {
+            name: "normalizeProps"
+            type: "QVariant"
+            Parameter { name: "props"; type: "QVariant" }
+        }
+        Method {
+            name: "propMatches"
+            type: "QVariant"
+            Parameter { name: "item"; type: "QVariant" }
+            Parameter { name: "requested"; type: "QVariant" }
+        }
+        Method {
+            name: "captureInitialValues"
+            type: "QVariant"
+            Parameter { name: "props"; type: "QVariant" }
+        }
+        Method { name: "formItems"; type: "QVariant" }
+        Method {
+            name: "selectedItems"
+            type: "QVariant"
+            Parameter { name: "props"; type: "QVariant" }
+        }
+        Method {
+            name: "setInitialValues"
+            type: "QVariant"
+            Parameter { name: "valuesOrProps"; type: "QVariant" }
+        }
+        Method {
+            name: "resetFields"
+            type: "QVariant"
+            Parameter { name: "props"; type: "QVariant" }
+        }
+        Method {
+            name: "clearValidate"
+            type: "QVariant"
+            Parameter { name: "props"; type: "QVariant" }
+        }
+        Method {
+            name: "valueAtPath"
+            type: "QVariant"
+            Parameter { name: "object"; type: "QVariant" }
+            Parameter { name: "path"; type: "QVariant" }
+        }
+        Method {
+            name: "scrollToField"
+            type: "QVariant"
+            Parameter { name: "prop"; type: "QVariant" }
+        }
+        Method {
+            name: "setValueAtPath"
+            type: "QVariant"
+            Parameter { name: "object"; type: "QVariant" }
+            Parameter { name: "path"; type: "QVariant" }
+            Parameter { name: "value"; type: "QVariant" }
+        }
+        Method {
+            name: "syncItems"
+            type: "QVariant"
+            Parameter { name: "forceModel"; type: "QVariant" }
+        }
+        Method {
+            name: "runValidation"
+            type: "QVariant"
+            Parameter { name: "items"; type: "QVariant" }
+            Parameter { name: "trigger"; type: "QVariant" }
+            Parameter { name: "callback"; type: "QVariant" }
+            Parameter { name: "updateFormState"; type: "QVariant" }
         }
     }
     Component {
@@ -6906,6 +9047,30 @@ Module {
         Method { name: "normalizedOptions"; type: "QVariant" }
     }
     Component {
+        prototype: "QQuickControl"
+        name: "EUI/ESettingCard 1.0"
+        exports: ["EUI/ESettingCard 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "options"; type: "QVariant" }
+        Property { name: "title"; type: "string" }
+        Property { name: "value"; type: "QVariant" }
+        Property { name: "description"; type: "string" }
+        Property { name: "editorType"; type: "string" }
+        Property { name: "editorDelegate"; type: "QQmlComponent"; isPointer: true }
+        Property { name: "editor"; type: "QObject"; isReadonly: true; isPointer: true }
+        Signal {
+            name: "edited"
+            Parameter { name: "value"; type: "QVariant" }
+        }
+        Method {
+            name: "commit"
+            type: "QVariant"
+            Parameter { name: "next"; type: "QVariant" }
+        }
+    }
+    Component {
         prototype: "QQuickItem"
         name: "EUI/EShadow 1.0"
         exports: ["EUI/EShadow 1.0"]
@@ -7006,6 +9171,52 @@ Module {
             Parameter { name: "item"; type: "QVariant" }
         }
         Method { name: "toggle"; type: "QVariant" }
+    }
+    Component {
+        prototype: "QQuickControl"
+        name: "EUI/ESignature 1.0"
+        exports: ["EUI/ESignature 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "penWidth"; type: "double" }
+        Property { name: "penColor"; type: "QColor" }
+        Property { name: "backgroundColor"; type: "QColor" }
+        Property { name: "strokeCount"; type: "int"; isReadonly: true }
+        Property { name: "drawing"; type: "bool"; isReadonly: true }
+        Property { name: "empty"; type: "bool"; isReadonly: true }
+        Signal { name: "changed" }
+        Signal {
+            name: "exported"
+            Parameter { name: "success"; type: "bool" }
+            Parameter { name: "path"; type: "string" }
+        }
+        Method { name: "clear"; type: "QVariant" }
+        Method { name: "undo"; type: "QVariant" }
+        Method { name: "endStroke"; type: "QVariant" }
+        Method {
+            name: "addPoint"
+            type: "QVariant"
+            Parameter { name: "x"; type: "QVariant" }
+            Parameter { name: "y"; type: "QVariant" }
+        }
+        Method {
+            name: "exportImage"
+            type: "QVariant"
+            Parameter { name: "path"; type: "QVariant" }
+        }
+        Method {
+            name: "beginStroke"
+            type: "QVariant"
+            Parameter { name: "x"; type: "QVariant" }
+            Parameter { name: "y"; type: "QVariant" }
+        }
+        Method {
+            name: "pointAt"
+            type: "QVariant"
+            Parameter { name: "x"; type: "QVariant" }
+            Parameter { name: "y"; type: "QVariant" }
+        }
     }
     Component {
         prototype: "QQuickControl"
@@ -7278,6 +9489,73 @@ Module {
         }
     }
     Component {
+        prototype: "QQuickItem"
+        name: "EUI/ESpreadsheet 1.0"
+        exports: ["EUI/ESpreadsheet 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "rowCount"; type: "int" }
+        Property { name: "cellHeight"; type: "int" }
+        Property { name: "cellWidth"; type: "int" }
+        Property { name: "columnCount"; type: "int" }
+        Property { name: "currentSheet"; type: "int" }
+        Property { name: "readOnly"; type: "bool" }
+        Property { name: "currentCell"; type: "string" }
+        Property { name: "sheets"; type: "QVariant" }
+        Property { name: "rows"; type: "int"; isReadonly: true }
+        Property { name: "formula"; type: "string"; isReadonly: true }
+        Property { name: "columns"; type: "int"; isReadonly: true }
+        Property { name: "sheet"; type: "QVariant"; isReadonly: true }
+        Signal {
+            name: "edited"
+            Parameter { name: "sheetIndex"; type: "int" }
+            Parameter { name: "address"; type: "string" }
+            Parameter { name: "input"; type: "string" }
+        }
+        Method {
+            name: "select"
+            type: "QVariant"
+            Parameter { name: "index"; type: "QVariant" }
+            Parameter { name: "key"; type: "QVariant" }
+        }
+        Method {
+            name: "rawValue"
+            type: "QVariant"
+            Parameter { name: "key"; type: "QVariant" }
+            Parameter { name: "index"; type: "QVariant" }
+        }
+        Method {
+            name: "address"
+            type: "QVariant"
+            Parameter { name: "row"; type: "QVariant" }
+            Parameter { name: "column"; type: "QVariant" }
+        }
+        Method {
+            name: "coordinates"
+            type: "QVariant"
+            Parameter { name: "key"; type: "QVariant" }
+        }
+        Method {
+            name: "addSheet"
+            type: "QVariant"
+            Parameter { name: "name"; type: "QVariant" }
+        }
+        Method {
+            name: "setCell"
+            type: "QVariant"
+            Parameter { name: "key"; type: "QVariant" }
+            Parameter { name: "value"; type: "QVariant" }
+            Parameter { name: "index"; type: "QVariant" }
+        }
+        Method {
+            name: "cellValue"
+            type: "QVariant"
+            Parameter { name: "key"; type: "QVariant" }
+            Parameter { name: "index"; type: "QVariant" }
+        }
+    }
+    Component {
         prototype: "EMasonryLayout"
         name: "EUI/EStaggeredLayout 1.0"
         exports: ["EUI/EStaggeredLayout 1.0"]
@@ -7295,9 +9573,12 @@ Module {
         Property { name: "value"; type: "QVariant" }
         Property { name: "precision"; type: "int" }
         Property { name: "title"; type: "string" }
+        Property { name: "duration"; type: "int" }
         Property { name: "prefix"; type: "string" }
         Property { name: "suffix"; type: "string" }
+        Property { name: "startValue"; type: "double" }
         Property { name: "formatter"; type: "QVariant" }
+        Property { name: "animated"; type: "bool" }
         Property { name: "countdown"; type: "bool" }
         Property { name: "format"; type: "string" }
         Property { name: "titleDelegate"; type: "QQmlComponent"; isPointer: true }
@@ -7305,16 +9586,40 @@ Module {
         Property { name: "suffixDelegate"; type: "QQmlComponent"; isPointer: true }
         Property { name: "groupSeparator"; type: "string" }
         Property { name: "decimalSeparator"; type: "string" }
+        Property { name: "animating"; type: "bool"; isReadonly: true }
         Property { name: "displayValue"; type: "string"; isReadonly: true }
         Property { name: "remaining"; type: "double"; isReadonly: true }
+        Property { name: "displayNumber"; type: "QVariant"; isReadonly: true }
         Signal { name: "finished" }
         Signal {
             name: "changed"
             Parameter { name: "remaining"; type: "double" }
         }
         Method { name: "tick"; type: "QVariant" }
+        Method { name: "restartAnimation"; type: "QVariant" }
         Method { name: "formatValue"; type: "QVariant" }
         Method { name: "formatCountdown"; type: "QVariant" }
+    }
+    Component {
+        prototype: "QQuickControl"
+        name: "EUI/EStatusBar 1.0"
+        exports: ["EUI/EStatusBar 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "content"
+        Property { name: "text"; type: "string" }
+        Property { name: "timeout"; type: "int" }
+        Property { name: "displayText"; type: "string"; isReadonly: true }
+        Property { name: "content"; type: "QObject"; isList: true; isReadonly: true }
+        Property { name: "message"; type: "string"; isReadonly: true }
+        Signal { name: "messageExpired" }
+        Method { name: "clearMessage"; type: "QVariant" }
+        Method {
+            name: "showMessage"
+            type: "QVariant"
+            Parameter { name: "value"; type: "QVariant" }
+            Parameter { name: "duration"; type: "QVariant" }
+        }
     }
     Component {
         prototype: "QQuickControl"
@@ -7408,6 +9713,42 @@ Module {
             type: "QVariant"
             Parameter { name: "nextChecked"; type: "QVariant" }
             Parameter { name: "previousChecked"; type: "QVariant" }
+        }
+    }
+    Component {
+        prototype: "QQuickItem"
+        name: "EUI/ESystemTrayIcon 1.0"
+        exports: ["EUI/ESystemTrayIcon 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "actions"; type: "QVariant" }
+        Property { name: "active"; type: "bool" }
+        Property { name: "iconSource"; type: "QUrl" }
+        Property { name: "toolTip"; type: "string" }
+        Property { name: "shown"; type: "bool"; isReadonly: true }
+        Property { name: "available"; type: "bool"; isReadonly: true }
+        Property { name: "supportsMessages"; type: "bool"; isReadonly: true }
+        Signal { name: "messageClicked" }
+        Signal {
+            name: "triggered"
+            Parameter { name: "id"; type: "QVariant" }
+        }
+        Signal {
+            name: "activated"
+            Parameter { name: "reason"; type: "int" }
+        }
+        Method {
+            name: "invoke"
+            type: "QVariant"
+            Parameter { name: "index"; type: "QVariant" }
+        }
+        Method {
+            name: "showMessage"
+            type: "QVariant"
+            Parameter { name: "title"; type: "QVariant" }
+            Parameter { name: "message"; type: "QVariant" }
+            Parameter { name: "duration"; type: "QVariant" }
         }
     }
     Component {
@@ -8323,6 +10664,50 @@ Module {
         }
     }
     Component {
+        prototype: "QQuickItem"
+        name: "EUI/ETagGroup 1.0"
+        exports: ["EUI/ETagGroup 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "closable"; type: "bool" }
+        Property { name: "styleType"; type: "int" }
+        Signal {
+            name: "removed"
+            Parameter { name: "index"; type: "int" }
+            Parameter { name: "item"; type: "QVariant" }
+        }
+        Method {
+            name: "remove"
+            type: "QVariant"
+            Parameter { name: "index"; type: "QVariant" }
+        }
+        Property { name: "items"; type: "QVariant" }
+        Property { name: "spacing"; type: "int" }
+        Property { name: "maxVisible"; type: "int" }
+        Property { name: "collapseStart"; type: "bool" }
+        Property { name: "itemDelegate"; type: "QQmlComponent"; isPointer: true }
+        Property { name: "overflowDelegate"; type: "QQmlComponent"; isPointer: true }
+        Property { name: "visibleCount"; type: "int"; isReadonly: true }
+        Property { name: "hiddenCount"; type: "int"; isReadonly: true }
+        Property { name: "hiddenItems"; type: "QVariant"; isReadonly: true }
+        Signal {
+            name: "moreClicked"
+            Parameter { name: "hiddenItems"; type: "QVariant" }
+        }
+        Signal {
+            name: "activated"
+            Parameter { name: "index"; type: "int" }
+            Parameter { name: "item"; type: "QVariant" }
+        }
+        Method {
+            name: "label"
+            type: "QVariant"
+            Parameter { name: "item"; type: "QVariant" }
+        }
+        Method { name: "fit"; type: "QVariant" }
+    }
+    Component {
         prototype: "QQuickControl"
         name: "EUI/ETaskBoard 1.0"
         exports: ["EUI/ETaskBoard 1.0"]
@@ -8428,7 +10813,9 @@ Module {
         defaultProperty: "data"
         Property { name: "type"; type: "string" }
         Property { name: "lineClamp"; type: "int" }
+        Property { name: "gradientAngle"; type: "double" }
         Property { name: "truncated"; type: "bool" }
+        Property { name: "gradientColors"; type: "QVariant" }
         Property { name: "size"; type: "int" }
     }
     Component {
@@ -9581,6 +11968,52 @@ Module {
         Method { name: "normalizedOptions"; type: "QVariant" }
     }
     Component {
+        prototype: "QQuickPopup"
+        name: "EUI/ETrigger 1.0"
+        exports: ["EUI/ETrigger 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "content"
+        Property { name: "target"; type: "QQuickItem"; isPointer: true }
+        Property { name: "popupDelegate"; type: "QQmlComponent"; isPointer: true }
+        Property { name: "offset"; type: "double" }
+        Property { name: "text"; type: "string" }
+        Property { name: "autoClose"; type: "int" }
+        Property { name: "showAfter"; type: "int" }
+        Property { name: "title"; type: "string" }
+        Property { name: "hideAfter"; type: "int" }
+        Property { name: "enterable"; type: "bool" }
+        Property { name: "reference"; type: "QQuickItem"; isPointer: true }
+        Property { name: "persistent"; type: "bool" }
+        Property { name: "showArrow"; type: "bool" }
+        Property { name: "effect"; type: "string" }
+        Property { name: "rawContent"; type: "bool" }
+        Property { name: "trigger"; type: "string" }
+        Property { name: "alignment"; type: "string" }
+        Property { name: "fallbackPlacements"; type: "QVariant" }
+        Property { name: "contentComponent"; type: "QQmlComponent"; isPointer: true }
+        Property { name: "placement"; type: "int" }
+        Property { name: "triggerKeys"; type: "QVariant" }
+        Property { name: "effectivePlacement"; type: "int"; isReadonly: true }
+        Property { name: "referenceHovered"; type: "bool"; isReadonly: true }
+        Property { name: "referenceWidth"; type: "double"; isReadonly: true }
+        Property { name: "referenceEnabled"; type: "bool"; isReadonly: true }
+        Property { name: "referenceHeight"; type: "double"; isReadonly: true }
+        Property { name: "referenceVisible"; type: "bool"; isReadonly: true }
+        Property { name: "content"; type: "QObject"; isList: true; isReadonly: true }
+        Property { name: "popperRef"; type: "Popup_QMLTYPE_45"; isReadonly: true; isPointer: true }
+        Property { name: "loadedContent"; type: "QObject"; isReadonly: true; isPointer: true }
+        Method { name: "hide"; type: "QVariant" }
+        Method { name: "toggle"; type: "QVariant" }
+        Method { name: "show"; type: "QVariant" }
+        Method { name: "choosePlacement"; type: "QVariant" }
+        Method {
+            name: "coordinatesFor"
+            type: "QVariant"
+            Parameter { name: "position"; type: "QVariant" }
+        }
+    }
+    Component {
         prototype: "QQuickText"
         name: "EUI/ETypography 1.0"
         exports: ["EUI/ETypography 1.0"]
@@ -9590,8 +12023,48 @@ Module {
         Property { name: "level"; type: "int" }
         Property { name: "type"; type: "string" }
         Property { name: "lineClamp"; type: "int" }
+        Property { name: "gradientAngle"; type: "double" }
         Property { name: "truncated"; type: "bool" }
+        Property { name: "gradientColors"; type: "QVariant" }
         Property { name: "size"; type: "int" }
+    }
+    Component {
+        prototype: "QQuickListView"
+        name: "EUI/EUndoView 1.0"
+        exports: ["EUI/EUndoView 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "limit"; type: "int" }
+        Property { name: "commands"; type: "QVariant" }
+        Property { name: "initialText"; type: "string" }
+        Property { name: "position"; type: "int"; isReadonly: true }
+        Property { name: "canUndo"; type: "bool"; isReadonly: true }
+        Property { name: "canRedo"; type: "bool"; isReadonly: true }
+        Property { name: "currentValue"; type: "QVariant"; isReadonly: true }
+        Signal {
+            name: "restored"
+            Parameter { name: "step"; type: "int" }
+            Parameter { name: "value"; type: "QVariant" }
+        }
+        Method { name: "redo"; type: "QVariant" }
+        Method { name: "undo"; type: "QVariant" }
+        Method {
+            name: "reset"
+            type: "QVariant"
+            Parameter { name: "value"; type: "QVariant" }
+        }
+        Method {
+            name: "goTo"
+            type: "QVariant"
+            Parameter { name: "step"; type: "QVariant" }
+        }
+        Method {
+            name: "push"
+            type: "QVariant"
+            Parameter { name: "name"; type: "QVariant" }
+            Parameter { name: "value"; type: "QVariant" }
+        }
     }
     Component {
         prototype: "QQuickControl"
@@ -9599,7 +12072,7 @@ Module {
         exports: ["EUI/EUpload 1.0"]
         exportMetaObjectRevisions: [0]
         isComposite: true
-        defaultProperty: "data"
+        defaultProperty: "content"
         Property { name: "limit"; type: "int" }
         Property { name: "data"; type: "QVariant" }
         Property { name: "drag"; type: "bool" }
@@ -9626,9 +12099,10 @@ Module {
         Property { name: "defaultDelegate"; type: "QQmlComponent"; isPointer: true }
         Property { name: "triggerDelegate"; type: "QQmlComponent"; isPointer: true }
         Property { name: "nameFilters"; type: "QVariant" }
-        Property { name: "uploading"; type: "bool"; isReadonly: true }
         Property { name: "effectiveLanguage"; type: "string"; isReadonly: true }
+        Property { name: "content"; type: "QObject"; isList: true; isReadonly: true }
         Property { name: "name"; type: "string" }
+        Property { name: "uploading"; type: "bool"; isReadonly: true }
         Signal {
             name: "removed"
             Parameter { name: "file"; type: "QVariant" }
@@ -9670,6 +12144,7 @@ Module {
             Parameter { name: "file"; type: "QVariant" }
             Parameter { name: "response"; type: "string" }
         }
+        Method { name: "cancel"; type: "QVariant" }
         Method {
             name: "handleStart"
             type: "QVariant"
@@ -9680,6 +12155,14 @@ Module {
             type: "QVariant"
             Parameter { name: "file"; type: "QVariant" }
         }
+        Method {
+            name: "updateFile"
+            type: "QVariant"
+            Parameter { name: "file"; type: "QVariant" }
+            Parameter { name: "status"; type: "QVariant" }
+            Parameter { name: "error"; type: "QVariant" }
+            Parameter { name: "extra"; type: "QVariant" }
+        }
         Method { name: "open"; type: "QVariant" }
         Method {
             name: "clearFiles"
@@ -9687,17 +12170,11 @@ Module {
             Parameter { name: "statuses"; type: "QVariant" }
         }
         Method { name: "submit"; type: "QVariant" }
+        Method { name: "uploadNext"; type: "QVariant" }
         Method {
             name: "fileIndex"
             type: "QVariant"
             Parameter { name: "file"; type: "QVariant" }
-        }
-        Method { name: "uploadNext"; type: "QVariant" }
-        Method {
-            name: "updateProgress"
-            type: "QVariant"
-            Parameter { name: "file"; type: "QVariant" }
-            Parameter { name: "percentage"; type: "QVariant" }
         }
         Method {
             name: "addDirectories"
@@ -9710,14 +12187,11 @@ Module {
             Parameter { name: "file"; type: "QVariant" }
         }
         Method {
-            name: "updateFile"
+            name: "updateProgress"
             type: "QVariant"
-            Parameter { name: "url"; type: "QVariant" }
-            Parameter { name: "status"; type: "QVariant" }
-            Parameter { name: "error"; type: "QVariant" }
-            Parameter { name: "extra"; type: "QVariant" }
+            Parameter { name: "file"; type: "QVariant" }
+            Parameter { name: "percentage"; type: "QVariant" }
         }
-        Method { name: "cancel"; type: "QVariant" }
         Method {
             name: "finishUpload"
             type: "QVariant"
@@ -9791,6 +12265,52 @@ Module {
         Property { name: "columnCount"; type: "int"; isReadonly: true }
         Property { name: "resolvedContent"; type: "string"; isReadonly: true }
         Property { name: "containerContent"; type: "QObject"; isList: true; isReadonly: true }
+    }
+    Component {
+        prototype: "QQuickItem"
+        name: "EUI/EWheelPicker 1.0"
+        exports: ["EUI/EWheelPicker 1.0"]
+        exportMetaObjectRevisions: [0]
+        isComposite: true
+        defaultProperty: "data"
+        Property { name: "value"; type: "QVariant" }
+        Property { name: "columns"; type: "QVariant" }
+        Property { name: "rowHeight"; type: "int" }
+        Property { name: "visibleRows"; type: "int" }
+        Property { name: "selection"; type: "QVariant"; isReadonly: true }
+        Property { name: "selectedValues"; type: "QVariant"; isReadonly: true }
+        Signal {
+            name: "changed"
+            Parameter { name: "values"; type: "QVariant" }
+            Parameter { name: "column"; type: "int" }
+        }
+        Method {
+            name: "key"
+            type: "QVariant"
+            Parameter { name: "item"; type: "QVariant" }
+        }
+        Method {
+            name: "label"
+            type: "QVariant"
+            Parameter { name: "item"; type: "QVariant" }
+        }
+        Method {
+            name: "step"
+            type: "QVariant"
+            Parameter { name: "column"; type: "QVariant" }
+            Parameter { name: "delta"; type: "QVariant" }
+        }
+        Method {
+            name: "select"
+            type: "QVariant"
+            Parameter { name: "column"; type: "QVariant" }
+            Parameter { name: "row"; type: "QVariant" }
+        }
+        Method {
+            name: "resolve"
+            type: "QVariant"
+            Parameter { name: "requested"; type: "QVariant" }
+        }
     }
     Component {
         prototype: "QQuickControl"

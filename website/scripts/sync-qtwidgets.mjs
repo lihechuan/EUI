@@ -1,12 +1,31 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 const checkout = process.argv[2]
 const output = new URL('../content/qtwidgets/', import.meta.url)
 const { version, revision } = JSON.parse(readFileSync(new URL('source.json', output)))
-assert(checkout, 'Usage: node scripts/sync-qtwidgets.mjs <EUI-QtWidgets checkout>')
+assert(checkout, 'Usage: node scripts/sync-qtwidgets.mjs <EUI-QtWidgets checkout> [--development]')
 assert.match(revision, /^[a-f0-9]{40}$/)
+
+if (process.argv[3] === '--development') {
+  const local = file => readFileSync(join(checkout, file), 'utf8').replaceAll('\r\n', '\n')
+  const source = local('example/src/ExampleWorkbench.cpp')
+  const catalog = JSON.parse(local('example/data/catalog.json'))
+  const includes = source.slice(0, source.indexOf('\n\n'))
+  const components = {}
+  for (const [, count, name] of source.matchAll(/\{(\d+), "(E\w+)", make\2\}/g)) {
+    const entry = catalog.find(item => item.name === name)
+    const start = source.indexOf(`QWidget *make${name}(`)
+    const end = source.indexOf('\n}', start)
+    assert(entry?.api.includes(`class ${name} :`) && start >= 0 && end > start && !components[name], name)
+    components[name] = { count: Number(count), declaration: entry.api, example: source.slice(start, end + 2) }
+  }
+  assert(Object.keys(components).length && includes.startsWith('#include <EUI.h>'))
+  writeFileSync(new URL('development.json', output), JSON.stringify({ includes, components }, null, 2) + '\n')
+  process.exit(0)
+}
 
 function read(file, encoding = 'utf8') {
   return execFileSync('git', ['show', `${revision}:${file}`], { cwd: checkout, encoding })

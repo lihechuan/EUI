@@ -1,6 +1,7 @@
 import EUI 1.0
 import QtQuick 2.15
 import QtTest 1.2
+import QtQuick.Window 2.15
 
 TestCase {
     id: testCase
@@ -41,6 +42,18 @@ TestCase {
         verify(!item.uploading)
     }
 
+    function test_disposeOpenUpload() {
+        const upload = createTemporaryObject(uploadComponent, testCase)
+        upload.open()
+        const dialog = findChild(upload, "uploadFileDialog")
+        verify(dialog !== null)
+        tryCompare(dialog, "visible", true)
+        upload.destroy()
+        tryVerify(function() { return !dialog || !dialog.visible })
+        if (Qt.platform.pluginName === "windows")
+            tryCompare(testCase.Window.window, "active", true)
+    }
+
     function test_clearOnChangedSuccess() {
         const item = createTemporaryObject(uploadComponent, testCase)
         item.fileList = [{url: "file:///1.txt", status: "ready"}]
@@ -68,6 +81,22 @@ TestCase {
         compare(requests, 0)
         verify(!upload.uploading)
         compare(upload.fileList[0].status, "ready")
+    }
+
+    function test_closeOnPopupVisible() {
+        const picker = createTemporaryObject(pickerComponent, testCase, {value: "original"})
+        let opened = false
+        picker.popupVisibleChanged.connect(function() {
+            if (picker.popupVisible) {
+                opened = true
+                picker.close()
+            }
+        })
+        verify(picker.open())
+        tryVerify(function() { return opened && !picker.popupVisible })
+        if (Qt.platform.pluginName === "windows")
+            tryCompare(testCase.Window.window, "active", true)
+        compare(picker.value, "original")
     }
 
     function test_cancelNativeOnChange() {
@@ -123,6 +152,24 @@ TestCase {
         compare(calls, 2)
         compare(item.fileList[0].status, "success")
         compare(item.lastError, "")
+    }
+
+    function test_cancelPendingDialogs() {
+        const upload = createTemporaryObject(uploadComponent, testCase)
+        const picker = createTemporaryObject(pickerComponent, testCase, {value: "original"})
+        upload.open()
+        upload.enabled = false
+        upload.enabled = true
+        verify(picker.open())
+        picker.close()
+        verify(picker.open())
+        picker.mode = "folder"
+        wait(60)
+        compare(picker.dialog, null)
+        verify(!picker.popupVisible)
+        compare(picker.value, "original")
+        verify(!findChild(upload, "uploadFileDialog").visible)
+        compare(upload.fileList.length, 0)
     }
 
     function test_removeOnFileListChange() {
@@ -228,6 +275,28 @@ TestCase {
         compare(item.fileList[0].status, "ready")
     }
 
+    function test_reopenDuringClose() {
+        const picker = createTemporaryObject(pickerComponent, testCase, {value: "original"})
+        let reopened = false
+        picker.popupVisibleChanged.connect(function() {
+            if (picker.popupVisible && !reopened) {
+                reopened = true
+                picker.close()
+                verify(picker.open())
+            }
+        })
+        verify(picker.open())
+        tryVerify(function() { return reopened && !picker.dialog.guard.opening.running })
+        verify(picker.popupVisible)
+        picker.close()
+        verify(picker.open())
+        picker.mode = "folder"
+        tryVerify(function() { return !picker.popupVisible })
+        compare(picker.value, "original")
+        if (Qt.platform.pluginName === "windows")
+            tryCompare(testCase.Window.window, "active", true)
+    }
+
     function test_addDuringAbort(data) {
         const item = createTemporaryObject(uploadComponent, testCase, {autoUpload: true})
         item.fileList = [{url: "file:///first.csv", status: "ready"}]
@@ -330,6 +399,13 @@ TestCase {
         compare(ETableIO.readText(target).text, "replacement")
     }
 
+    when: windowShown
+
+    Component {
+        id: pickerComponent
+
+        EFilePicker {}
+    }
     Component {
         id: uploadComponent
 

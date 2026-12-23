@@ -68,10 +68,14 @@ FormControls.EInput {
     function open() {
         if (!enabled)
             return
+        preparePanel()
+        cascadePopup.open()
+    }
+
+    function preparePanel() {
         internal.path = []
         internal.levels = [effectiveOptions]
         query = ""
-        cascadePopup.open()
     }
 
     function isChecked(path) {
@@ -367,6 +371,7 @@ FormControls.EInput {
             spacing: 6
 
             EInput {
+                text: control.query
                 width: parent.width
                 visible: control.filterable
                 placeholderText: control.placeholderText

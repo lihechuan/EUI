@@ -20,6 +20,7 @@
 #include "utils/ECodeTools.h"
 #include "utils/EDataUtils.h"
 #include "enum/EOrientation.h"
+#include "utils/EDocumentIO.h"
 #include "utils/RandomUtils.h"
 #include "config/EValueUtils.h"
 #include "style/theme/ETheme.h"
@@ -137,6 +138,7 @@ void registerTypes(QQmlEngine *engine)
     qmlRegisterType<EAdvancedRectangle>("EUI", 1, 0, "EAdvancedRectangle");
     qmlRegisterType<ECodeTools>("EUI.Private", 1, 0, "CodeTools");
     qmlRegisterType<EImageIO>("EUI.Private", 1, 0, "ImageIO");
+    qmlRegisterType<EDocumentIO>("EUI.Private", 1, 0, "DocumentIO");
     qmlRegisterType<ETextDocument>("EUI.Private", 1, 0, "TextDocument");
     qmlRegisterType<EChartRenderer>("EUI.Private", 1, 0, "ChartRenderer");
     qmlRegisterType<EMasonryLayout>("EUI.Private", 1, 0, "MasonryLayout");
@@ -150,8 +152,13 @@ void registerTypes(QQmlEngine *engine)
     qmlRegisterSingletonType<EAnimation>("EUI", 1, 0, "EAnimation",
         [](QQmlEngine *engine, QJSEngine *) -> QObject * { return new EAnimation(engine); });
     for (const auto &type : types)
-        qmlRegisterType(QUrl(QStringLiteral("qrc:/qt/qml/EUI/") + QString::fromLatin1(type.path)),
-                        type.uri, 1, 0, type.name);
+    {
+        const QUrl url(QStringLiteral("qrc:/qt/qml/EUI/") + QString::fromLatin1(type.path));
+        if (qstrcmp(type.name, "RelativeClock") == 0)
+            qmlRegisterSingletonType(url, type.uri, 1, 0, type.name);
+        else
+            qmlRegisterType(url, type.uri, 1, 0, type.name);
+    }
     qmlRegisterUncreatableMetaObject(EIcons::staticMetaObject, "EUI", 1, 0, "EIcons", "Enums only");
     qmlRegisterUncreatableMetaObject(EStyle::staticMetaObject, "EUI", 1, 0, "EStyle", "Enums only");
     qmlRegisterUncreatableMetaObject(EPlacement::staticMetaObject, "EUI", 1, 0, "EPlacement", "Enums only");

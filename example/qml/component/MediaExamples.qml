@@ -14,6 +14,7 @@ ExamplePage {
             EInput {
                 id: mediaSource
 
+                clearable: true
                 width: parent.width
                 placeholderText: exampleData.ui.MediaSourcePlaceholder
             }

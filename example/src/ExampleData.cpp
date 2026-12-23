@@ -239,15 +239,39 @@ const Sample Samples[] = {
     start: "09:00"
 })qml"},
     {"EUploadExample",
-     R"qml(EUpload {
-    limit: 5
-    width: 520
-    action: uploadUrl.text
+     R"qml(Column {
+    spacing: 16
+    width: Math.min(520, parent.width)
+
+    EInput {
+        id: uploadUrl
+
+        clearable: true
+        width: parent.width
+        placeholderText: "HTTP 或 HTTPS 上传地址"
+    }
+    EUpload {
+        limit: 5
+        width: parent.width
+        action: uploadUrl.text.trim()
+    }
 })qml",
-     R"qml(EUpload {
-    limit: 5
-    width: 520
-    action: uploadUrl.text
+     R"qml(Column {
+    spacing: 16
+    width: Math.min(520, parent.width)
+
+    EInput {
+        id: uploadUrl
+
+        clearable: true
+        width: parent.width
+        placeholderText: "HTTP or HTTPS upload URL"
+    }
+    EUpload {
+        limit: 5
+        width: parent.width
+        action: uploadUrl.text.trim()
+    }
 })qml"},
     {"OverlayExamplesSample2",
      R"qml(EDrawer {
@@ -497,15 +521,115 @@ const Sample Samples[] = {
     second.value: 70
 })qml"},
     {"MediaPlayer",
-     R"qml(EMediaPlayer {
-    width: 480
-    height: 300
-    source: "file:///C:/media/video.mp4"
+     R"qml(Column {
+    spacing: 20
+    width: parent.width
+
+    EInput {
+        id: mediaSource
+
+        clearable: true
+        width: parent.width
+        placeholderText: "file:///C:/media/video.mp4 或媒体网址"
+    }
+    EMediaPlayer {
+        id: player
+
+        height: 260
+        width: parent.width
+        source: mediaSource.text
+    }
+    Flow {
+        spacing: 12
+        width: parent.width
+
+        EButton {
+            text: "播放 / 暂停"
+            enabled: mediaSource.text.length > 0
+
+            onClicked: player.playbackState === 1 ? player.pause() : player.play()
+        }
+        EButton {
+            text: "停止"
+
+            onClicked: player.stop()
+        }
+        ESwitch {
+            text: "静音"
+
+            onCheckedChanged: player.muted = checked
+        }
+    }
+    ESlider {
+        to: player.duration
+        value: player.position
+        enabled: player.duration > 0
+        width: Math.min(480, parent.width)
+
+        onMoved: player.seek(value)
+    }
+    EText {
+        font.pixelSize: 14
+        width: parent.width
+        wrapMode: Text.WordWrap
+        text: player.errorString
+        color: EPaletteManager.ThemePalette.fetchColorForStyle(EStyle.Danger)
+    }
 })qml",
-     R"qml(EMediaPlayer {
-    width: 480
-    height: 300
-    source: "file:///C:/media/video.mp4"
+     R"qml(Column {
+    spacing: 20
+    width: parent.width
+
+    EInput {
+        id: mediaSource
+
+        clearable: true
+        width: parent.width
+        placeholderText: "file:///C:/media/video.mp4 or a media URL"
+    }
+    EMediaPlayer {
+        id: player
+
+        height: 260
+        width: parent.width
+        source: mediaSource.text
+    }
+    Flow {
+        spacing: 12
+        width: parent.width
+
+        EButton {
+            text: "Play / pause"
+            enabled: mediaSource.text.length > 0
+
+            onClicked: player.playbackState === 1 ? player.pause() : player.play()
+        }
+        EButton {
+            text: "Stop"
+
+            onClicked: player.stop()
+        }
+        ESwitch {
+            text: "Mute"
+
+            onCheckedChanged: player.muted = checked
+        }
+    }
+    ESlider {
+        to: player.duration
+        value: player.position
+        enabled: player.duration > 0
+        width: Math.min(480, parent.width)
+
+        onMoved: player.seek(value)
+    }
+    EText {
+        font.pixelSize: 14
+        width: parent.width
+        wrapMode: Text.WordWrap
+        text: player.errorString
+        color: EPaletteManager.ThemePalette.fetchColorForStyle(EStyle.Danger)
+    }
 })qml"},
     {"ExtendedNavigationExamplesSample1",
      R"qml(EAffix {

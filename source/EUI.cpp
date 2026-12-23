@@ -12,13 +12,16 @@
 #include "utils/EImageIO.h"
 #include "utils/ETableIO.h"
 #include "enum/EPlacement.h"
+#include "utils/EPdfPages.h"
 #include "utils/EAnimation.h"
 #include "utils/ECodeTools.h"
 #include "utils/EDataUtils.h"
 #include "enum/EOrientation.h"
+#include "utils/EDocumentIO.h"
 #include "utils/RandomUtils.h"
 #include "config/EValueUtils.h"
 #include "style/theme/ETheme.h"
+#include "utils/EFileBrowser.h"
 #include "utils/ETextDocument.h"
 #include "config/EDefaultConfig.h"
 #include "enum/EValidationState.h"
@@ -62,6 +65,7 @@ const QmlType PrivateTypes[] = {
 const QmlType PublicTypes[] = {
     {"ETag", "controls/data/ETag.qml"},
     {"ECol", "controls/basic/ECol.qml"},
+    {"EKbd", "controls/basic/EKbd.qml"},
     {"ERow", "controls/basic/ERow.qml"},
     {"EApp", "controls/config/EApp.qml"},
     {"ECard", "controls/data/ECard.qml"},
@@ -80,6 +84,7 @@ const QmlType PublicTypes[] = {
     {"EBadge", "controls/data/EBadge.qml"},
     {"EChart", "controls/data/EChart.qml"},
     {"EEmpty", "controls/data/EEmpty.qml"},
+    {"EGantt", "controls/data/EGantt.qml"},
     {"EImage", "controls/data/EImage.qml"},
     {"EInput", "controls/form/EInput.qml"},
     {"ELabel", "controls/form/ELabel.qml"},
@@ -90,6 +95,7 @@ const QmlType PublicTypes[] = {
     {"EClip", "controls/effects/EClip.qml"},
     {"ESpace", "controls/basic/ESpace.qml"},
     {"EAvatar", "controls/data/EAvatar.qml"},
+    {"ELottie", "controls/data/ELottie.qml"},
     {"EQRCode", "controls/data/EQRCode.qml"},
     {"EResult", "controls/data/EResult.qml"},
     {"ESelect", "controls/form/ESelect.qml"},
@@ -100,12 +106,17 @@ const QmlType PublicTypes[] = {
     {"EButton", "controls/basic/EButton.qml"},
     {"EFooter", "controls/basic/EFooter.qml"},
     {"EHeader", "controls/basic/EHeader.qml"},
+    {"EBarcode", "controls/data/EBarcode.qml"},
     {"ECaptcha", "controls/form/ECaptcha.qml"},
+    {"EComment", "controls/data/EComment.qml"},
     {"ECompare", "controls/data/ECompare.qml"},
+    {"EDiagram", "controls/data/EDiagram.qml"},
     {"EDock", "controls/navigation/EDock.qml"},
     {"EECharts", "controls/data/EECharts.qml"},
     {"EInplace", "controls/data/EInplace.qml"},
     {"EListbox", "controls/form/EListbox.qml"},
+    {"EMapView", "controls/data/EMapView.qml"},
+    {"EMarquee", "controls/data/EMarquee.qml"},
     {"EMention", "controls/form/EMention.qml"},
     {"EMenu", "controls/navigation/EMenu.qml"},
     {"ESpinBox", "controls/form/ESpinBox.qml"},
@@ -118,34 +129,48 @@ const QmlType PublicTypes[] = {
     {"ECalendar", "controls/data/ECalendar.qml"},
     {"ECarousel", "controls/data/ECarousel.qml"},
     {"ECascader", "controls/form/ECascader.qml"},
+    {"EChatView", "controls/data/EChatView.qml"},
     {"ECheckBox", "controls/form/ECheckBox.qml"},
     {"ECodeView", "controls/data/ECodeView.qml"},
     {"ECollapse", "controls/data/ECollapse.qml"},
     {"EDeferred", "controls/data/EDeferred.qml"},
     {"EDivider", "controls/others/EDivider.qml"},
+    {"EEquation", "controls/data/EEquation.qml"},
     {"EFormItem", "controls/form/EFormItem.qml"},
+    {"EFormList", "controls/form/EFormList.qml"},
     {"EInputOtp", "controls/form/EInputOtp.qml"},
     {"EInputTag", "controls/form/EInputTag.qml"},
     {"EListItem", "controls/data/EListItem.qml"},
+    {"EMarkdown", "controls/data/EMarkdown.qml"},
+    {"EMdiArea", "controls/layout/EMdiArea.qml"},
     {"EOrgChart", "controls/data/EOrgChart.qml"},
     {"ESkeleton", "controls/data/ESkeleton.qml"},
     {"ESteps", "controls/navigation/ESteps.qml"},
+    {"ETagGroup", "controls/data/ETagGroup.qml"},
     {"ETerminal", "controls/data/ETerminal.qml"},
     {"ETimeline", "controls/data/ETimeline.qml"},
     {"ETransfer", "controls/form/ETransfer.qml"},
+    {"EUndoView", "controls/data/EUndoView.qml"},
     {"EAcrylic", "controls/effects/EAcrylic.qml"},
     {"EDialog", "controls/indicator/EDialog.qml"},
+    {"EDragMove", "controls/basic/EDragMove.qml"},
     {"EDrawer", "controls/indicator/EDrawer.qml"},
     {"EFieldset", "controls/basic/EFieldset.qml"},
     {"EFlexItem", "controls/basic/EFlexItem.qml"},
     {"ESplitter", "controls/basic/ESplitter.qml"},
     {"ETextArea", "controls/basic/ETextArea.qml"},
     {"EAnchor", "controls/navigation/EAnchor.qml"},
+    {"EChatInput", "controls/form/EChatInput.qml"},
     {"ECountdown", "controls/data/ECountdown.qml"},
+    {"EHighlight", "controls/data/EHighlight.qml"},
     {"EIftaLabel", "controls/form/EIftaLabel.qml"},
+    {"ELogViewer", "controls/data/ELogViewer.qml"},
     {"EOrderList", "controls/data/EOrderList.qml"},
+    {"EPdfViewer", "controls/data/EPdfViewer.qml"},
+    {"ERibbon", "controls/navigation/ERibbon.qml"},
     {"EScheduler", "controls/data/EScheduler.qml"},
     {"ESegmented", "controls/data/ESegmented.qml"},
+    {"ESignature", "controls/form/ESignature.qml"},
     {"EStatistic", "controls/data/EStatistic.qml"},
     {"ETaskBoard", "controls/data/ETaskBoard.qml"},
     {"EWizard", "controls/navigation/EWizard.qml"},
@@ -155,18 +180,28 @@ const QmlType PublicTypes[] = {
     {"EMessage", "controls/indicator/EMessage.qml"},
     {"EPopover", "controls/indicator/EPopover.qml"},
     {"ERectangle", "controls/basic/ERectangle.qml"},
+    {"EResizeBox", "controls/basic/EResizeBox.qml"},
     {"EScrollbar", "controls/basic/EScrollbar.qml"},
     {"EToolTip", "controls/indicator/EToolTip.qml"},
+    {"ETrigger", "controls/indicator/ETrigger.qml"},
     {"EBacktop", "controls/navigation/EBacktop.qml"},
+    {"ECodeEditor", "controls/data/ECodeEditor.qml"},
     {"EDatePicker", "controls/form/EDatePicker.qml"},
+    {"EDiffViewer", "controls/data/EDiffViewer.qml"},
     {"EFilePicker", "controls/form/EFilePicker.qml"},
     {"EFloatLabel", "controls/form/EFloatLabel.qml"},
+    {"EFontPicker", "controls/form/EFontPicker.qml"},
     {"EInputGroup", "controls/form/EInputGroup.qml"},
+    {"EJsonViewer", "controls/data/EJsonViewer.qml"},
     {"EMenuBar", "controls/navigation/EMenuBar.qml"},
     {"EMeterGroup", "controls/data/EMeterGroup.qml"},
     {"EPagination", "controls/data/EPagination.qml"},
+    {"EPivotPanel", "controls/data/EPivotPanel.qml"},
     {"ERadioGroup", "controls/form/ERadioGroup.qml"},
+    {"ERangeInput", "controls/form/ERangeInput.qml"},
+    {"ESchemaForm", "controls/form/ESchemaForm.qml"},
     {"ESidebar", "controls/navigation/ESidebar.qml"},
+    {"EStatusBar", "controls/layout/EStatusBar.qml"},
     {"EStatusView", "controls/data/EStatusView.qml"},
     {"ETextEditor", "controls/form/ETextEditor.qml"},
     {"ETimePicker", "controls/form/ETimePicker.qml"},
@@ -177,6 +212,8 @@ const QmlType PublicTypes[] = {
     {"ETextButton", "controls/basic/ETextButton.qml"},
     {"ETypography", "controls/basic/ETypography.qml"},
     {"EAvatarGroup", "controls/data/EAvatarGroup.qml"},
+    {"EBlockEditor", "controls/data/EBlockEditor.qml"},
+    {"EButtonGroup", "controls/form/EButtonGroup.qml"},
     {"EColorPicker", "controls/form/EColorPicker.qml"},
     {"EDropdown", "controls/navigation/EDropdown.qml"},
     {"EImageViewer", "controls/data/EImageViewer.qml"},
@@ -184,38 +221,56 @@ const QmlType PublicTypes[] = {
     {"EMegaMenu", "controls/navigation/EMegaMenu.qml"},
     {"ERadioButton", "controls/form/ERadioButton.qml"},
     {"ERangeSlider", "controls/form/ERangeSlider.qml"},
+    {"ESettingCard", "controls/form/ESettingCard.qml"},
+    {"ESpreadsheet", "controls/data/ESpreadsheet.qml"},
     {"EThemeSwitch", "controls/form/EThemeSwitch.qml"},
+    {"EWheelPicker", "controls/form/EWheelPicker.qml"},
     {"EBorderBeam", "controls/effects/EBorderBeam.qml"},
     {"EFloatButton", "controls/basic/EFloatButton.qml"},
     {"EAutocomplete", "controls/form/EAutocomplete.qml"},
     {"EDescriptions", "controls/data/EDescriptions.qml"},
+    {"EDockManager", "controls/layout/EDockManager.qml"},
+    {"EFileExplorer", "controls/data/EFileExplorer.qml"},
     {"EFolderPicker", "controls/form/EFolderPicker.qml"},
+    {"EImageCropper", "controls/data/EImageCropper.qml"},
+    {"EPrintPreview", "controls/data/EPrintPreview.qml"},
+    {"EPropertyGrid", "controls/data/EPropertyGrid.qml"},
+    {"ERelativeTime", "controls/data/ERelativeTime.qml"},
     {"ESkeletonItem", "controls/data/ESkeletonItem.qml"},
     {"ECopyableText", "controls/basic/ECopyableText.qml"},
+    {"ELoadingBar", "controls/indicator/ELoadingBar.qml"},
     {"EMessageBox", "controls/indicator/EMessageBox.qml"},
+    {"EOverflowList", "controls/basic/EOverflowList.qml"},
     {"EPopconfirm", "controls/indicator/EPopconfirm.qml"},
     {"ERotatingIcon", "controls/basic/ERotatingIcon.qml"},
     {"EBreadcrumb", "controls/navigation/EBreadcrumb.qml"},
+    {"ECascaderPanel", "controls/form/ECascaderPanel.qml"},
     {"ECheckBoxGroup", "controls/form/ECheckBoxGroup.qml"},
+    {"EFilterBuilder", "controls/data/EFilterBuilder.qml"},
     {"EPageHeader", "controls/navigation/EPageHeader.qml"},
     {"EParallaxView", "controls/effects/EParallaxView.qml"},
     {"ESplitterPanel", "controls/basic/ESplitterPanel.qml"},
     {"ECheckBoxButton", "controls/form/ECheckBoxButton.qml"},
     {"EDateTimePicker", "controls/form/EDateTimePicker.qml"},
+    {"EDocumentEditor", "controls/data/EDocumentEditor.qml"},
     {"EInfiniteScroll", "controls/data/EInfiniteScroll.qml"},
     {"EShortcutPicker", "controls/form/EShortcutPicker.qml"},
     {"ENotification", "controls/indicator/ENotification.qml"},
     {"EConfigProvider", "controls/config/EConfigProvider.qml"},
     {"EDatePickerPanel", "controls/form/EDatePickerPanel.qml"},
+    {"ESystemTrayIcon", "controls/others/ESystemTrayIcon.qml"},
     {"EDialogService", "controls/indicator/EDialogService.qml"},
     {"EDynamicDialog", "controls/indicator/EDynamicDialog.qml"},
     {"EStaggeredLayout", "controls/basic/EStaggeredLayout.qml"},
     {"EColorPickerPanel", "controls/form/EColorPickerPanel.qml"},
+    {"EDashboardLayout", "controls/layout/EDashboardLayout.qml"},
     {"EAnimateOnScroll", "controls/effects/EAnimateOnScroll.qml"},
     {"ECircleProgress", "controls/indicator/ECircleProgress.qml"},
     {"EFloatButtonGroup", "controls/basic/EFloatButtonGroup.qml"},
     {"ECommandPalette", "controls/navigation/ECommandPalette.qml"},
+    {"EMultiColumnSelect", "controls/form/EMultiColumnSelect.qml"},
     {"EApplicationWindow", "controls/basic/EApplicationWindow.qml"},
+    {"EBottomNavigation", "controls/navigation/EBottomNavigation.qml"},
 };
 }
 
@@ -233,6 +288,9 @@ void EUI::registerTypes(const char *uri) const
     qmlRegisterType<EAdvancedRectangle>(uri, major, minor, "EAdvancedRectangle");
     qmlRegisterType<ECodeTools>("EUI.Private", major, minor, "CodeTools");
     qmlRegisterType<EFilePickerUtils>("EUI.Private", major, minor, "PickerFileUtils");
+    qmlRegisterType<EDocumentIO>("EUI.Private", major, minor, "DocumentIO");
+    qmlRegisterType<EFileBrowser>("EUI.Private", major, minor, "FileBrowser");
+    qmlRegisterType<EPdfPages>("EUI.Private", major, minor, "PdfPages");
     qmlRegisterType<EImageIO>("EUI.Private", major, minor, "ImageIO");
     qmlRegisterType<ETextDocument>("EUI.Private", major, minor, "TextDocument");
     qmlRegisterType<EFileUploader>("EUI.Private", major, minor, "FileUploader");
@@ -245,6 +303,11 @@ void EUI::registerTypes(const char *uri) const
     qmlRegisterType<ECaptchaRenderer>("EUI.Private", major, minor, "CaptchaRenderer");
     qmlRegisterType<EWindowActions>("EUI.Private", major, minor, "WindowActions");
     qmlRegisterType<EEChartsBridge>("EUI.Private", major, minor, "EChartsBridge");
+    qmlRegisterSingletonType(QUrl(QStringLiteral("qrc:/qt/qml/EUI/controls/private/RelativeClock.qml")),
+                             "EUI.Private",
+                             major,
+                             minor,
+                             "RelativeClock");
     qmlRegisterModule("EUI.Private", major, minor);
 
     qmlRegisterSingletonType<EAnimation>(uri,

@@ -980,12 +980,12 @@ var definitions = {
             {
                 "name": "EBacktop",
                 "title": "DemoSmoothBacktop",
-                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nColumn {\n    padding: 12\n    spacing: 12\n    width: parent.width\n\n    EScrollbar {\n        height: 180\n        width: Math.min(500, parent.width - 24)\n\n        Flickable {\n            id: view\n\n            clip: true\n            contentY: 260\n            contentHeight: 720\n            contentWidth: width\n            boundsBehavior: Flickable.StopAtBounds\n\n            Column {\n                width: parent.width\n\n                Repeater {\n                    model: 4\n\n                    EText {\n                        height: 180\n                        width: parent.width\n                        text: \"Section \" + (index + 1)\n                    }\n                }\n            }\n        }\n    }\n    Item {\n        width: 40\n        height: 40\n\n        EBacktop {\n            target: view\n            duration: 600\n            visibilityHeight: 100\n        }\n    }\n}\n"
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nColumn {\n    padding: 12\n    spacing: 12\n    width: parent.width\n\n    EScrollbar {\n        height: 180\n        width: Math.min(500, parent.width - 24)\n\n        Flickable {\n            id: view\n\n            clip: true\n            contentY: 260\n            contentHeight: 720\n            contentWidth: width\n            boundsBehavior: Flickable.StopAtBounds\n\n            Column {\n                width: parent.width\n\n                Repeater {\n                    model: 4\n\n                    EText {\n                        height: 180\n                        width: parent.width\n                        text: ELocale.texts.ProjectNumber.arg(index + 1)\n                    }\n                }\n            }\n        }\n    }\n    Item {\n        width: 40\n        height: 40\n\n        EBacktop {\n            target: view\n            duration: 600\n            visibilityHeight: 100\n        }\n    }\n}\n"
             },
             {
                 "name": "EBacktop",
                 "title": "DemoSwitchBacktop",
-                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nColumn {\n    padding: 12\n    spacing: 12\n    width: parent.width\n\n    EScrollbar {\n        height: 180\n        width: Math.min(500, parent.width - 24)\n\n        Flickable {\n            id: view\n\n            clip: true\n            contentY: 260\n            contentHeight: 720\n            contentWidth: width\n            boundsBehavior: Flickable.StopAtBounds\n\n            Column {\n                width: parent.width\n\n                Repeater {\n                    model: 4\n\n                    EText {\n                        height: 180\n                        width: parent.width\n                        text: \"Section \" + (index + 1)\n                    }\n                }\n            }\n        }\n    }\n    Item {\n        width: 40\n        height: 40\n\n        EBacktop {\n            id: back\n\n            target: view\n            visibilityHeight: 100\n        }\n    }\n    EScrollbar {\n        height: 140\n        width: Math.min(500, parent.width - 24)\n\n        Flickable {\n            id: other\n\n            clip: true\n            contentHeight: 700\n            contentWidth: width\n            boundsBehavior: Flickable.StopAtBounds\n\n            EText {\n                text: \"Alternate scroll target\"\n            }\n        }\n    }\n    EButton {\n        text: \"Switch target\"\n\n        onClicked: {\n            back.target = back.target === view ? other : view\n            back.target.contentY = 260\n        }\n    }\n}\n"
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nColumn {\n    padding: 8\n    spacing: 8\n    width: parent.width\n\n    EScrollbar {\n        height: 104\n        width: Math.min(500, parent.width - 16)\n\n        Flickable {\n            id: view\n\n            clip: true\n            contentY: 260\n            contentHeight: 520\n            contentWidth: width\n            boundsBehavior: Flickable.StopAtBounds\n\n            Column {\n                width: parent.width\n\n                Repeater {\n                    model: 10\n\n                    EText {\n                        height: 52\n                        width: parent.width\n                        verticalAlignment: Text.AlignVCenter\n                        text: \"A · \" + ELocale.texts.ProjectNumber.arg(index + 1)\n                    }\n                }\n            }\n        }\n    }\n    Item {\n        height: 40\n        width: parent.width - 16\n\n        EBacktop {\n            id: back\n\n            target: view\n            visibilityHeight: 100\n        }\n        EText {\n            x: 52\n            anchors.verticalCenter: parent.verticalCenter\n            text: ELocale.texts.DemoBacktopTarget.arg(back.target === view ? \"A\" : \"B\")\n        }\n    }\n    EScrollbar {\n        height: 104\n        width: Math.min(500, parent.width - 16)\n\n        Flickable {\n            id: other\n\n            clip: true\n            contentY: 260\n            contentHeight: 520\n            contentWidth: width\n            boundsBehavior: Flickable.StopAtBounds\n\n            Column {\n                width: parent.width\n\n                Repeater {\n                    model: 10\n\n                    EText {\n                        height: 52\n                        width: parent.width\n                        verticalAlignment: Text.AlignVCenter\n                        text: \"B · \" + ELocale.texts.ProjectNumber.arg(index + 1)\n                    }\n                }\n            }\n        }\n    }\n    EButton {\n        text: ELocale.texts.DemoSwitchBacktop\n\n        onClicked: back.target = back.target === view ? other : view\n    }\n}\n"
             }
         ]
     },
@@ -1046,6 +1046,11 @@ var definitions = {
                 "name": "EColorPicker",
                 "title": "DemoColorFormats",
                 "code": "import EUI 1.0\nimport QtQuick 2.15\n\nColumn {\n    padding: 12\n    spacing: 12\n    width: parent.width\n\n    EColorPicker {\n        id: picker\n\n        showAlpha: true\n        colorFormat: formats.value\n    }\n    ESelect {\n        id: formats\n\n        value: \"hex\"\n        width: Math.min(300, parent.width - 24)\n        model: [\"hex\", \"hex3\", \"hex4\", \"hex6\", \"hex8\", \"name\", \"rgb\", \"prgb\", \"hsl\", \"hsv\"]\n    }\n    EText {\n        text: String(picker.value)\n    }\n}\n"
+            },
+            {
+                "name": "EColorPicker",
+                "title": "DemoColorPickerScene1",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nColumn {\n    spacing: 12\n    width: parent.width\n\n    EColorPicker {\n        id: picker\n\n        gradientAngle: 30\n        gradientEnabled: true\n        gradientStops: [{position: 0, color: \"#286bd4\"}, {position: 0.5, color: \"#17adad\"},\n            {position: 1, color: \"#df9c22\"}]\n    }\n    EText {\n        width: parent.width\n        wrapMode: Text.Wrap\n        text: ELocale.texts.DemoGradientTip\n    }\n    EButton {\n        text: ELocale.texts.DemoEditGradient\n\n        onClicked: picker.show()\n    }\n}\n"
             }
         ]
     },
@@ -1181,6 +1186,39 @@ var definitions = {
                 "name": "ETreeSelect",
                 "title": "DemoLazyChildren",
                 "code": "import EUI 1.0\nimport QtQuick 2.15\n\nETreeSelect {\n    lazy: true\n    multiple: true\n    showCheckbox: true\n    defaultExpandAll: false\n    width: Math.min(480, parent.width)\n    data: [{value: \"remote\", label: ELocale.texts.DemoExpandToLoad}]\n    load: function(node, resolve) {\n        request.resolve = resolve\n        request.restart()\n    }\n\n    Timer {\n        id: request\n\n        property var resolve\n\n        interval: 300\n\n        onTriggered: resolve([{leaf: true, value: \"loaded\", label: \"Qt Widgets\"}])\n    }\n}\n"
+            }
+        ]
+    },
+    "EFloatButtonGroup": {
+        "name": "EFloatButtonGroup",
+        "firstIndex": 5,
+        "cases": [
+            {
+                "name": "EFloatButtonGroup",
+                "title": "DemoFloatButtonGroupScene1",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nItem {\n    height: 160\n    width: parent.width\n\n    EFloatButtonGroup {\n        arc: true\n        open: true\n        arcRadius: 84\n        spanAngle: 180\n        startAngle: -180\n        trigger: \"click\"\n        anchors.bottom: parent.bottom\n        anchors.horizontalCenter: parent.horizontalCenter\n\n        EFloatButton { iconSource: EIcons.PENCIL }\n        EFloatButton { iconSource: EIcons.CHECK }\n        EFloatButton { iconSource: EIcons.BELL }\n    }\n}\n"
+            }
+        ]
+    },
+    "EText": {
+        "name": "EText",
+        "firstIndex": 5,
+        "cases": [
+            {
+                "name": "EText",
+                "title": "DemoTextScene1",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nEText {\n    font.bold: true\n    gradientAngle: 15\n    font.pixelSize: 34\n    text: ELocale.texts.DemoGradientText\n    gradientColors: [\"#375ac7\", \"#13a498\", \"#b76a18\"]\n}\n"
+            }
+        ]
+    },
+    "EStatistic": {
+        "name": "EStatistic",
+        "firstIndex": 5,
+        "cases": [
+            {
+                "name": "EStatistic",
+                "title": "DemoStatisticScene1",
+                "code": "import EUI 1.0\nimport QtQuick 2.15\n\nColumn {\n    spacing: 12\n    width: parent.width\n\n    EStatistic {\n        id: sample\n\n        value: 1260\n        animated: true\n        duration: 1100\n        startValue: 680\n        width: Math.min(260, parent.width)\n        title: ELocale.texts.DemoAnimatedTotal\n    }\n    Flow {\n        spacing: 8\n        width: parent.width\n\n        EButton {\n            text: ELocale.texts.DemoReplay\n\n            onClicked: sample.restartAnimation()\n        }\n        EButton {\n            text: \"+100\"\n\n            onClicked: sample.value += 100\n        }\n    }\n}\n"
             }
         ]
     }

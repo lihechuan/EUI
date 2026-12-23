@@ -82,8 +82,9 @@ with sync_playwright() as playwright:
             page.evaluate('document.fonts.ready')
             source = editor.locator('textarea').input_value()
             if 'components/' in route:
-                line_index = next(i for i, line in enumerate(source.split('\n')) if 'text: modelData.label' in line)
-                edit_at_visible_text(editor, source, line_index, len(source.split('\n')[line_index]), 'Backspace', bottom=True)
+                line_index, line = max((i, line) for i, line in enumerate(source.splitlines())
+                                       if line.lstrip().startswith('text:'))
+                edit_at_visible_text(editor, source, line_index, line.index('text:') + 4, 'Backspace', bottom=True)
 
             lines = ['import EUI 1.0', 'import QtQuick 2.15', '', 'Item {']
             lines += [f'    property int value{i}: {i}' for i in range(45)]
