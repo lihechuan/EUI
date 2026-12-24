@@ -158,61 +158,75 @@ Control {
             width: list.width - x
             x: Math.min(0.25 * list.width, path.length * 16)
 
-            ESelect {
-                visible: modelData.group
-                width: Math.min(110, row.available * 0.34)
-                currentIndex: row.rule.conjunction === "or" ? 1 : 0
-                model: [ELocale.texts.FilterAll, ELocale.texts.FilterAny]
+            Loader {
+                sourceComponent: modelData.group ? groupFields : ruleFields
 
-                onActivated: function(index) {
-                    control.updateRule(row.path, "conjunction", index ? "or" : "and")
+                Component {
+                    id: groupFields
+
+                    Row {
+                        spacing: row.spacing
+
+                        ESelect {
+                            width: Math.min(110, row.available * 0.34)
+                            currentIndex: row.rule.conjunction === "or" ? 1 : 0
+                            model: [ELocale.texts.FilterAll, ELocale.texts.FilterAny]
+
+                            onActivated: function(index) {
+                                control.updateRule(row.path, "conjunction", index ? "or" : "and")
+                            }
+                        }
+                        EButton {
+                            text: "+ " + ELocale.texts.FilterRule
+                            width: Math.min(114, row.available * 0.30)
+                            enabled: control.fieldNames.length > 0 && row.path.length < 12
+
+                            onClicked: control.addRule("", "equals", "", row.path)
+                        }
+                        EButton {
+                            enabled: row.path.length < 11
+                            text: "+ " + ELocale.texts.FilterGroup
+                            width: Math.min(114, row.available * 0.30)
+
+                            onClicked: control.addGroup("or", row.path)
+                        }
+                    }
                 }
-            }
-            EButton {
-                visible: modelData.group
-                text: "+ " + ELocale.texts.FilterRule
-                width: Math.min(114, row.available * 0.30)
-                enabled: control.fieldNames.length > 0 && row.path.length < 12
+                Component {
+                    id: ruleFields
 
-                onClicked: control.addRule("", "equals", "", row.path)
-            }
-            EButton {
-                visible: modelData.group
-                enabled: row.path.length < 11
-                text: "+ " + ELocale.texts.FilterGroup
-                width: Math.min(114, row.available * 0.30)
+                    Row {
+                        spacing: row.spacing
 
-                onClicked: control.addGroup("or", row.path)
-            }
-            ESelect {
-                model: control.fieldNames
-                visible: !modelData.group
-                width: row.available * 0.3
-                currentIndex: control.fieldNames.indexOf(row.rule.field)
+                        ESelect {
+                            model: control.fieldNames
+                            width: row.available * 0.3
+                            currentIndex: control.fieldNames.indexOf(row.rule.field)
 
-                onActivated: function(index) {
-                    control.updateRule(row.path, "field", control.fieldNames[index])
+                            onActivated: function(index) {
+                                control.updateRule(row.path, "field", control.fieldNames[index])
+                            }
+                        }
+                        ESelect {
+                            width: row.available * 0.34
+                            currentIndex: control.operators.indexOf(row.rule.operator)
+                            model: [ELocale.texts.FilterEq, ELocale.texts.FilterNe, ELocale.texts.FilterContains,
+                                ELocale.texts.FilterGt, ELocale.texts.FilterLt, ELocale.texts.FilterEmpty]
+
+                            onActivated: function(index) {
+                                control.updateRule(row.path, "operator", control.operators[index])
+                            }
+                        }
+                        EInput {
+                            width: row.available * 0.36
+                            enabled: row.rule.operator !== "empty"
+                            text: row.rule.value === undefined || row.rule.value === null ? "" : String(row.rule.value)
+
+                            onEditingFinished: if (text !== String(row.rule.value))
+                                control.updateRule(row.path, "value", text)
+                        }
+                    }
                 }
-            }
-            ESelect {
-                visible: !modelData.group
-                width: row.available * 0.34
-                currentIndex: control.operators.indexOf(row.rule.operator)
-                model: [ELocale.texts.FilterEq, ELocale.texts.FilterNe, ELocale.texts.FilterContains,
-                    ELocale.texts.FilterGt, ELocale.texts.FilterLt, ELocale.texts.FilterEmpty]
-
-                onActivated: function(index) {
-                    control.updateRule(row.path, "operator", control.operators[index])
-                }
-            }
-            EInput {
-                visible: !modelData.group
-                width: row.available * 0.36
-                enabled: row.rule.operator !== "empty"
-                text: row.rule.value === undefined || row.rule.value === null ? "" : String(row.rule.value)
-
-                onEditingFinished: if (text !== String(row.rule.value))
-                    control.updateRule(row.path, "value", text)
             }
             ETextButton {
                 text: "−"

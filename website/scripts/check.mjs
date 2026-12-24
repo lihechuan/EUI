@@ -94,11 +94,11 @@ assert(!home.includes('EUI-PySide6/blob/master/docs/guide.'), 'Home guide links 
 assert.deepEqual(site.releases, JSON.parse(readFileSync(path.join(repository, 'website/content/releases.json'))))
 assert.deepEqual([...site.development].sort(), Object.keys(development).sort())
 const additions = new Set(site.groups.flatMap(group => group.items)
-  .filter(item => !item.demo && item.introducedIn === site.version).map(item => item.name))
+  .filter(item => !item.demo && item.introducedIn === site.highlightsVersion).map(item => item.name))
 assert.equal(site.additionCount, additions.size)
 assert.equal(Object.keys(published).length, site.componentCount)
 assert(additions.size && [...additions].every(name => development[name]))
-assert(home.includes('url(developmentGuide)') && home.includes('site.additionCount') && home.includes('site.version'), 'Home must link to the release highlights')
+assert(home.includes('url(developmentGuide)') && home.includes('site.additionCount') && home.includes('site.highlightsVersion'), 'Home must link to the release highlights')
 assert(home.includes('site.screenshotVersion'), 'Home images must use the screenshot index version')
 for (const name of ['overview', 'table', 'task-board', 'echarts-mixed']) {
   for (const theme of ['', '-dark']) {
@@ -108,18 +108,20 @@ for (const name of ['overview', 'table', 'task-board', 'echarts-mixed']) {
 for (const prefix of ['', '/en']) {
   for (const route of ['/guide/getting-started', '/guide/prerequisites', '/guide/build', '/guide/integration', '/guide/features', '/guide/gallery', '/guide/development', '/guide/troubleshooting', '/changelog']) {
     for (const [edition, label] of editions) {
+      const { id, version } = site.editions.find(item => item.path === edition)
       const page = pages.get(`${prefix}${edition}${route}.html`)
       assert(page, `Missing edition page: ${prefix}${edition}${route}`)
       if (route === '/guide/gallery' || route === '/changelog') {
         assert(page.text.includes(`](${prefix}${edition}/guide/development)`), `Missing release highlights link on ${page.relative}`)
-        assert(page.text.includes(`v${site.version}`), `Missing release version on ${page.relative}`)
+        assert(page.text.includes(`v${site.highlightsVersion}`), `Missing highlights version on ${page.relative}`)
       }
       if (route === '/changelog') {
+        assert(page.text.includes(`${label} · v${version}**`), `Wrong edition version on ${page.relative}`)
         const file = edition ? `website/content${edition}/CHANGELOG.md` : 'CHANGELOG.md'
         const headings = page.text.match(/^## .+$/gm) || []
         const expected = readFileSync(path.join(repository, file), 'utf8').match(/^## .+$/gm)
-        if (expected[0] === `## 未发布 / Unreleased · ${site.version}`) {
-          assert.equal(headings.shift(), `## ${prefix ? 'Unreleased' : '未发布'} · ${site.version}`)
+        if (expected[0] === `## 未发布 / Unreleased · ${version}`) {
+          assert.equal(headings.shift(), `## ${prefix ? 'Unreleased' : '未发布'} · ${version}`)
           expected.shift()
         }
         assert.deepEqual(headings, expected)
@@ -129,10 +131,9 @@ for (const prefix of ['', '/en']) {
       }
       if (route === '/guide/development') {
         const language = prefix ? 'en' : 'zh'
-        const { id } = site.editions.find(item => item.path === edition)
         const directory = prefix + (edition === '/qtwidgets' ? edition : '') + '/components/'
         const count = Object.values(development).reduce((total, data) => total + data.count, 0)
-        assert(page.text.includes(`v${site.version}`) && page.text.includes(`v${site.releases[id]}`), page.relative)
+        assert(page.text.includes(`v${site.highlightsVersion}`) && page.text.includes(`v${site.releases[id]}`), page.relative)
         assert(page.text.includes(`${count} `), page.relative)
         assert(page.text.includes('EOrgChart') && page.text.includes('EForm'), page.relative)
         for (const name of site.development) {
@@ -142,7 +143,14 @@ for (const prefix of ['', '/en']) {
           const detail = pages.get(`${directory}${name}.html`)
           assert(detail?.text.includes(description), `Update usage for ${directory}${name}`)
           assert(!/开发版|已发布的安装包不包含|development source|Released packages do not include/.test(detail.text), detail.relative)
-          assert(detail.text.includes(`v${site.version}`), `Missing release version for ${directory}${name}`)
+          if (edition === '/qtwidgets') {
+            assert(detail.text.includes(`**v${version}**`), `Wrong Widgets version for ${name}`)
+          } else {
+            const added = additions.has(name)
+            const highlight = prefix ? `${added ? 'New' : 'Enhanced'} in v${site.highlightsVersion}`
+              : `v${site.highlightsVersion} ${added ? '新增组件' : '功能增强'}`
+            assert(detail.text.includes(`[${highlight}](${prefix}/guide/development)`), `Wrong release highlight for ${name}`)
+          }
         }
         for (const name of ['EOrgChart', 'ESpreadsheet', 'EGantt', 'EImageCropper', ...(!edition ? ['overview'] : [])]) {
           for (const theme of ['', '-dark']) {

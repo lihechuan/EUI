@@ -447,6 +447,10 @@ ESelect {
 
 `textRole` 是用户看到的名称，`valueRole` 是业务使用的值。通过 `value` 设置当前选项；`clear()` 清空选择。选项对象可通过 `disabled: true` 禁止选择。
 
+`ESelect` 刷新选项时按值匹配。为 `valueRole` 指定的字段提供唯一且稳定的值，避免把列表下标作为业务值。替换 `ESchemaForm.model` 可载入另一条记录，调用 `resetFields()` 会恢复当前记录的初始值并刷新联动选项。
+
+`EInput` 和 `ETextArea` 的 `wordCount` 按 Unicode 码点计数，`maximumLength` 按 UTF-16 代码单元限制长度。例如，`😀` 计为 1 个码点，占 2 个代码单元。只读的 `EInput` 默认隐藏清除按钮。若需要保留清除操作，同时设置 `clearable: true` 和 `clearableWhenReadOnly: true`。
+
 日期选择使用 `EDatePicker.value`，格式为 `yyyy-MM-dd`；`minDate` / `maxDate` 限制范围，`disabledDate(date)` 接收 JavaScript `Date`。内嵌日期面板用 `EDatePickerPanel`。
 
 将 `ETimeSelect` 的 `editable` 设为 `true` 后，可以输入时间并按回车或移走焦点来确认。只接受 `timeOptions()` 中列出的时间。例如，选项从 `08:00` 开始，每隔 30 分钟一项，输入 `09:15` 会恢复原值。显示格式由 `format` 控制，`value` 始终使用 `HH:mm`。
@@ -858,6 +862,8 @@ ESpreadsheet {
 ```
 
 单元格采用 A1 地址。`=Sheet1!B1` 读取另一张表的单元格，`=SUM(Sheet1!A1:A3)` 对该表的一段区域求和。表名含空格时用单引号括起，例如 `=SUM('Q1 Orders'!B2:B8)`。表名中的单引号写两次。支持四则运算、括号、`SUM`、`AVERAGE`、`MIN`、`MAX`、`COUNT`、`PRODUCT`、`MEDIAN`、`ABS`、`SQRT` 和 `ROUND`。引用也可写成 `$A$1`、`A$1` 或 `$A1`。例如 `=ROUND(MEDIAN(A1:A5), 2)` 会把中位数保留两位小数。`ROUND` 的第二个参数为 -15 至 15 的整数，负数表示舍入到十位、百位等。单元格引用形成环时会显示 `#CYCLE!`，计算超过限制时显示 `#LIMIT!`。
+
+聚合函数会忽略引用中的空白和非数值文本。若 A1 为空，A2 为文字，A3 为 6，`=COUNT(A1:A3)` 的结果为 1。`ROUND` 遇到正好一半时向远离零的方向舍入，例如 `=ROUND(-1.005, 2)` 得到 -1.01。
 
 **格式与运行环境**
 

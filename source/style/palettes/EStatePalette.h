@@ -40,6 +40,7 @@ class EStatePalette : public QObject
     Q_INVOKABLE QColor defaultTextColor(EComponentStateObject *state);
     Interaction interaction(const EComponentStateObject *state) const;
     Q_INVOKABLE QColor computeBorderColor(EComponentStateObject *state);
+    Q_INVOKABLE QColor readableForeground(const QColor &background) const;
     Q_INVOKABLE QColor resolveSwitchOffColor(EComponentStateObject *state);
     Q_INVOKABLE QColor computeBackgroundColor(EComponentStateObject *state);
     Q_INVOKABLE QColor resolveRectBorderColor(EComponentStateObject *state);

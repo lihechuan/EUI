@@ -30,6 +30,10 @@ FormControls.ESelect {
     signal loadFailed(string message)
     signal nodeExpanded(var value, bool expanded)
 
+    function activateOption(key) {
+        return checkNode(key, !isSelected(key))
+    }
+
     function matchesQuery(option, query) {
         return typeof filterNodeMethod === "function" ? filterNodeMethod(query, option.node)
             : option.label.toLowerCase().indexOf(query.toLowerCase()) >= 0
@@ -132,10 +136,11 @@ FormControls.ESelect {
         if (!enabled || !lazy || !option || option.disabled || typeof load !== "function"
                 || internal.loadingNodes.indexOf(option.node) >= 0) return false
         const node = option.node
+        const generation = internal.generation
         internal.loadingNodes = internal.loadingNodes.concat([node])
         let settled = false
         function finish(children, error) {
-            if (settled)
+            if (settled || !internal || generation !== internal.generation)
                 return
             settled = true
             internal.loadingNodes = internal.loadingNodes.filter(function(item) {
@@ -178,7 +183,7 @@ FormControls.ESelect {
         const option = treeOptions.find(function(item) {
             return valuesEqual(item.value, key)
         })
-        if (!enabled || !option || option.disabled)
+        if (!enabled || loading || !option || option.disabled)
             return false
         internal.pendingChecks = internal.pendingChecks.filter(function(request) {
             return request.node !== option.node && (checked
@@ -203,7 +208,7 @@ FormControls.ESelect {
         if (!multiple) {
             if (option.branch && !checkStrictly)
                 return toggleExpanded(key)
-            value = key
+            EValueUtils.setControlValue(control, key)
             popup.close()
         } else if (checkStrictly || !option.branch) {
             const selected = isSelected(key)
@@ -211,10 +216,10 @@ FormControls.ESelect {
                 return true
             if (checked && multipleLimit > 0 && selectedValues.length >= multipleLimit)
                 return false
-            value = checked ? selectedValues.concat([key])
+            EValueUtils.setControlValue(control, checked ? selectedValues.concat([key])
                 : selectedValues.filter(function(item) {
                     return !valuesEqual(item, key)
-                })
+                }))
         } else {
             const keys = descendants(key).map(function(item) {
                 return item.value
@@ -228,7 +233,7 @@ FormControls.ESelect {
                 next = next.concat(keys)
             if (multipleLimit > 0 && next.length > multipleLimit)
                 return false
-            value = next
+            EValueUtils.setControlValue(control, next)
         }
         changed(value)
         return true
@@ -255,18 +260,27 @@ FormControls.ESelect {
             })
     })
 
+    onDataChanged: internal.resetLoads()
+    onLazyChanged: internal.resetLoads()
+    onLoadChanged: internal.resetLoads()
     onCleared: internal.pendingChecks = []
-    onDataChanged: internal.pendingChecks = []
 
     QtObject {
         id: internal
 
         property int revision: 0
+        property int generation: 0
         property var loadingNodes: []
         property var pendingChecks: []
 
         readonly property var nodes: control.lazy && Object.prototype.toString.call(control.data) === "[object V4Sequence]"
             ? DataOperations.clone(control.data) : control.data
+
+        function resetLoads() {
+            ++generation
+            loadingNodes = []
+            pendingChecks = []
+        }
     }
     Component {
         id: treeOption
@@ -279,12 +293,14 @@ FormControls.ESelect {
             size: control.size
             width: parent.width
             objectName: "treeSelectOption"
+            baseWeight: control.font.weight
+            font.pixelSize: control.font.pixelSize
+            highlighted: parent.ListView.isCurrentItem
             selected: control.isSelected(option.value)
             text: control.nodeDelegate ? "" : option.label
-            implicitHeight: EDefaultConfig.controlHeight(control.size) + 2
             leftPadding: Math.max(0, option.level) * 16 + 24 + (control.showCheckbox ? 32 : 0)
 
-            onClicked: control.checkNode(option.value, !control.isSelected(option.value))
+            onClicked: control.activateOption(option.value)
 
             ETextButton {
                 width: 24

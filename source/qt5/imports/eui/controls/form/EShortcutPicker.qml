@@ -32,6 +32,7 @@ FormControls.EInput {
     clearable: true
     implicitWidth: 240
     selectByMouse: false
+    clearableWhenReadOnly: true
     Keys.priority: Keys.BeforeItem
     placeholderText: capturing ? EControlConfig.textFor(control, "PressShortcut", ELocale.texts)
         : EControlConfig.textFor(control, "CaptureShortcut", ELocale.texts)

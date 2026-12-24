@@ -83,6 +83,15 @@ Item {
         return EDataUtils.isArray(props) ? props : [props]
     }
 
+    function applyModelEdit(next) {
+        internal.editedModel = next
+        if (model === next)
+            modelChanged()
+        else
+            EValueUtils.setControlModel(control, next)
+        internal.editedModel = null
+    }
+
     function propMatches(item, requested) {
         if (!item)
             return false
@@ -133,23 +142,6 @@ Item {
         } else captureInitialValues(valuesOrProps)
     }
 
-    function resetFields(props) {
-        if (!internal.cancelValidation())
-            return
-        ++internal.validationRevision
-        const items = selectedItems(props)
-        for (let index = 0; index < items.length; ++index)
-            items[index].resetField()
-        internal.validating = false
-        if (normalizeProps(props).length === 0) {
-            internal.valid = true
-            internal.firstInvalidItem = null
-        } else if (internal.firstInvalidItem
-                   && items.indexOf(internal.firstInvalidItem) >= 0) {
-            internal.firstInvalidItem = null
-        }
-    }
-
     function clearValidate(props) {
         if (!internal.cancelValidation())
             return
@@ -182,6 +174,29 @@ Item {
             value = value[segments[index]]
         }
         return value
+    }
+
+    function resetFields(props) {
+        if (!internal.cancelValidation())
+            return
+        ++internal.validationRevision
+        const items = selectedItems(props)
+        let changed = false
+        for (let index = 0; index < items.length; ++index) {
+            const previous = items[index].fieldValue
+            if (items[index].resetField() && items[index].fieldValue !== previous)
+                changed = true
+        }
+        if (changed && model)
+            applyModelEdit(model)
+        internal.validating = false
+        if (normalizeProps(props).length === 0) {
+            internal.valid = true
+            internal.firstInvalidItem = null
+        } else if (internal.firstInvalidItem
+                   && items.indexOf(internal.firstInvalidItem) >= 0) {
+            internal.firstInvalidItem = null
+        }
     }
 
     function scrollToField(prop) {
@@ -248,7 +263,7 @@ Item {
                 item.labelWidth = labelWidth
             }
             if (typeof item.syncFromModel === "function")
-                item.syncFromModel(Boolean(forceModel))
+                item.syncFromModel(Boolean(forceModel), !!model && model === internal.editedModel)
         }
     }
 
@@ -371,6 +386,7 @@ Item {
 
         property int itemCount: 1
         property bool valid: true
+        property var editedModel: null
         property bool validating: false
         property int validationRevision: 0
         property var firstInvalidItem: null

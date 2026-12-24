@@ -492,6 +492,7 @@
     <file alias="EUI/controls/indicator/EPopover.qml">eui/controls/indicator/EPopover.qml</file>
     <file alias="EUI/controls/indicator/EProgress.qml">eui/controls/indicator/EProgress.qml</file>
     <file alias="EUI/controls/indicator/EToolTip.qml">eui/controls/indicator/EToolTip.qml</file>
+    <file alias="EUI/controls/indicator/private/PopupLifecycle.qml">eui/controls/indicator/private/PopupLifecycle.qml</file>
     <file alias="EUI/controls/navigation/EAffix.qml">eui/controls/navigation/EAffix.qml</file>
     <file alias="EUI/controls/navigation/EAnchor.qml">eui/controls/navigation/EAnchor.qml</file>
     <file alias="EUI/controls/navigation/EBacktop.qml">eui/controls/navigation/EBacktop.qml</file>

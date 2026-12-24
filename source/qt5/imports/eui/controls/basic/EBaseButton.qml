@@ -53,17 +53,19 @@ Button {
         }
     }
 
+    topPadding: 2
     font.bold: true
+    bottomPadding: 2
     focusPolicy: Qt.StrongFocus
     Keys.priority: Keys.BeforeItem
     Accessible.role: Accessible.Button
     Accessible.name: control.accessibleName
-    implicitHeight: Math.max(0, control.minHeight)
     font.pixelSize: EDefaultConfig.controlFontPixelSize(control.size)
     leftPadding: control.circle ? 0 : EDefaultConfig.horizontalPadding(control.size)
     rightPadding: control.circle ? 0 : EDefaultConfig.horizontalPadding(control.size)
-    implicitWidth: control.circle ? control.minHeight : implicitContentWidth + leftPadding + rightPadding
+    implicitWidth: control.circle ? implicitHeight : implicitContentWidth + leftPadding + rightPadding
     Accessible.description: control.loading ? EControlConfig.textFor(control, "Loading2", ELocale.texts) : ""
+    implicitHeight: Math.max(control.minHeight, Math.ceil(implicitContentHeight) + topPadding + bottomPadding)
     contentItem: Loader {
         sourceComponent: control.text.length > 0 ? iconTextComponent : loadingOrIconComponent
     }
@@ -156,12 +158,14 @@ Button {
         if (autofocus)
             Qt.callLater(forceActiveFocus)
     }
-    Keys.onPressed: {
+    onLoadingChanged: if (loading && pressed)
+        EValueUtils.cancelPress(control)
+    Keys.onPressed: function(event) {
         if (control.loading
             && (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter))
             event.accepted = true
     }
-    Keys.onReleased: {
+    Keys.onReleased: function(event) {
         if (control.loading
             && (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter))
             event.accepted = true
@@ -177,55 +181,62 @@ Button {
     QtObject {
         id: inside
 
-        property color textColor: EPaletteManager.StatePalette.computeEffectiveTextColor(
-            EPaletteManager.createStateObject(this, EStyle.TextColor)
-                .setDark(ETheme.dark)
-                .setHovered(control.hovered)
-                .setPressed(control.pressed)
-                .setEnabled(control.enabled)
-                .setPlain(control.plain)
-                .setColor(control.color)
-                .setComponentStyle(control.styleType)
-                .setTextButton(control.textButton)
-        )
+        property color textColor: control.styleType === EStyle.Warning && control.enabled
+            && !control.plain && !control.textButton && control.color.a === 0 && buttonSurface
+            ? EPaletteManager.StatePalette.readableForeground(buttonSurface.color)
+            : EPaletteManager.StatePalette.computeEffectiveTextColor(
+                EPaletteManager.createStateObject(this, EStyle.TextColor)
+                    .setDark(ETheme.dark)
+                    .setHovered(control.hovered)
+                    .setPressed(control.pressed)
+                    .setEnabled(control.enabled)
+                    .setPlain(control.plain)
+                    .setColor(control.color)
+                    .setComponentStyle(control.styleType)
+                    .setTextButton(control.textButton)
+            )
     }
     Component {
         id: iconTextComponent
 
         Item {
-            implicitWidth: iconTextRow.implicitWidth
-            implicitHeight: iconTextRow.implicitHeight
+            id: content
+
+            readonly property real iconSpace: iconSlot.active ? iconSlot.width + control.paddingSpacing : 0
+            readonly property real rowWidth: control.leftPadding === control.rightPadding
+                && implicitWidth + 8 <= control.width ? implicitWidth
+                : Math.max(width, Math.min(control.minHeight,
+                    control.width - Math.abs(control.leftPadding - control.rightPadding) - 4))
+
+            implicitWidth: label.implicitWidth + iconSpace
+            implicitHeight: Math.max(label.implicitHeight, iconSlot.implicitHeight)
 
             Row {
-                id: iconTextRow
-
-                anchors.centerIn: parent
+                spacing: control.paddingSpacing
+                anchors.verticalCenter: parent.verticalCenter
+                layoutDirection: control.leftIcon ? Qt.LeftToRight : Qt.RightToLeft
+                x: Math.round((control.width - control.leftPadding - control.rightPadding - width) / 2)
 
                 Loader {
-                    visible: active
+                    id: iconSlot
+
+                    visible: active && width <= content.rowWidth
                     anchors.verticalCenter: parent.verticalCenter
-                    active: (control.loading || control.iconSource || control.iconComponent)
-                        && control.leftIcon
+                    active: control.loading || control.iconSource > 0 || control.iconComponent !== null
                     sourceComponent: control.loading ? control.loadingComponent || loadingComponent
                         : control.iconComponent || iconComponent
                 }
                 EText {
+                    id: label
+
                     font: control.font
+                    visible: width > 0
+                    elide: Text.ElideRight
                     color: inside.textColor
                     text: control.displayText
                     anchors.verticalCenter: parent.verticalCenter
-                    leftPadding: (control.loading || control.iconSource) && control.leftIcon
-                        ? control.paddingSpacing : 0
-                    rightPadding: (control.loading || control.iconSource) && !control.leftIcon
-                        ? control.paddingSpacing : 0
-                }
-                Loader {
-                    visible: active
-                    anchors.verticalCenter: parent.verticalCenter
-                    active: (control.loading || control.iconSource || control.iconComponent)
-                        && !control.leftIcon
-                    sourceComponent: control.loading ? control.loadingComponent || loadingComponent
-                        : control.iconComponent || iconComponent
+                    width: Math.max(0, Math.min(implicitWidth, content.rowWidth
+                        - (iconSlot.visible ? content.iconSpace : 0)))
                 }
             }
         }

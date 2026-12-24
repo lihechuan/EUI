@@ -73,7 +73,7 @@ npm run check
 
 脚本用 `git show` 读取指定提交的中英文指南、更新记录、公开组件清单和头文件，生成 `components.json` 中的声明位置。指南中图片预览和源码面板的中英文、明暗主题截图同步到 `content/qtwidgets/screenshots/`，与 Qt Quick 截图分开存放。原生目录共用 Gallery 的分类和中英文名称。提供 C++ 示例的组件在详情页链接到头文件，其他组件从目录直接链接到对应提交的声明行。
 
-新增组件和增强功能单独保存 C++ 示例与公开声明。确认相邻仓库的 Gallery 内容后，在 `website/` 下运行 `node scripts/sync-qtwidgets.mjs ../../EUI-QtWidgets --development`，从工作区的 `ExampleWorkbench.cpp` 和 `catalog.json` 生成 `content/qtwidgets/development.json`。该命令保留已发布版本的源码链接、下载和版本信息。组件目录通过 `introducedIn` 和当前版本识别新增组件。构建站点无需访问相邻仓库。
+新增组件和增强功能单独保存 C++ 示例与公开声明。确认相邻仓库的 Gallery 内容后，在 `website/` 下运行 `node scripts/sync-qtwidgets.mjs ../../EUI-QtWidgets --development`，从工作区的 `ExampleWorkbench.cpp` 和 `catalog.json` 生成 `content/qtwidgets/development.json`。该命令保留已发布版本的源码链接、下载和版本信息。组件目录按各版的当前版本与 `introducedIn` 显示新增标记。新增组件与示例专题使用 `scripts/generate.mjs` 中的 `highlightsVersion`，仅在更新专题内容时同步修改。构建站点无需访问相邻仓库。
 
 Qt Widgets 卡片提供该提交的源码 ZIP 和正式发行版下载。Widgets 的 Windows 包使用 `-qt5`，macOS 包使用 `-qt6`，文件名与内置更新器保持一致。
 

@@ -232,6 +232,7 @@ FormControls.EInput {
 
     readOnly: true
     clearable: true
+    clearableWhenReadOnly: true
     prefixIcon: EIcons.CALENDAR
     Keys.priority: Keys.BeforeItem
     implicitWidth: isRange ? 440 : 280

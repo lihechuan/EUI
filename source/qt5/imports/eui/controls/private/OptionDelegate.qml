@@ -7,6 +7,7 @@ ItemDelegate {
     id: control
 
     property bool selected: false
+    property int baseWeight: Font.Normal
     property int size: EControlConfig.sizeFor(control)
 
     readonly property color accentColor: EPaletteManager.ThemePalette.fetchColorForStyle(EStyle.Primary)
@@ -14,11 +15,11 @@ ItemDelegate {
     topPadding: 0
     bottomPadding: 0
     hoverEnabled: true
-    font.bold: selected
     leftPadding: EDefaultConfig.horizontalPadding(size)
     rightPadding: EDefaultConfig.horizontalPadding(size)
     font.pixelSize: EDefaultConfig.controlFontPixelSize(size)
-    implicitHeight: Math.max(30, EDefaultConfig.controlHeight(size) + 2)
+    font.weight: selected ? Math.max(Font.Bold, baseWeight) : baseWeight
+    implicitHeight: Math.max(30, EDefaultConfig.controlHeight(size) + 2, Math.ceil(implicitContentHeight) + 4)
     background: ERectangle {
         radius: 0
         color: control.enabled && control.selected

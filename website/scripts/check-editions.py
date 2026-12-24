@@ -1,5 +1,6 @@
 """Check all three implementations against a running production preview."""
 
+import json
 import os
 import re
 import sys
@@ -11,7 +12,9 @@ from playwright.sync_api import expect, sync_playwright
 
 base_url = (sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:4173/EUI/").rstrip("/") + "/"
 base_path = urlsplit(base_url).path
-artifacts = Path(__file__).resolve().parents[1] / "artifacts"
+website = Path(__file__).resolve().parents[1]
+site = json.loads((website / ".generated/site.json").read_text(encoding="utf-8"))
+artifacts = website / "artifacts"
 artifacts.mkdir(exist_ok=True)
 failures = []
 editions = [
@@ -101,7 +104,15 @@ with sync_playwright() as playwright:
             page.wait_for_url(base_url + directory + "components/")
             expect(nav(page, log)).to_have_attribute("href", base_path + route + "changelog.html")
             badge = " · New" if language else " · 新增"
-            expect(page.locator(".component-links small").filter(has_text=badge)).to_have_count(52)
+            catalog = "qtwidgets" if anchor == "qtwidgets" else "cpp"
+            version = next(item["version"] for item in site["editions"] if item["id"] == catalog)
+            new_components = [
+                item["name"] for group in site["groups"] for item in group["items"]
+                if not item["demo"] and item.get("introducedIn") == version
+            ]
+            marked = page.locator(".component-links a").filter(has=page.locator("small").filter(has_text=badge))
+            expect(marked).to_have_count(len(new_components))
+            assert marked.locator("span").all_text_contents() == new_components
             if anchor == "qtwidgets":
                 expect(page.locator('.component-links a[href*="EUI-QtWidgets/blob/"]')).to_have_count(148)
                 expect(page.locator(".component-links a")).to_have_count(204)

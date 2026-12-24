@@ -2,6 +2,7 @@ import EUI 1.0
 import EUI.Private 1.0
 import "../config/EControlConfig.js" as EControlConfig
 import QtQuick 2.15
+import QtQml 2.15
 import QtQuick.Controls 2.15
 
 EInput {
@@ -66,7 +67,7 @@ EInput {
     }
 
     function close() {
-        fetchTimer.stop()
+        internal.cancelFetch()
         suggestionPopup.close()
     }
 
@@ -132,36 +133,36 @@ EInput {
     }
 
     function fetch(query) {
-        if (Array.isArray(fetchSuggestions)) {
-            loading = false
+        if (Array.isArray(fetchSuggestions))
             return true
-        }
         if (typeof fetchSuggestions !== "function")
             return false
         const revision = ++internal.revision
-        loading = true
-        function complete(items) {
+        internal.fetching = true
+        if (revision !== internal.revision)
+            return false
+        function complete(items, error) {
+            if (!internal || revision !== internal.revision || !internal.fetching)
+                return
+            internal.fetching = false
             if (revision !== internal.revision)
                 return
-            internal.remoteItems = Array.isArray(items) ? items : []
-            loading = false
-            suggestionList.currentIndex = highlightFirstItem && suggestions.length > 0 ? 0 : -1
+            if (error !== undefined)
+                searchFailed(String(error))
+            else
+                internal.remoteItems = Array.isArray(items) ? items : []
         }
         try {
-            const result = fetchSuggestions(query === undefined ? text : String(query), complete)
+            const result = fetchSuggestions(query === undefined ? text : String(query), function(items) {
+                complete(items)
+            })
             if (result && typeof result.then === "function")
-                result.then(complete, function(error) {
-                    if (revision !== internal.revision)
-                        return
-                    loading = false
-                    searchFailed(String(error))
-                })
+                result.then(complete, function(error) { complete(null, String(error)) })
             else if (Array.isArray(result))
                 complete(result)
             return true
         } catch (error) {
-            loading = false
-            searchFailed(String(error))
+            complete(null, String(error))
             return false
         }
     }
@@ -171,6 +172,10 @@ EInput {
     onAccepted: handleKeyEnter()
     onEnabledChanged: if (!enabled)
         close()
+    onFetchSuggestionsChanged: {
+        internal.cancelFetch()
+        internal.remoteItems = []
+    }
     onTextEdited: {
         open()
         if (typeof fetchSuggestions === "function")
@@ -216,7 +221,21 @@ EInput {
 
         property int revision: 0
         property var remoteItems: []
+        property bool fetching: false
         property bool selecting: false
+
+        function cancelFetch() {
+            fetchTimer.stop()
+            ++revision
+            fetching = false
+        }
+    }
+    Binding {
+        value: true
+        target: control
+        property: "loading"
+        when: internal.fetching
+        restoreMode: Binding.RestoreBindingOrValue
     }
     Timer {
         id: fetchTimer

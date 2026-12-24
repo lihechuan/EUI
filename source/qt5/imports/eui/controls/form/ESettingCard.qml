@@ -19,7 +19,7 @@ Control {
     function commit(next) {
         if (!enabled || next === value || next === undefined)
             return false
-        value = next
+        EValueUtils.setControlValue(control, next)
         edited(next)
         return true
     }
@@ -93,6 +93,8 @@ Control {
             value: control.value
             model: control.options
             width: Math.min(180, control.availableWidth * 0.5)
+            textRole: model && model[0] && model[0].label !== undefined ? "label" : ""
+            valueRole: model && model[0] && model[0].value !== undefined ? "value" : ""
 
             onChanged: function(value) { control.commit(value) }
         }

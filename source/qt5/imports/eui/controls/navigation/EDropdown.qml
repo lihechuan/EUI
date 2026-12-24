@@ -25,6 +25,7 @@ EButton {
 
     readonly property alias menu: dropdownMenu
     readonly property var items: Array.isArray(model) ? model : []
+    readonly property bool canOpen: enabled && !loading && referenceAvailable && items.length > 0
     readonly property bool referenceAvailable: !reference || reference.enabled && reference.visible
 
     signal command(var value, var item)
@@ -38,17 +39,19 @@ EButton {
         close()
     }
 
-    function close() {
-        dropdownMenu.close()
-    }
-
     function open() {
-        if (enabled && referenceAvailable && items.length > 0)
+        if (canOpen)
             dropdownMenu.open()
     }
 
+    function close() {
+        showTimer.stop()
+        hideTimer.stop()
+        dropdownMenu.close()
+    }
+
     function openAt(x, y, item) {
-        if (!enabled || !isFinite(x) || !isFinite(y))
+        if (!enabled || loading || !items.length || !isFinite(x) || !isFinite(y))
             return false
         if (item)
             reference = item
@@ -60,15 +63,11 @@ EButton {
 
     iconSize: 12
     hoverEnabled: true
-    iconSource: EIcons.CHEVRON_DOWN
-    rightPadding: splitButton ? 36 : 12
+    iconSource: splitButton ? 0 : EIcons.CHEVRON_DOWN
+    rightPadding: splitButton ? menuButton.width + leftPadding : 12
 
     onReferenceChanged: close()
-    onEnabledChanged: {
-        if (!enabled)
-            close()
-    }
-    onReferenceAvailableChanged: if (!referenceAvailable)
+    onCanOpenChanged: if (!canOpen)
         close()
     Keys.onDownPressed: if (triggerKeys.indexOf(Qt.Key_Down) >= 0)
         open()
@@ -83,7 +82,7 @@ EButton {
             dropdownMenu.visible ? close() : open()
     }
     onHoveredChanged: {
-        if (trigger !== "hover")
+        if (!canOpen || trigger !== "hover")
             return
         if (hovered) {
             hideTimer.stop()
@@ -99,7 +98,7 @@ EButton {
             {key: Qt.Key_Space, sequence: "Space"}, {key: Qt.Key_Down, sequence: "Down"}]
         delegate: Shortcut {
             sequence: modelData.sequence
-            enabled: control.enabled && control.reference && control.reference.activeFocus
+            enabled: control.canOpen && !!control.reference && control.reference.activeFocus
                 && control.triggerKeys.indexOf(modelData.key) >= 0
 
             onActivated: control.open()
@@ -122,7 +121,7 @@ EButton {
             id: referenceHover
 
             onHoveredChanged: {
-                if (control.trigger !== "hover")
+                if (!control.canOpen || control.trigger !== "hover")
                     return
                 if (hovered) {
                     hideTimer.stop()
@@ -133,8 +132,8 @@ EButton {
             }
         }
         TapHandler {
-            enabled: control.trigger === "click"
-                && control.reference
+            enabled: control.canOpen && control.trigger === "click"
+                && !!control.reference
                 && typeof control.reference.clicked !== "function"
 
             onTapped: dropdownMenu.visible ? control.close() : control.open()
@@ -147,14 +146,26 @@ EButton {
         }
     }
     ETextButton {
+        id: menuButton
+
         width: 28
         iconSize: 12
+        leftPadding: 0
+        rightPadding: 0
         height: parent.height
+        enabled: control.canOpen
         anchors.right: parent.right
         visible: control.splitButton
         iconSource: EIcons.CHEVRON_DOWN
 
         onClicked: dropdownMenu.visible ? control.close() : control.open()
+
+        ERectangle {
+            width: 1
+            height: Math.max(0, parent.height - 12)
+            anchors.verticalCenter: parent.verticalCenter
+            color: EPaletteManager.ThemePalette.borderDefault(ETheme.dark)
+        }
     }
     MouseArea {
         anchors.fill: parent
@@ -271,19 +282,19 @@ EButton {
                 readonly property var item: modelData || ({})
 
                 checked: !!item.checked
-                enabled: !item.disabled
                 checkable: !!item.checkable
                 icon.source: item.icon || ""
                 iconSource: item.iconSource || 0
                 topPadding: item.divided ? 8 : 0
                 implicitHeight: item.divided ? 42 : 34
+                enabled: control.canOpen && !item.disabled
                 titleComponent: item.titleComponent || null
                 text: typeof item === "string" ? item : String(item.text || "")
 
                 onTriggered: {
                     control.command(item.command === undefined ? index : item.command, modelData)
                     if (!control.hideOnClick)
-                        Qt.callLater(dropdownMenu.open)
+                        Qt.callLater(control.open)
                 }
 
                 ERectangle {

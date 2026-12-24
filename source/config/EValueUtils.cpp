@@ -3,9 +3,11 @@
 #include <QtQml>
 #include <QColor>
 #include <vector>
+#include <QPointer>
 #include <QDateTime>
 #include <QJSEngine>
 #include <algorithm>
+#include <QQuickItem>
 #include <QKeySequence>
 
 #include "config/EValueUtils.h"
@@ -26,11 +28,54 @@ EValueUtils::EValueUtils(QObject *parent) : QObject(parent)
 {
 }
 
+void EValueUtils::cancelPress(QObject *control) const
+{
+    QPointer<QQuickItem> item = qobject_cast<QQuickItem *>(control);
+    if (!item)
+        return;
+
+    item->ungrabMouse();
+    if (item)
+        item->ungrabTouchPoints();
+
+    // Keyboard presses have no pointer grab. Losing focus cancels them without overriding enabled.
+    if (item && item->hasActiveFocus() && item->property("pressed").toBool())
+    {
+        item->setFocus(false);
+        if (item && item->isEnabled())
+            item->setFocus(true);
+    }
+}
+
 // Native property writes preserve the host's QML bindings after a user interaction.
 void EValueUtils::setSwitchLoading(QObject *control, bool loading) const
 {
     if (control)
         control->setProperty("loading", loading);
+}
+
+void EValueUtils::setPageSize(QObject *control, int size) const
+{
+    if (control)
+        control->setProperty("pageSize", size);
+}
+
+void EValueUtils::setCurrentPage(QObject *control, int page) const
+{
+    if (control)
+        control->setProperty("currentPage", page);
+}
+
+void EValueUtils::setCurrentIndex(QObject *control, int index) const
+{
+    if (control)
+        control->setProperty("currentIndex", index);
+}
+
+void EValueUtils::setControlModel(QObject *control, const QJSValue &model) const
+{
+    if (control)
+        control->setProperty("model", QVariant::fromValue(model));
 }
 
 void EValueUtils::setControlValue(QObject *control, const QJSValue &value) const

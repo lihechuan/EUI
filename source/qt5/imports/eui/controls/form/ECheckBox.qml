@@ -26,13 +26,14 @@ CheckBox {
     Accessible.name: control.text
     Accessible.checked: control.checked
     Accessible.role: Accessible.CheckBox
-    implicitHeight: EDefaultConfig.controlHeight(control.size)
     leftPadding: EDefaultConfig.horizontalPadding(control.size)
     rightPadding: EDefaultConfig.horizontalPadding(control.size)
     font.pixelSize: EDefaultConfig.controlFontPixelSize(control.size)
+    implicitHeight: Math.max(EDefaultConfig.controlHeight(size), Math.ceil(implicitContentHeight) + 4)
     background: ERectangle {
         id: backgroundRectangle
 
+        radius: 4
         anchors.fill: parent
         border.width: control.borderVisible ? 1 : 0
         color: EPaletteManager.BasePalette.transparent
@@ -51,10 +52,11 @@ CheckBox {
     contentItem: EText {
         font: control.font
         text: control.text
+        elide: Text.ElideRight
         horizontalAlignment: Text.AlignLeft
         verticalAlignment: Text.AlignVCenter
         leftPadding: control.indicator && !control.mirrored ? control.indicator.width + control.spacing : 0
-        rightPadding: control.indicator && control.mirrored ? control.indicator.width + control.spacing : 10
+        rightPadding: control.indicator && control.mirrored ? control.indicator.width + control.spacing : 0
         color: EPaletteManager.StatePalette.computeTextColor(
             EPaletteManager.createStateObject(this, EStyle.Color)
                 .setDark(ETheme.dark)

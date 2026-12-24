@@ -91,7 +91,7 @@ Item {
         const cache = new Map()
         const visiting = new Set()
         const cellPattern = /^(?:(?:'((?:[^']|'')+)'|([a-z_][a-z_0-9]*))!)?(\$?[a-z]+\$?\d+)/i
-        const area = new RegExp(cellPattern.source + "\\s*:\\s*(\\$?[a-z]+\\$?\\d+)", "i")
+        const area = new RegExp(cellPattern.source + "(?:\\s*:\\s*(\\$?[a-z]+\\$?\\d+))?(?=\\s*[,)])", "i")
         let budget = 20000
         function target(match, page) {
             const name = match[1] ? match[1].replace(/''/g, "'") : match[2]
@@ -168,8 +168,14 @@ Item {
                                 throw "#NUM!"
                             return Math.sqrt(value)
                         }
-                        const scale = Math.pow(10, digits)
-                        const rounded = Math.round(Math.abs(value) * scale) / scale
+                        function shift(n, places) {
+                            const parts = String(n).split("e")
+                            return Number(parts[0] + "e" + (Number(parts[1] || 0) + places))
+                        }
+                        const shifted = shift(Math.abs(value), digits)
+                        if (shifted >= 1e16)
+                            return value
+                        const rounded = shift(Math.round(shifted), -digits)
                         return value < 0 ? -rounded : rounded
                     }
                     const values = []
@@ -181,7 +187,7 @@ Item {
                         }
                         const sourceSheet = target(range, page)
                         const a = coordinates(addressOf(range[3]))
-                        const b = coordinates(addressOf(range[4]))
+                        const b = range[4] ? coordinates(addressOf(range[4])) : a
                         if (!a || !b)
                             throw "#REF!"
                         for (let r = Math.min(a.row, b.row); r <= Math.max(a.row, b.row); r++) {

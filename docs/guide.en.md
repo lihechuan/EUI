@@ -448,6 +448,10 @@ ESelect {
 
 `textRole` identifies the displayed label, and `valueRole` identifies the business value. Set `value` to select an option; `clear()` clears selection. An option with `disabled: true` cannot be selected.
 
+`ESelect` matches options by value on refresh. Give each option a stable, unique value in the field named by `valueRole` so the selection survives reordering. Assign a new object to `ESchemaForm.model` to load a different record. Calling `resetFields()` restores that record’s initial values and refreshes dependent options.
+
+`EInput` and `ETextArea` count Unicode code points in `wordCount` and enforce `maximumLength` in UTF-16 code units. For example, `😀` counts as one code point and takes two units. A read-only `EInput` hides its clear button by default. Set both `clearable: true` and `clearableWhenReadOnly: true` to allow clearing.
+
 `EDatePicker.value` uses `yyyy-MM-dd`. Restrict the range with `minDate` / `maxDate`; `disabledDate(date)` receives a JavaScript `Date`. Use `EDatePickerPanel` for an embedded date panel.
 
 With `ETimeSelect.editable` set to `true`, press Enter or move focus away to confirm a typed time. Only entries in `timeOptions()` are accepted. For example, with half-hour slots starting at `08:00`, entering `09:15` restores the previous value. The `format` property controls the label. Selected values use `HH:mm`.
@@ -816,6 +820,8 @@ ESpreadsheet {
 ```
 
 Use A1 cell addresses. To read a cell on another sheet, enter `=Sheet1!B1`. To sum a range, enter `=SUM(Sheet1!A1:A3)`. Enclose a sheet name containing spaces in single quotes, as in `=SUM('Q1 Orders'!B2:B8)`. Double any single quote within a sheet name. Formulas support arithmetic, parentheses, `SUM`, `AVERAGE`, `MIN`, `MAX`, `COUNT`, `PRODUCT`, `MEDIAN`, `ABS`, `SQRT` and `ROUND`. References also accept `$A$1`, `A$1` and `$A1`. For example, `=ROUND(MEDIAN(A1:A5), 2)` rounds the median to two decimal places. The second argument of `ROUND` must be an integer from -15 to 15. Negative values round to tens, hundreds and higher places. Circular references produce `#CYCLE!` and the evaluation budget produces `#LIMIT!` when exceeded.
+
+Aggregate functions ignore empty cells and nonnumeric text in references. If A1 is empty, A2 contains text and A3 contains 6, `=COUNT(A1:A3)` returns 1. `ROUND` rounds ties away from zero. For example, `=ROUND(-1.005, 2)` returns -1.01.
 
 **Format and platform support**
 

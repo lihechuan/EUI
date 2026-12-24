@@ -26,6 +26,7 @@ FormControls.ECheckBox {
     contentItem: EText {
         font: control.font
         text: control.text
+        elide: Text.ElideRight
         verticalAlignment: Text.AlignVCenter
         horizontalAlignment: Text.AlignHCenter
         color: control.checked && control.enabled

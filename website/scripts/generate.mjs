@@ -30,6 +30,7 @@ const editions = [
 const widgetDeclarations = JSON.parse(read('website/content/qtwidgets/components.json'))
 const development = JSON.parse(read('website/content/qtwidgets/development.json'))
 const usage = JSON.parse(read('website/content/development.json'))
+const highlightsVersion = '1.5.0'
 const developmentCount = Object.values(development.components).reduce((count, item) => count + item.count, 0)
 assert.deepEqual(Object.keys(usage).sort(), Object.keys(development.components).sort(), 'Check the development component descriptions')
 const screenshotVersion = read('docs/screenshots/README.md').match(/\((\d+\.\d+\.\d+)\/home-(?:zh|en)\.png\)/)?.[1]
@@ -48,7 +49,7 @@ const groups = [...catalog.matchAll(/\{sizeof\((\w+)\) \/ sizeof\(Entry\), "(\w+
 assert(groups.length && groups.every(group => group.items?.length), 'The Gallery catalog format has changed')
 const components = groups.flatMap(group => group.items.filter(item => !item.demo).map(item => ({ ...item, group })))
 assert.equal(new Set(components.map(item => item.name)).size, components.length, 'Duplicate Gallery component')
-const widgetAdditions = components.filter(item => item.introducedIn === version).map(item => item.name)
+const widgetAdditions = components.filter(item => item.introducedIn === highlightsVersion).map(item => item.name)
 const widgetUpdates = Object.keys(development.components).filter(name => !widgetAdditions.includes(name))
 assert.deepEqual(Object.keys(widgetDeclarations).sort(), components.map(item => item.name).sort(), 'Check the Widgets component snapshot')
 assert(widgetAdditions.every(name => development.components[name]), 'Check examples for newly introduced components')
@@ -125,8 +126,8 @@ function guidePages(language, edition, quickStart) {
     if (route === '/guide/gallery') {
       const updates = prefix + '/guide/development'
       const info = language === 'zh'
-        ? `[v${version} 新增组件与示例](${updates}) 介绍 ${widgetAdditions.length} 个新组件和 ${widgetUpdates.length} 项增强。[下载 Gallery](/versions#${edition.id})，浏览 ${components.length} 个组件页面。`
-        : `[Explore ${widgetAdditions.length} new components and ${widgetUpdates.length} enhancements in v${version}](${updates}). [Download the Gallery](/en/versions#${edition.id}) to browse all ${components.length} component pages.`
+        ? `[v${highlightsVersion} 新增组件与示例](${updates}) 介绍 ${widgetAdditions.length} 个新组件和 ${widgetUpdates.length} 项增强。[下载 Gallery](/versions#${edition.id})，浏览 ${components.length} 个组件页面。`
+        : `[Explore ${widgetAdditions.length} new components and ${widgetUpdates.length} enhancements in v${highlightsVersion}](${updates}). [Download the Gallery](/en/versions#${edition.id}) to browse all ${components.length} component pages.`
       body = body.replace(/^(# .+)$/m, `$1\n\n${info}`)
     }
     page(prefix + route, editionNavigation(language, edition.path, route) + body, source, meta)
@@ -143,8 +144,8 @@ function developmentPage(language, edition) {
   const orgChart = `${prefix}/components/EOrgChart`
   let body = editionNavigation(language, edition.path, route)
   body += zh
-    ? `# v${version} 新增组件与示例\n\n${edition.label} 新增 **${widgetAdditions.length} 个组件**和 ${developmentCount} 个交互示例，增强了 **${widgetUpdates.length} 个已有组件**。[下载 Gallery v${releases[edition.id]}](${prefix}/versions#${edition.id}) 或[从源码构建](${root}/guide/build)。\n\n`
-    : `# New components and examples in v${version}\n\n${edition.label} adds **${widgetAdditions.length} components** and ${developmentCount} interactive examples and enhances **${widgetUpdates.length} existing components**. [Download Gallery v${releases[edition.id]}](${prefix}/versions#${edition.id}) or [build from source](${root}/guide/build).\n\n`
+    ? `# v${highlightsVersion} 新增组件与示例\n\n${edition.label} 新增 **${widgetAdditions.length} 个组件**和 ${developmentCount} 个交互示例，增强了 **${widgetUpdates.length} 个已有组件**。[下载 Gallery v${releases[edition.id]}](${prefix}/versions#${edition.id}) 或[从源码构建](${root}/guide/build)。\n\n`
+    : `# New components and examples in v${highlightsVersion}\n\n${edition.label} adds **${widgetAdditions.length} components** and ${developmentCount} interactive examples and enhances **${widgetUpdates.length} existing components**. [Download Gallery v${releases[edition.id]}](${prefix}/versions#${edition.id}) or [build from source](${root}/guide/build).\n\n`
   if (widgets) {
     body += zh
       ? '下方组件名链接到 C++ 示例和公开声明。在本地运行示例时，请将父控件传给示例函数。可选模块决定 PDF、网页等功能是否可用。\n\n'
@@ -224,8 +225,8 @@ Qt Quick and PySide6 share the [QML API](${prefix}/components/) and [online QML 
 ${intro}
 
 ${chinese
-    ? `查看 [v${version} 新增的 ${widgetAdditions.length} 个组件和 ${widgetUpdates.length} 项增强](/guide/development)，或直接下载对应版本的 Gallery。`
-    : `[Explore the ${widgetAdditions.length} new components and ${widgetUpdates.length} enhancements in v${version}](/en/guide/development) or download the Gallery for your platform.`}
+    ? `查看 [v${highlightsVersion} 新增的 ${widgetAdditions.length} 个组件和 ${widgetUpdates.length} 项增强](/guide/development)，或直接下载对应版本的 Gallery。`
+    : `[Explore the ${widgetAdditions.length} new components and ${widgetUpdates.length} enhancements in v${highlightsVersion}](/en/guide/development) or download the Gallery for your platform.`}
 
 <nav class="version-jumps" aria-label="${heading}">${editions.map(({ id, label }) => `<a href="#${id}">${label.split(' / ')[1]}</a>`).join('')}</nav>
 
@@ -305,12 +306,12 @@ function changelogPage(language, edition) {
     ? '# 更新记录\n\n记录各版本的功能、修复和兼容性变化。'
     : '# Changelog\n\nFeatures, fixes, and compatibility changes for each version.'
   const prefix = chinese ? '' : '/en'
-  const implementation = `${path.posix.basename(edition.repository)} · ${label} · v${version}`
+  const implementation = `${path.posix.basename(edition.repository)} · ${label} · v${edition.version}`
   const download = `${chinese ? '下载发行版' : 'Download release'} v${releases[id]}`
   const updates = prefix + folder + '/guide/development'
   const highlights = chinese
-    ? `[查看 ${widgetAdditions.length} 个新组件和 ${widgetUpdates.length} 项增强的示例](${updates})`
-    : `[Explore examples for ${widgetAdditions.length} new components and ${widgetUpdates.length} enhancements](${updates})`
+    ? `[查看 v${highlightsVersion} 的 ${widgetAdditions.length} 个新组件和 ${widgetUpdates.length} 项增强的示例](${updates})`
+    : `[Explore examples for ${widgetAdditions.length} new components and ${widgetUpdates.length} enhancements in v${highlightsVersion}](${updates})`
   const body = editionNavigation(language, folder, '/changelog') + introduction + `\n\n**${implementation}**　[${download}](${prefix}/versions#${id})\n\n${highlights}\n\n` + entries.join('\n\n')
   const meta = { titleTemplate: `${label} | EUI` }
   if (revision) meta.sourceUrl = `${edition.repository}/blob/${revision}/CHANGELOG.md`
@@ -528,8 +529,8 @@ function componentIndex(language, widgets) {
   }
   const guide = prefix + (widgets ? '/qtwidgets' : '') + '/guide/development'
   index += chinese
-    ? `[查看 v${version} 新增组件、示例和适用范围](${guide})\n\n`
-    : `[Explore new components, examples and limitations in v${version}](${guide})\n\n`
+    ? `[查看 v${highlightsVersion} 新增组件、示例和适用范围](${guide})\n\n`
+    : `[Explore new components, examples and limitations in v${highlightsVersion}](${guide})\n\n`
   for (const group of groups) {
     const items = group.items.filter(item => !item.demo)
     index += `## ${group[language]} <span class="group-count">${items.length}</span> {#${group.id}}\n\n<div class="component-links">\n`
@@ -537,7 +538,7 @@ function componentIndex(language, widgets) {
       const declaration = widgets && !development.components[item.name] && widgetDeclarations[item.name]
       const href = declaration ? `${widgetsRevision}/${declaration}` : `./${item.name}.html`
       const id = widgets ? ` id="${item.name}"` : ''
-      const badge = item.introducedIn === version ? (chinese ? ' · 新增' : ' · New') : ''
+      const badge = item.introducedIn === (widgets ? widgetsSource.version : version) ? (chinese ? ' · 新增' : ' · New') : ''
       index += `<a${id} href="${href}"><span>${item.name}</span><small>${escape(item[language])}${badge}</small></a>\n`
     }
     index += '</div>\n\n'
@@ -554,8 +555,8 @@ function widgetPage(item, language, data) {
   const code = source => '```cpp\n' + source + '\n```\n\n'
   let text = `# ${name} · ${item[language]}\n\n`
   text += chinese
-    ? `**v${version}** · [Qt Widgets 目录](./#${name}) · [C++ 头文件](${declaration}) · [QML 示例](${prefix}/components/${name})\n\n${usage[name][language]}\n\n## C++ 示例\n\n`
-    : `**v${version}** · [Qt Widgets index](./#${name}) · [C++ header](${declaration}) · [QML examples](${prefix}/components/${name})\n\n${usage[name][language]}\n\n## C++ example\n\n`
+    ? `**v${widgetsSource.version}** · [Qt Widgets 目录](./#${name}) · [C++ 头文件](${declaration}) · [QML 示例](${prefix}/components/${name})\n\n${usage[name][language]}\n\n## C++ 示例\n\n`
+    : `**v${widgetsSource.version}** · [Qt Widgets index](./#${name}) · [C++ header](${declaration}) · [QML examples](${prefix}/components/${name})\n\n${usage[name][language]}\n\n## C++ example\n\n`
   text += code(development.includes + '\n\nusing namespace EUI;\n\n' + data.example)
   text += chinese
     ? '在已有的 QWidget 父控件中调用该函数。'
@@ -582,10 +583,10 @@ function componentPage(item, language) {
   const target = native ? item.name : '#' + item.name
   text += `<div class="component-meta">\n\n\`import EUI 1.0\`\n\n[${chinese ? 'Qt Widgets 版' : 'Qt Widgets edition'}](${prefix}/qtwidgets/components/${target})\n\n</div>\n\n`
   if (native) {
-    const added = item.introducedIn === version
+    const added = item.introducedIn === highlightsVersion
     text += chinese
-      ? `[v${version} ${added ? '新增组件' : '功能增强'}](${prefix}/guide/development) · [下载 Gallery](${prefix}/versions)\n\n`
-      : `[${added ? 'New' : 'Enhanced'} in v${version}](${prefix}/guide/development) · [Download the Gallery](${prefix}/versions)\n\n`
+      ? `[v${highlightsVersion} ${added ? '新增组件' : '功能增强'}](${prefix}/guide/development) · [下载 Gallery](${prefix}/versions)\n\n`
+      : `[${added ? 'New' : 'Enhanced'} in v${highlightsVersion}](${prefix}/guide/development) · [Download the Gallery](${prefix}/versions)\n\n`
   }
   if (usage[item.name]) text += usage[item.name][language] + '\n\n'
   if (item.name === 'EForm') text += formNote(language, prefix)
@@ -790,6 +791,6 @@ cmake --build build/local --target example --parallel
   }
 }
 
-write('site.json', JSON.stringify({ version, pythonVersion, editions, releases, screenshotVersion, groups, development: Object.keys(usage), additionCount: widgetAdditions.length, componentCount: components.length, exampleCount, missingExamples }, null, 2))
+write('site.json', JSON.stringify({ version, highlightsVersion, pythonVersion, editions, releases, screenshotVersion, groups, development: Object.keys(usage), additionCount: widgetAdditions.length, componentCount: components.length, exampleCount, missingExamples }, null, 2))
 console.log(`Generated EUI ${version}: ${components.length} component pages per language, ${exampleCount} examples, ${guideNames.length} shared guide chapters.`)
 if (missingExamples.length) console.log(`Source links provided for components without standalone snippets: ${missingExamples.join(', ')}`)

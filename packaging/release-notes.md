@@ -1,5 +1,7 @@
-1. Add 52 components for dynamic forms, spreadsheets, document editing, Gantt charts, maps and desktop workspaces.
-2. Add gradients to the color picker and text, animate statistic values and arrange floating buttons along an arc.
-3. Support merged DOCX table cells, PDF export, cross-sheet formulas and EAN-13, EAN-8 and UPC-A barcodes.
-4. Add 264 Gallery examples and update the Chinese and English component and API documentation.
-5. Fix blank print previews and incorrect double-click detection in the online QML examples.
+1. Improve text sizing, contrast and alignment in buttons, tags, form fields and menus.
+2. Keep page numbers readable in narrow layouts and synchronize table pagination after filtering.
+3. Preserve selections when options change and refresh dependent fields when a form resets.
+4. Respect read-only, disabled and loading states during mouse and keyboard input.
+5. Ignore stale responses and fix duplicate close callbacks, blank content and lost focus when reopening dialogs or drawers.
+6. Fix spreadsheet rounding, blank and text references, and pivot table column name conflicts.
+7. Load only the editors each filter row needs and update the bilingual API reference.

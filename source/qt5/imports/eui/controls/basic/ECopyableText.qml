@@ -12,16 +12,11 @@ TextEdit {
 
     focus: false
     readOnly: true
+    color: textColor
     selectByMouse: true
     wrapMode: Text.WrapAnywhere
     renderType: Text.QtRendering
     selectionColor: EPaletteManager.BasePalette.blue
     selectedTextColor: EPaletteManager.BasePalette.white
-    color: EPaletteManager.StatePalette.computeEffectiveTextColor(
-        EPaletteManager.createStateObject(this, EStyle.Color)
-            .setDark(ETheme.dark)
-            .setEnabled(control.enabled)
-            .setPlain(true)
-            .setColor(textColor)
-    )
+    font.pixelSize: EDefaultConfig.controlFontPixelSize(EStyle.Medium)
 }

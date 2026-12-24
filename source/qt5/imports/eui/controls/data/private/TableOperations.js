@@ -108,9 +108,7 @@ function apply(owner, rows, action, record) {
         owner.redoStack = []
     }
     const position = owner.scrollTop
-    owner.internalMutation = true
-    owner.model = rows
-    owner.internalMutation = false
+    owner.applyRows(rows)
     owner.emitRowEvent("dataChange", [rows, action])
     owner.setScrollTop(position)
 }
@@ -580,6 +578,8 @@ function validate(owner, records) {
         })
     })
     return Promise.all(tasks).then(function(results) {
+        if (!owner)
+            return false
         owner.validating = false
         if (revision !== owner.modelRevision)
             return false
@@ -587,6 +587,8 @@ function validate(owner, records) {
         owner.emitRowEvent("validationFinished", [owner.validationErrors.length === 0, owner.validationErrors])
         return owner.validationErrors.length === 0
     }, function(error) {
+        if (!owner)
+            return false
         owner.validating = false
         owner.operationFailed("validate", String(error))
         return false
@@ -652,15 +654,31 @@ function pivot(owner, rowFields, columnField, valueField, method) {
             cells.set(column, [])
         cells.get(column).push(record)
     })
+    const columns = rowFields.map(function(prop) { return {prop: prop, label: prop} })
+    const reserved = new Set(rowFields.map(function(prop) { return String(prop).split(".")[0] }))
+    const props = new Map()
+    let next = 1
+    columnValues.forEach(function(label) {
+        let prop = label
+        if (!prop || prop.indexOf(".") >= 0 || reserved.has(prop)
+                || ["__proto__", "constructor", "prototype"].indexOf(prop) >= 0) {
+            do {
+                prop = "pivot" + next++
+            } while (reserved.has(prop) || columnValues.indexOf(prop) >= 0)
+        }
+        props.set(label, prop)
+        columns.push({prop: prop, label: label})
+    })
     const rows = []
     groups.forEach(function(group) {
         const row = {}
         rowFields.forEach(function(prop) { setValue(row, prop, Logic.valueAt(group.record, prop)) })
-        group.cells.forEach(function(records, column) { row[column] = aggregate(records, valueField, method || "sum") })
+        group.cells.forEach(function(records, column) {
+            row[props.get(column)] = aggregate(records, valueField, method || "sum")
+        })
         rows.push(row)
     })
-    return {rows: rows, columns: rowFields.map(function(prop) { return {prop: prop, label: prop} })
-        .concat(columnValues.map(function(value) { return {prop: value, label: value} }))}
+    return {rows: rows, columns: columns}
 }
 
 function fillArea(owner, source) {
@@ -797,12 +815,14 @@ function importText(owner, text, options, workbook) {
     })
 }
 
-function query(owner, params) {
+function query(owner, params, loading) {
     const config = owner.proxyConfig || {}
     if (typeof config.query !== "function")
         return Promise.resolve(false)
     const generation = ++owner.queryRevision
-    owner.loading = true
+    loading.when = true
+    if (generation !== owner.queryRevision)
+        return Promise.resolve(false)
     owner.queryError = ""
     const context = Object.assign({
         page: owner.currentPage,
@@ -825,19 +845,26 @@ function query(owner, params) {
         const records = EDataUtils.isArray(result) ? result : result && (result.rows || result.data)
         if (!EDataUtils.isArray(records))
             throw new Error("The data proxy must return an array or {rows, total}")
-        owner.loading = false
+        loading.when = false
+        if (generation !== owner.queryRevision)
+            return false
         apply(owner, records, "query", false)
+        if (generation !== owner.queryRevision)
+            return false
         owner.sourceRows = clone(records)
         owner.undoStack = []
         owner.redoStack = []
         owner.total = EDataUtils.isArray(result) || result.total === undefined
             ? records.length : Math.max(0, Number(result.total) || 0)
+        if (generation !== owner.queryRevision)
+            return false
         owner.emitRowEvent("queryCompleted", [result])
         return true
     }).catch(function(error) {
+        if (generation === owner.queryRevision)
+            loading.when = false
         if (generation === owner.queryRevision) {
-            owner.loading = false
-            owner.queryError = String(error.message || error)
+            owner.queryError = String(error && error.message || error)
             owner.operationFailed("query", owner.queryError)
         }
         return false

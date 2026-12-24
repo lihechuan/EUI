@@ -262,6 +262,7 @@ FormControls.EInput {
     readOnly: true
     clearable: true
     prefixIcon: EIcons.CLOCK
+    clearableWhenReadOnly: true
     Keys.priority: Keys.BeforeItem
     implicitWidth: isRange ? 320 : 220
     text: Array.isArray(value) ? value.map(displayValue).join(rangeSeparator) : displayValue(value)

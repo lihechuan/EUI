@@ -208,23 +208,6 @@ Item {
         return true
     }
 
-    function syncFromModel(force) {
-        if (!form || !form.model || prop.length === 0 || !field)
-            return false
-        if (internal.modelInitialized && !force)
-            return false
-        const value = form.modelValue(prop)
-        const propertyName = valueProperty()
-        if (value === undefined || propertyName.length === 0)
-            return false
-        internal.syncingModel = true
-        field[propertyName] = snapshotValue(value)
-        internal.syncingModel = false
-        internal.modelInitialized = true
-        captureInitialValue(value)
-        return true
-    }
-
     function effectiveRules() {
         let result = []
         if (form && typeof form.rulesFor === "function")
@@ -239,6 +222,24 @@ Item {
                 return control.validator(value, control.field)
             }})
         return result
+    }
+
+    function syncFromModel(force, preserveInitial) {
+        if (!form || prop.length === 0 || !field || (!form.model && !("modelValue" in field)))
+            return false
+        if (internal.modelInitialized && !force)
+            return false
+        const value = form.modelValue(prop)
+        const propertyName = valueProperty()
+        if (propertyName.length === 0 || (value === undefined && propertyName !== "modelValue"))
+            return false
+        internal.syncingModel = true
+        field[propertyName] = snapshotValue(value)
+        internal.syncingModel = false
+        internal.modelInitialized = true
+        if (!preserveInitial || !internal.initialValueCaptured)
+            captureInitialValue(value)
+        return true
     }
 
     function normalizedResult(result, rule) {
@@ -492,14 +493,6 @@ Item {
             validationMessage = error
         }
     }
-    Component.onCompleted: {
-        internal.completed = true
-        internal.previousFieldFocus = fieldFocused
-        Qt.callLater(function() {
-            if (control && !control.syncFromModel())
-                control.captureInitialValue()
-        })
-    }
     onFieldFocusedChanged: {
         if (internal.completed && internal.previousFieldFocus && !fieldFocused
                 && effectiveValidateEvent && hasRuleForTrigger("blur")) scheduleValidation("blur")
@@ -511,15 +504,23 @@ Item {
                 && effectiveValidateEvent && (validateOnChange || hasRuleForTrigger("change")))
             scheduleValidation("change")
     }
+    Component.onCompleted: {
+        internal.completed = true
+        internal.previousFieldFocus = fieldFocused
+        Qt.callLater(function() {
+            if (control && !internal.initialValueCaptured && !control.syncFromModel())
+                control.captureInitialValue()
+        })
+    }
     onFieldChanged: {
         internal.initialValueCaptured = false
         internal.modelInitialized = false
         internal.previousFieldFocus = fieldFocused
         if (internal.completed)
             Qt.callLater(function() {
-            if (control && !control.syncFromModel())
-                control.captureInitialValue()
-        })
+                if (control && !internal.initialValueCaptured && !control.syncFromModel())
+                    control.captureInitialValue()
+            })
     }
 
     QtObject {

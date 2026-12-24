@@ -68,7 +68,7 @@ Control {
             return
         const page = Math.max(1, Math.min(pageCount, currentPage))
         if (page !== currentPage)
-            currentPage = page
+            EValueUtils.setCurrentPage(control, page)
     }
 
     function setPage(page) {
@@ -78,7 +78,7 @@ Control {
         const next = Math.max(1, Math.min(pageCount, Math.floor(value)))
         if (next === currentPage)
             return false
-        currentPage = next
+        EValueUtils.setCurrentPage(control, next)
         currentChange(next)
         changed(currentPage, effectivePageSize)
         return true
@@ -93,7 +93,7 @@ Control {
             || requested === pageSize)
             return false
         const previous = currentPage
-        pageSize = requested
+        EValueUtils.setPageSize(control, requested)
         normalizePage()
         sizeChange(effectivePageSize)
         if (currentPage !== previous)
@@ -103,8 +103,9 @@ Control {
     }
 
     visible: !hideOnSinglePage || pageCount > 1
-    implicitHeight: EDefaultConfig.controlHeight(size)
-    implicitWidth: leftButtons.implicitWidth + rightButtons.implicitWidth + (rightItems.length > 0 ? 16 : 0)
+    font.pixelSize: EDefaultConfig.controlFontPixelSize(size)
+    implicitWidth: internal.fullWidth + leftPadding + rightPadding
+    implicitHeight: Math.max(EDefaultConfig.controlHeight(size), Math.ceil(metrics.height) + 4)
     contentItem: Item {
         Row {
             id: leftButtons
@@ -122,7 +123,7 @@ Control {
 
             spacing: 6
             objectName: "paginationRight"
-            x: Math.max(leftButtons.width + 16, parent.width - width)
+            x: Math.max(leftButtons.width > 0 ? leftButtons.width + 16 : 0, parent.width - width)
 
             Repeater {
                 delegate: layoutPart
@@ -138,10 +139,72 @@ Control {
         normalizePage()
     }
 
+    FontMetrics {
+        id: metrics
+
+        font.bold: true
+        font.family: control.font.family
+        font.pixelSize: control.font.pixelSize
+    }
     QtObject {
         id: internal
 
         property bool completed: false
+
+        readonly property real fullWidth: partsWidth([])
+        readonly property real withoutJumper: partsWidth(["jumper"])
+        readonly property real withoutSizes: partsWidth(["jumper", "sizes"])
+        readonly property bool compact: control.availableWidth < buttonsWidth
+        readonly property real pageLimit: compactSpace - actionLimit * directions
+        readonly property real buttonsWidth: partsWidth(["jumper", "sizes", "total"])
+        readonly property real compactSpace: Math.max(0, control.availableWidth
+            - partsWidth(["total", "sizes", "jumper"], true))
+        readonly property int directions: control.layoutItems.filter(function(part) {
+            return part === "next" || part === "prev"
+        }).length
+        readonly property bool arrowsOnly: compact && (buttonWidth(control.prevText) > actionLimit
+            || buttonWidth(control.nextText) > actionLimit)
+        readonly property real actionLimit: {
+            const page = control.layoutItems.indexOf("pager") < 0 ? 0 : buttonWidth(String(control.currentPage))
+            return Math.max(Math.min(20, Math.floor(compactSpace / 4)),
+                Math.floor((compactSpace - page) / Math.max(1, directions)))
+        }
+
+        function buttonWidth(text) {
+            return Math.max(32, Math.ceil(metrics.advanceWidth(text)) + 8)
+        }
+
+        function partsWidth(skip, spacingOnly) {
+            const left = rowWidth(leftButtons, skip, spacingOnly)
+            const right = rowWidth(rightButtons, skip, spacingOnly)
+            return Math.max(0, left) + Math.max(0, right) + (left >= 0 && right >= 0 ? 16 : 0)
+        }
+
+        function showPart(part) {
+            if (part === "total" && !control.showTotal)
+                return false
+            if (part === "jumper")
+                return control.availableWidth >= fullWidth
+            if (part === "sizes")
+                return control.availableWidth >= withoutJumper
+            return part !== "total" || control.availableWidth >= withoutSizes
+        }
+
+        function rowWidth(row, skip, spacingOnly) {
+            let width = -row.spacing
+            for (let index = 0; index < row.children.length; ++index) {
+                const item = row.children[index]
+                if (!item.part || skip.indexOf(item.part) >= 0 || (item.part === "total" && !control.showTotal))
+                    continue
+                width += row.spacing
+                if (item.part === "prev" || item.part === "next" || item.part === "pager") {
+                    if (!spacingOnly && item.item)
+                        width += item.item.fullWidth
+                } else
+                    width += item.width
+            }
+            return width
+        }
     }
     Item {
         id: customContent
@@ -155,10 +218,10 @@ Control {
             readonly property string part: modelData
 
             height: control.implicitHeight
-            visible: part !== "total" || control.showTotal
+            visible: internal.showPart(part)
             sourceComponent: part === "total" ? totalPart : part === "sizes" ? sizePart
-                : part === "prev" ? previousPart : part === "pager" ? pagerPart
-                : part === "next" ? nextPart : part === "jumper" ? jumpPart : slotPart
+                : part === "prev" || part === "next" ? directionPart
+                : part === "pager" ? pagerPart : part === "jumper" ? jumpPart : slotPart
         }
     }
     Component {
@@ -178,52 +241,63 @@ Control {
         }
     }
     Component {
-        id: previousPart
+        id: directionPart
 
         EButton {
-            implicitWidth: 32
+            readonly property bool previous: parent && parent.part === "prev"
+            readonly property real fullWidth: internal.buttonWidth(label || glyph)
+            readonly property string label: previous ? control.prevText : control.nextText
+            readonly property string glyph: EControlConfig.textFor(control,
+                previous ? "PreviousGlyph" : "NextGlyph", control.localizedTexts)
+
             size: control.size
-            enabled: control.currentPage > 1
-            objectName: "paginationPrevious"
             textButton: !control.buttonBackground
-            Accessible.name: control ? EControlConfig.textFor(control, "PreviousPage", control.localizedTexts) : ""
-            text: control ? control.prevText || EControlConfig.textFor(control, "PreviousGlyph", control.localizedTexts) : ""
+            font.pixelSize: control.font.pixelSize
+            text: label && !internal.arrowsOnly ? label : glyph
+            objectName: previous ? "paginationPrevious" : "paginationNext"
+            implicitWidth: text === glyph ? internal.buttonWidth(glyph) : fullWidth
+            enabled: previous ? control.currentPage > 1 : control.currentPage < control.pageCount
+            width: internal.compact ? Math.min(implicitWidth, internal.actionLimit) : implicitWidth
+            Accessible.name: label || EControlConfig.textFor(control,
+                previous ? "PreviousPage" : "NextPage", control.localizedTexts)
 
-            onClicked: control.previous()
-        }
-    }
-    Component {
-        id: nextPart
-
-        EButton {
-            implicitWidth: 32
-            size: control.size
-            objectName: "paginationNext"
-            textButton: !control.buttonBackground
-            enabled: control.currentPage < control.pageCount
-            Accessible.name: control ? EControlConfig.textFor(control, "NextPage", control.localizedTexts) : ""
-            text: control ? control.nextText || EControlConfig.textFor(control, "NextGlyph", control.localizedTexts) : ""
-
-            onClicked: control.next()
+            onClicked: previous ? control.previous() : control.next()
         }
     }
     Component {
         id: pagerPart
 
         Row {
+            id: pageRow
+
+            readonly property real fullWidth: {
+                let width = 0
+                for (let i = 0; i < children.length; ++i) {
+                    if (children[i] !== pageItems)
+                        width += children[i].implicitWidth + spacing
+                }
+                return Math.max(0, width - spacing)
+            }
+
             spacing: 6
 
             Repeater {
+                id: pageItems
+
                 model: control.pages
 
                 EButton {
-                    implicitWidth: 32
                     size: control.size
                     enabled: modelData > 0
+                    implicitWidth: internal.buttonWidth(text)
+                    visible: !internal.compact || modelData === control.currentPage
                     textButton: !control.buttonBackground && modelData !== control.currentPage
                     styleType: modelData === control.currentPage ? EStyle.Primary : EStyle.Default
+                    width: internal.compact ? Math.min(implicitWidth, internal.pageLimit) : implicitWidth
                     text: modelData === 0 && control ? EControlConfig.textFor(control, "EllipsisGlyph", control.localizedTexts)
                         : String(modelData)
+                    font.pixelSize: width >= implicitWidth ? control.font.pixelSize
+                        : Math.max(10, Math.floor(control.font.pixelSize * (width - 8) / (implicitWidth - 8)))
 
                     onClicked: control.setPage(modelData)
                 }
@@ -234,11 +308,12 @@ Control {
         id: sizePart
 
         ESelect {
-            width: 108
             size: control.size
             model: control.pageSizes
             objectName: "paginationSizes"
+            font.pixelSize: control.font.pixelSize
             currentIndex: Array.isArray(control.pageSizes) ? control.pageSizes.indexOf(control.pageSize) : -1
+            width: Math.max(108, Math.ceil(metrics.advanceWidth(currentText)) + leftPadding + rightPadding + 4)
 
             onActivated: function(index) {
                 control.setPageSize(control.pageSizes[index])
@@ -250,12 +325,13 @@ Control {
 
         ESpinBox {
             from: 1
-            width: 116
             editable: true
             size: control.size
             to: control.pageCount
             value: control.currentPage
             objectName: "paginationJumper"
+            font.pixelSize: control.font.pixelSize
+            width: Math.max(116, Math.ceil(metrics.advanceWidth(String(control.pageCount))) + leftPadding + rightPadding + 4)
 
             onValueModified: control.setPage(value)
         }

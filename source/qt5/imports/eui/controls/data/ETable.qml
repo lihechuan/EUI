@@ -5,6 +5,7 @@ import "private/TableLogic.js" as Logic
 import "private/TableOperations.js" as Operations
 import "../config/EControlConfig.js" as EControlConfig
 import QtQuick 2.15
+import QtQml 2.15
 import QtQuick.Controls 2.15
 
 Control {
@@ -378,6 +379,12 @@ Control {
 
     function columnFixed(column) {
         return column.fixed === true || column.fixed === "left" || column.fixed === "right"
+    }
+
+    function applyRows(rows) {
+        internalMutation = true
+        EValueUtils.setControlModel(control, rows)
+        internalMutation = false
     }
 
     function replaceCells(query, replacement, options) {
@@ -1126,19 +1133,23 @@ Control {
         if (action === "query" || action === "reload") {
             if (action === "reload") {
                 resettingPage = true
-                currentPage = 1
+                EValueUtils.setCurrentPage(control, 1)
                 resettingPage = false
             }
-            return Operations.query(control, params)
+            return Operations.query(control, params, proxyLoading)
         }
         const callback = proxyConfig[action]
         if (typeof callback !== "function")
             return Promise.resolve(false)
         const revision = modelRevision
+        let generation = queryRevision
         return validate().then(function(valid) {
-            if (!valid)
+            if (!control || !valid || generation !== queryRevision || revision !== modelRevision)
                 return false
-            loading = true
+            generation = ++queryRevision
+            proxyLoading.when = true
+            if (!control || generation !== queryRevision)
+                return false
             const context = {
                 table: control,
                 records: getRecordset(),
@@ -1146,20 +1157,21 @@ Control {
                 form: queryForm
             }
             return Promise.resolve(callback(context)).then(function(result) {
-                loading = false
-                if (result === false)
+                if (!control || generation !== queryRevision)
+                    return false
+                proxyLoading.when = false
+                if (result === false || generation !== queryRevision)
                     return false
                 if (revision === modelRevision)
                     resetSource()
                 return true
-            }, function(error) {
-                loading = false
-                operationFailed(action, String(error))
-                return false
             })
         }).catch(function(error) {
-            loading = false
-            operationFailed(action, String(error.message || error))
+            if (control && generation === queryRevision) {
+                proxyLoading.when = false
+                if (generation === queryRevision)
+                    operationFailed(action, String(error && error.message || error))
+            }
             return false
         })
     }
@@ -1517,8 +1529,12 @@ Control {
         loads.reset()
         lazyChildren = ({})
     }
-    onEffectiveTotalChanged: if (currentPage > pageCount)
-        currentPage = pageCount
+    onProxyConfigChanged: {
+        ++queryRevision
+        proxyLoading.when = false
+    }
+    onPageCountChanged: if (currentPage > pageCount)
+        EValueUtils.setCurrentPage(control, pageCount)
     onSortChange: if (typeof proxyConfig.query === "function" && proxyConfig.remoteSort !== false)
         commitProxy("reload")
     onCurrentRowChanged: {
@@ -1527,18 +1543,18 @@ Control {
     }
     onFilterChange: if (typeof proxyConfig.query === "function" && proxyConfig.remoteFilter !== false)
         commitProxy("reload")
-    onPageSizeChanged: {
-        if (currentPage !== 1)
-            currentPage = 1
-        else if (pagination && typeof proxyConfig.query === "function")
-            commitProxy("query")
-    }
     onPreserveExpandedContentChanged: {
         if (!preserveExpandedContent)
             Qt.callLater(function() {
                 if (!control.preserveExpandedContent)
                     control.clearPreservedExpansions()
             })
+    }
+    onPageSizeChanged: {
+        if (currentPage !== 1)
+            EValueUtils.setCurrentPage(control, 1)
+        else if (pagination && typeof proxyConfig.query === "function")
+            commitProxy("query")
     }
     Component.onCompleted: {
         if (layoutKey)
@@ -1549,6 +1565,11 @@ Control {
             sort(defaultSort.prop, defaultSort.order)
     }
     onCurrentPageChanged: {
+        if (pagination && (currentPage < 1 || (currentPage > pageCount
+            && (typeof proxyConfig.query !== "function" || total > 0)))) {
+            EValueUtils.setCurrentPage(control, Math.max(1, Math.min(pageCount, currentPage)))
+            return
+        }
         cellArea = null
         cellAreas = []
         cancelEdit()
@@ -1561,7 +1582,7 @@ Control {
         loads.reset()
         if (!internalMutation) {
             ++queryRevision
-            loading = false
+            proxyLoading.when = false
             cancelEdit()
             cellArea = null
             cellAreas = []
@@ -1581,6 +1602,15 @@ Control {
         }
     }
 
+    Binding {
+        id: proxyLoading
+
+        value: true
+        when: false
+        target: control
+        property: "loading"
+        restoreMode: Binding.RestoreBindingOrValue
+    }
     Private.LazyRequests {
         id: loads
 
@@ -1716,6 +1746,7 @@ Control {
     Loader {
         active: control.pagination
         x: control.leftPadding + 8
+        width: Math.max(0, control.availableWidth - 16)
         y: control.height - control.bottomPadding - control.pagerHeight + 6
         sourceComponent: EPagination {
             pageSize: control.pageSize
@@ -1726,8 +1757,8 @@ Control {
             pagerCount: control.width < 640 ? 5 : 7
             layout: control.width >= 640 ? "total, sizes, prev, pager, next, jumper" : "total, prev, pager, next"
 
-            onSizeChange: control.pageSize = pageSize
-            onCurrentChange: control.currentPage = currentPage
+            onCurrentChange: function(page) { EValueUtils.setCurrentPage(control, page) }
+            onSizeChange: function(pageSize) { EValueUtils.setPageSize(control, pageSize) }
         }
     }
     ELoading {

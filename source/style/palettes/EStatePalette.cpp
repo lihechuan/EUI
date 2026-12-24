@@ -2,6 +2,7 @@
 #include "EStatePalette.h"
 #include "enum/EPalette.h"
 #include "EPaletteManager.h"
+#include "utils/ColorUtils.h"
 #include "enum/EValidationState.h"
 
 namespace
@@ -9,6 +10,12 @@ namespace
 bool hasCustomColor(const QColor &color)
 {
     return color.isValid() && color.alpha() > 0;
+}
+
+QColor accentText(const QColor &seed, bool dark, bool pressed)
+{
+    return dark ? ColorUtils::lighten(seed, pressed ? 0.28 : 0.12)
+                : ColorUtils::darken(seed, pressed ? 0.46 : 0.38);
 }
 }
 
@@ -99,6 +106,11 @@ QColor EStatePalette::computeEffectiveTextColor(EComponentStateObject *state)
         return QColor();
 
     return resolveTextColor(state, state->componentStyle(), state->color());
+}
+
+QColor EStatePalette::readableForeground(const QColor &background) const
+{
+    return ColorUtils::readableForeground(background, QColor(EPalette::Base::White), QColor(EPalette::Base::Black));
 }
 
 QColor EStatePalette::defaultTextColor(EComponentStateObject *state)
@@ -221,22 +233,18 @@ QColor EStatePalette::resolveTextColor(const EComponentStateObject *state, int s
     const bool semantic                    = custom || style != static_cast<int>(EStyle::Component::Default);
 
     if (!semantic)
-    {
-        if (componentInteraction == Interaction::Disabled)
-            return tokens.textDisabled;
-        if (componentInteraction == Interaction::Hovered || componentInteraction == Interaction::Pressed)
-            return theme->fetchColorForStyle(static_cast<int>(EStyle::Component::Primary));
-        return tokens.textRegular;
-    }
+        return resolveDefaultColor(state, componentInteraction, Role::Foreground);
 
-    const EColorScale scale =
-        custom ? theme->scaleForColor(color, state->dark()) : theme->scaleForStyle(style, state->dark());
     const bool filled = componentVariant == Variant::Solid ||
                         ((componentVariant == Variant::Plain) && componentInteraction != Interaction::Normal &&
                          componentInteraction != Interaction::Disabled);
     if (filled)
         return tokens.onDark;
+    if (!custom && componentInteraction != Interaction::Disabled)
+        return accentText(theme->seedForStyle(style), state->dark(), componentInteraction == Interaction::Pressed);
 
+    const EColorScale scale =
+        custom ? theme->scaleForColor(color, state->dark()) : theme->scaleForStyle(style, state->dark());
     return scale.tone(toneFor(componentVariant, componentInteraction, Role::Foreground));
 }
 
@@ -269,7 +277,7 @@ QColor EStatePalette::resolveDefaultColor(const EComponentStateObject *state,
         if (componentInteraction == Interaction::Disabled)
             return tokens.textDisabled;
         if (componentInteraction == Interaction::Hovered || componentInteraction == Interaction::Pressed)
-            return primary.tone(EColorTone::Base);
+            return accentText(primary.tone(EColorTone::Base), state->dark(), componentInteraction == Interaction::Pressed);
         return tokens.textRegular;
     }
 

@@ -77,6 +77,7 @@ EInput {
 
     readOnly: true
     implicitWidth: 260
+    clearableWhenReadOnly: true
     Keys.priority: Keys.BeforeItem
     suffixIcon: EIcons.CHEVRON_DOWN
     text: cell(currentRow, labelRole)

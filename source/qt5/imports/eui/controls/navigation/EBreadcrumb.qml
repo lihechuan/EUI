@@ -17,8 +17,8 @@ Control {
     signal clicked(int index, var item)
 
     padding: 0
-    implicitHeight: 32
     implicitWidth: crumbs.implicitWidth
+    implicitHeight: Math.max(32, crumbs.implicitHeight)
     contentItem: Row {
         id: crumbs
 
@@ -33,8 +33,10 @@ Control {
                 readonly property string label: typeof entry === "string" ? entry : String(entry.text || "")
 
                 spacing: 8
+                anchors.verticalCenter: parent.verticalCenter
 
                 Loader {
+                    anchors.verticalCenter: parent.verticalCenter
                     sourceComponent: entry.contentComponent || null
                 }
                 ETextButton {
@@ -45,12 +47,12 @@ Control {
                     font: control.font
                     enabled: !entry.disabled
                     Accessible.role: Accessible.Link
+                    anchors.verticalCenter: parent.verticalCenter
                     visible: (!last || control.clickableLast) && !entry.contentComponent
 
                     onClicked: control.clicked(index, modelData)
                 }
                 EText {
-                    height: 32
                     text: label
                     font: control.font
                     verticalAlignment: Text.AlignVCenter

@@ -100,7 +100,7 @@ EDatePickerPanel {
                 text: Qt.formatDate(new Date(control.year, control.month, 1), "yyyy-MM")
             }
             ESelect {
-                currentIndex: 100
+                value: model[100]
                 width: Math.max(80, parent.width - 228)
                 visible: control.controllerType === "select"
                 model: {
@@ -111,7 +111,7 @@ EDatePickerPanel {
                     return years
                 }
 
-                onActivated: control.year += index - 100
+                onActivated: function(index) { control.year += index - 100 }
             }
             ESelect {
                 width: 96
@@ -127,7 +127,7 @@ EDatePickerPanel {
                     return months
                 }
 
-                onActivated: control.month = index
+                onActivated: function(index) { control.month = index }
             }
             EButton {
                 implicitWidth: 36

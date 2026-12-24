@@ -82,6 +82,7 @@ EInput {
     readOnly: true
     clearable: true
     implicitWidth: 320
+    clearableWhenReadOnly: true
     placeholderText: dialogTitle
     text: selectedUrls.map(function(url) { return pickerFiles.filePath(String(url)) }).join("; ")
     appendComponent: ETextButton {

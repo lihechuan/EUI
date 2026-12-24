@@ -189,6 +189,30 @@ TestCase {
         compare(filter.rules[1].rules.length, 2)
     }
 
+    function test_filterEditors() {
+        const filter = createTemporaryObject(query, testCase, {width: 480, height: 200})
+        verify(filter.addGroup("or"))
+        verify(filter.addRule("price", "greater", 8, [0]))
+        const list = filter.contentItem
+        tryVerify(function() { return !!list.itemAtIndex(2) })
+        function editors(item) {
+            if (item instanceof ESelect)
+                return [item]
+            let result = []
+            for (let i = 0; i < item.children.length; ++i)
+                result = result.concat(editors(item.children[i]))
+            return result
+        }
+        const group = editors(list.itemAtIndex(1))
+        const rule = editors(list.itemAtIndex(2))
+        compare(group.length, 1)
+        compare(rule.length, 2)
+        compare(group[0].currentIndex, 1)
+        compare(rule[0].currentText, "price")
+        rule[0].activated(2)
+        compare(filter.rules[0].rules[0].field, "stock")
+    }
+
     width: 720
     height: 480
     visible: true

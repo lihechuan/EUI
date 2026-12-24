@@ -78,6 +78,28 @@ TestCase {
         compare(sheet.cellValue("A1"), "#CYCLE!")
     }
 
+    function test_pivotColumnNames() {
+        const panel = createTemporaryObject(pivot, root, {fields: ["name", "team", "qty"]})
+        panel.rows = ["name", "East", "A.B", "", "__proto__", "pivot1"].map(function(value, i) {
+            return {name: "Alpha", team: value, qty: i + 1}
+        })
+        verify(panel.assign("row", "name"))
+        verify(panel.assign("column", "team"))
+        verify(panel.assign("value", "qty"))
+        const result = panel.result
+        const row = result.rows[0]
+        compare(row.name, "Alpha")
+        compare(row.East, 2)
+        compare(row.pivot1, 6)
+        compare(result.columns.length, 7)
+        for (let i = 1; i < result.columns.length; ++i) {
+            const column = result.columns[i]
+            compare(column.label, panel.rows[i - 1].team)
+            verify(column.prop.length > 0 && column.prop.indexOf(".") < 0)
+            compare(row[column.prop], i)
+        }
+    }
+
     function test_pivot() {
         const panel = createTemporaryObject(pivot, root)
         panel.fields = ["city", "team", "qty"]
@@ -114,6 +136,14 @@ TestCase {
             ["=SQRT(ABS(A2)*A1)", 3],
             ["=round(-12.75,1)", -12.8],
             ["=ROUND(125,-1)", 130],
+            ["=ROUND(1.005,2)", 1.01],
+            ["=ROUND(-1.005,2)", -1.01],
+            ["=ROUND(1.00499,2)", 1],
+            ["=ROUND(5e-9,8)", 1e-8],
+            ["=COUNT(A1,A4,A5)", 1],
+            ["=PRODUCT(A1,A5)", 3],
+            ["=AVERAGE(A1, A4, $A$5)", 3],
+            ["=SUM(A1+2, Sheet1!A4, A5)", 5],
             ["=SUM($A$1:$A3,ABS(A$2))", 7],
             ["=PRODUCT(Sheet1!$A$3,2)", 8],
             ["=SQRT(-1)", "#NUM!"],

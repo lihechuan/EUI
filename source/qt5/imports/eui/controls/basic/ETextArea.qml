@@ -1,4 +1,5 @@
 import EUI 1.0
+import EUI.Private 1.0
 import "../indicator" as IndicatorControls
 import "../config/EControlConfig.js" as EControlConfig
 import QtQuick 2.15
@@ -56,6 +57,7 @@ TextArea {
 
     focus: false
     enabled: true
+    color: textColor
     selectByMouse: true
     wrapMode: Text.WrapAnywhere
     renderType: Text.QtRendering
@@ -67,44 +69,26 @@ TextArea {
     bottomPadding: topPadding + (showWordLimit ? 22 : 0)
     selectedTextColor: EPaletteManager.BasePalette.white
     leftPadding: EDefaultConfig.horizontalPadding(control.size)
-    placeholderTextColor: EPaletteManager.BasePalette.lightGray
     rightPadding: EDefaultConfig.horizontalPadding(control.size)
     font.pixelSize: EDefaultConfig.controlFontPixelSize(control.size)
-    topPadding: size === EStyle.Small ? 4 : (size === EStyle.Large ? 10 : 7)
-    color: EPaletteManager.StatePalette.computeEffectiveTextColor(
-        EPaletteManager.createStateObject(this, EStyle.Color)
-            .setDark(ETheme.dark)
-            .setEnabled(control.enabled)
-            .setPlain(true)
-            .setColor(textColor)
-    )
-    background: ERectangle {
-        border.width: 1
-        color: EPaletteManager.StatePalette.resolveRectBackgroundColor(
-            EPaletteManager.createStateObject(this, EStyle.Color)
-                .setDark(ETheme.dark)
-                .setEnabled(control.enabled)
-        )
-        border.color: control.validationState !== EValidationState.None
-            ? EPaletteManager.StatePalette.validationColor(control.validationState)
-            : EPaletteManager.StatePalette.resolveRectBorderColor(
-                EPaletteManager.createStateObject(this, EStyle.BorderColor)
-                    .setActiveFocus(control.activeFocus)
-                    .setDark(ETheme.dark)
-                    .setHovered(control.hovered)
-                    .setComponentStyle(control.styleType)
-            )
+    topPadding: Math.max(2, Math.floor((EDefaultConfig.controlHeight(size) - lineHeight) / 2))
+    placeholderTextColor: enabled ? EPaletteManager.ThemePalette.textSecondary(ETheme.dark)
+        : EPaletteManager.ThemePalette.textDisabled(ETheme.dark)
+    background: FieldSurface {
+        hovered: control.hovered
+        focused: control.activeFocus
+        styleType: control.styleType
+        validationState: control.validationState
     }
 
     onTextChanged: enforceLength()
-    onRowsChanged: updateAdaptiveHeight()
-    onSizeChanged: updateAdaptiveHeight()
     onMaximumLengthChanged: enforceLength()
     onAutosizeChanged: updateAdaptiveHeight()
-    Component.onCompleted: updateAdaptiveHeight()
-    onContentHeightChanged: updateAdaptiveHeight()
     onAdaptiveHeightChanged: updateAdaptiveHeight()
-    onAutomaticHeightChanged: updateAdaptiveHeight()
+    Component.onCompleted: {
+        updateAdaptiveHeight()
+        automaticHeightChanged.connect(updateAdaptiveHeight)
+    }
 
     IndicatorControls.EToolTip {
         delay: 300
@@ -125,16 +109,17 @@ TextArea {
         font: control.font
     }
     EText {
-        font.pixelSize: 11
+        size: EStyle.Small
         anchors.bottomMargin: 6
-        anchors.rightMargin: 12
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         visible: control.showWordLimit
         objectName: "textareaWordCount"
-        color: EPaletteManager.ThemePalette.textSecondary(ETheme.dark)
         text: String(control.wordCount)
             + (control.maximumLength < 2147483647 ? "/" + control.maximumLength : "")
+        anchors.rightMargin: control.resize === "none" ? control.rightPadding : Math.max(18, control.rightPadding)
+        color: control.enabled ? EPaletteManager.ThemePalette.textSecondary(ETheme.dark)
+            : EPaletteManager.ThemePalette.textDisabled(ETheme.dark)
     }
     MouseArea {
         property real startX: 0

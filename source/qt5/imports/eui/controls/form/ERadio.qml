@@ -27,13 +27,14 @@ RadioButton {
     Accessible.name: control.text
     Accessible.checked: control.checked
     Accessible.role: Accessible.RadioButton
-    implicitHeight: EDefaultConfig.controlHeight(control.size)
     leftPadding: EDefaultConfig.horizontalPadding(control.size)
     rightPadding: EDefaultConfig.horizontalPadding(control.size)
     font.pixelSize: EDefaultConfig.controlFontPixelSize(control.size)
+    implicitHeight: Math.max(EDefaultConfig.controlHeight(size), Math.ceil(implicitContentHeight) + 4)
     background: ERectangle {
         id: backgroundRectangle
 
+        radius: 4
         anchors.fill: parent
         border.width: control.borderVisible ? 1 : 0
         color: EPaletteManager.BasePalette.transparent
@@ -52,10 +53,11 @@ RadioButton {
     contentItem: EText {
         font: control.font
         text: control.text
+        elide: Text.ElideRight
+        horizontalAlignment: Text.AlignLeft
         verticalAlignment: Text.AlignVCenter
-        horizontalAlignment: Text.AlignHCenter
         leftPadding: control.indicator && !control.mirrored ? control.indicator.width + control.spacing : 0
-        rightPadding: control.indicator && control.mirrored ? control.indicator.width + control.spacing : 10
+        rightPadding: control.indicator && control.mirrored ? control.indicator.width + control.spacing : 0
         color: EPaletteManager.StatePalette.computeTextColor(
             EPaletteManager.createStateObject(this, EStyle.Color)
                 .setDark(ETheme.dark)
@@ -74,8 +76,8 @@ RadioButton {
         height: Math.max(0, optSize)
         radius: Math.max(0, optSize)
         anchors.left: backgroundRectangle.left
+        anchors.leftMargin: control.leftPadding
         anchors.verticalCenter: backgroundRectangle.verticalCenter
-        anchors.leftMargin: EDefaultConfig.horizontalPadding(control.size)
         border.color: EPaletteManager.StatePalette.resolveEffectiveBorderColor(
             EPaletteManager.createStateObject(this, EStyle.BorderColor)
                 .setDark(ETheme.dark)

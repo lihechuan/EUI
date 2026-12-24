@@ -50,7 +50,7 @@ EForm {
                     setValueAtPath(next, d.prop, linked[d.prop])
             }
         }
-        model = next
+        applyModelEdit(next)
         edited(prop, value)
         return true
     }
@@ -149,6 +149,8 @@ EForm {
         ESelect {
             model: choices
             value: modelValue
+            textRole: choices && choices[0] && choices[0].label !== undefined ? "label" : ""
+            valueRole: choices && choices[0] && choices[0].value !== undefined ? "value" : ""
 
             onChanged: function(value) { commit(value) }
         }

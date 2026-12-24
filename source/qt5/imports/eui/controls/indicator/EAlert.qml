@@ -32,7 +32,8 @@ Control {
 
     padding: 16
     implicitWidth: 400
-    rightPadding: closable ? Math.max(44, dismissButton.implicitWidth + 20) : padding
+    bottomPadding: padding + (dismissButton.stacked ? dismissButton.height + 6 : 0)
+    rightPadding: closable && !dismissButton.stacked ? dismissButton.width + 20 : padding
     implicitHeight: Math.max(40, contentColumn.implicitHeight + topPadding + bottomPadding)
     background: ERectangle {
         radius: 4
@@ -83,7 +84,7 @@ Control {
                 font.pixelSize: 14
                 text: control.title
                 width: parent.width
-                wrapMode: Text.WordWrap
+                wrapMode: Text.Wrap
                 color: control.accentColor
                 font.bold: control.description.length > 0
                 visible: text.length > 0 && !control.titleComponent
@@ -96,7 +97,7 @@ Control {
             EText {
                 font.pixelSize: 12
                 width: parent.width
-                wrapMode: Text.WordWrap
+                wrapMode: Text.Wrap
                 text: control.description
                 visible: text.length > 0 && !control.descriptionComponent
                 horizontalAlignment: control.center ? Text.AlignHCenter : Text.AlignLeft
@@ -113,17 +114,23 @@ Control {
     ETextButton {
         id: dismissButton
 
-        height: 24
-        circle: true
+        readonly property bool stacked: control.closable
+            && control.width < control.leftPadding + contentColumn.x + 48 + width + 20
+
         iconSize: 12
+        leftPadding: 6
+        rightPadding: 6
+        circle: !text.length
         anchors.rightMargin: 10
         text: control.closeText
         visible: control.closable
         anchors.right: parent.right
-        width: control.closeText.length > 0 ? implicitWidth : 24
         iconSource: control.closeText.length > 0 ? 0 : EIcons.XMARK
-        accessibleName: EControlConfig.textFor(control, "DismissAlert", ELocale.texts)
-        y: Math.max(0, (control.description.length > 0 ? 40 : control.height) - height) / 2
+        width: Math.min(text.length ? implicitWidth : 24, Math.max(0, control.width - 20))
+        height: Math.max(24, Math.ceil(implicitContentHeight) + topPadding + bottomPadding)
+        accessibleName: text || EControlConfig.textFor(control, "DismissAlert", ELocale.texts)
+        y: stacked ? control.height - control.padding - height
+            : Math.max(0, (control.description.length > 0 ? 40 : control.height) - height) / 2
         background: ERectangle {
             radius: 4
             color: parent.hovered ? EPaletteManager.ThemePalette.surfaceHover(ETheme.dark)

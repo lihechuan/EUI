@@ -27,11 +27,11 @@ RadioButton {
     Accessible.name: control.text
     Accessible.checked: control.checked
     Accessible.role: Accessible.RadioButton
-    implicitHeight: EDefaultConfig.controlHeight(control.size)
     leftPadding: EDefaultConfig.horizontalPadding(control.size)
     rightPadding: EDefaultConfig.horizontalPadding(control.size)
     implicitWidth: implicitContentWidth + leftPadding + rightPadding
     font.pixelSize: EDefaultConfig.controlFontPixelSize(control.size)
+    implicitHeight: Math.max(EDefaultConfig.controlHeight(size), Math.ceil(implicitContentHeight) + 4)
     background: ERectangle {
         anchors.fill: parent
         color: inside.backgroundColor
@@ -42,6 +42,7 @@ RadioButton {
     contentItem: EText {
         font: control.font
         text: control.text
+        elide: Text.ElideRight
         verticalAlignment: Text.AlignVCenter
         horizontalAlignment: Text.AlignHCenter
         color: control.checked && control.enabled

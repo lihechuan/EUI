@@ -40,6 +40,12 @@ Control {
         }))
     }
 
+    function syncIndex() {
+        EValueUtils.setCurrentIndex(control, EDataUtils.isArray(model) ? model.findIndex(function(item) {
+            return itemValue(item) === value && !itemDisabled(item)
+        }) : -1)
+    }
+
     function itemLabel(item) {
         if (item === null || item === undefined)
             return ""
@@ -47,16 +53,6 @@ Control {
             return String(item)
         const label = item[props.label || "label"]
         return String(label === undefined ? itemValue(item) : label)
-    }
-
-    function select(index) {
-        if (!enabled || !EDataUtils.isArray(model) || !isFinite(index) || Math.floor(index) !== Number(index)
-                || index < 0 || index >= model.length || itemDisabled(model[index]))
-            return false
-        currentIndex = index
-        value = currentValue
-        selected(currentValue, index)
-        return true
     }
 
     function moveSelection(offset) {
@@ -70,10 +66,21 @@ Control {
         return false
     }
 
+    function select(index) {
+        if (!enabled || !EDataUtils.isArray(model) || !isFinite(index) || Math.floor(index) !== Number(index)
+                || index < 0 || index >= model.length || itemDisabled(model[index]))
+            return false
+        EValueUtils.setCurrentIndex(control, index)
+        EValueUtils.setControlValue(control, currentValue)
+        selected(currentValue, index)
+        return true
+    }
+
     padding: 3
     activeFocusOnTab: true
     implicitWidth: segments.implicitWidth + 6
     implicitHeight: segments.implicitHeight + 6
+    font.pixelSize: EDefaultConfig.controlFontPixelSize(size)
     background: ERectangle {
         radius: 4
         color: EPaletteManager.ThemePalette.surfaceHover(ETheme.dark)
@@ -93,21 +100,23 @@ Control {
 
                 readonly property bool selected: index === control.currentIndex
 
+                font: control.font
                 size: control.size
                 text: control.itemLabel(modelData)
                 enabled: !control.itemDisabled(modelData)
-                height: EDefaultConfig.controlHeight(size)
-                background: ERectangle {
-                    radius: 3
-                    color: segment.selected ? EPaletteManager.ThemePalette.surfaceComponent(ETheme.dark)
-                        : EPaletteManager.BasePalette.transparent
-                }
                 width: control.block ? control.direction === "vertical" ? control.availableWidth
                     : Math.max(
                         0,
                         (control.availableWidth - segments.spacing * (segments.columns - 1)) / segments.columns
                     )
                     : implicitWidth
+                background: ERectangle {
+                    radius: 4
+                    border.width: segment.selected ? 1 : 0
+                    border.color: EPaletteManager.ThemePalette.borderDefault(ETheme.dark)
+                    color: segment.selected ? EPaletteManager.ThemePalette.surfaceComponent(ETheme.dark)
+                        : EPaletteManager.BasePalette.transparent
+                }
                 contentItem: Item {
                     implicitWidth: customSlot.active ? customSlot.implicitWidth : label.implicitWidth
                     implicitHeight: customSlot.active ? customSlot.implicitHeight : label.implicitHeight
@@ -125,12 +134,11 @@ Control {
                         color: EPaletteManager.StatePalette.computeTextColor(
                             EPaletteManager.createStateObject(this, EStyle.Color)
                                 .setDark(ETheme.dark)
-                                .setPlain(true)
+                                .setTextButton(true)
                                 .setIsFound(segment.selected)
                                 .setEnabled(segment.enabled)
                                 .setHovered(segment.hovered && !segment.selected)
                                 .setComponentStyle(EStyle.Primary)
-
                         )
                     }
                     Loader {
@@ -154,22 +162,18 @@ Control {
     Keys.onDownPressed: moveSelection(1)
     Keys.onLeftPressed: moveSelection(-1)
     Keys.onRightPressed: moveSelection(1)
-    onValueChanged: {
-        if (value !== undefined && EDataUtils.isArray(model)) {
-            const index = model.findIndex(function(item) {
-                return itemValue(item) === value
-            })
-            if (index >= 0 && !itemDisabled(model[index]))
-                currentIndex = index
-        }
-    }
+    onValueChanged: if (value !== undefined)
+        syncIndex()
     onModelChanged: {
-        if (!EDataUtils.isArray(model)
-            || currentIndex < 0
-            || currentIndex >= model.length
-            || itemDisabled(model[currentIndex]))
-            currentIndex = EDataUtils.isArray(model) ? model.findIndex(function(item) {
+        if (!EDataUtils.isArray(model) || model.length === 0) {
+            if (currentIndex >= 0 && value !== undefined)
+                EValueUtils.setControlValue(control, undefined)
+            EValueUtils.setCurrentIndex(control, -1)
+        } else if (value !== undefined)
+            syncIndex()
+        else if (currentIndex < 0 || currentIndex >= model.length || itemDisabled(model[currentIndex]))
+            EValueUtils.setCurrentIndex(control, model.findIndex(function(item) {
                 return !itemDisabled(item)
-            }) : -1
+            }))
     }
 }

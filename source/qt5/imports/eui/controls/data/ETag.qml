@@ -29,14 +29,16 @@ Control {
     leftPadding: 8
     rightPadding: 8
     bottomPadding: 0
-    implicitHeight: size === EStyle.Small ? 20 : size === EStyle.Large ? 32 : 24
+    font.pixelSize: EDefaultConfig.controlFontPixelSize(size)
+    implicitHeight: Math.max(size === EStyle.Small ? 20 : size === EStyle.Large ? 32 : 24,
+        Math.ceil(label.implicitHeight) + 2)
     implicitWidth: label.implicitWidth + leftPadding + rightPadding
         + (avatarSource.toString().length || iconSource > 0 ? implicitHeight : 0)
     background: ERectangle {
+        color: inside.fillColor
         border.color: inside.borderColor
         border.width: control.hit ? 2 : 1
         radius: control.round ? height / 2 : 4
-        color: control.color.a > 0 ? control.color : inside.backgroundColor
     }
     contentItem: Item {
         Loader {
@@ -64,6 +66,7 @@ Control {
         EText {
             id: label
 
+            font: control.font
             text: control.text
             height: parent.height
             elide: Text.ElideRight
@@ -71,7 +74,6 @@ Control {
             verticalAlignment: Text.AlignVCenter
             width: Math.max(0, parent.width - x)
             rightPadding: control.closable ? 20 : 0
-            font.pixelSize: control.size === EStyle.Small ? 12 : 14
             x: avatar.visible || icon.visible ? control.implicitHeight : 0
         }
     }
@@ -107,13 +109,7 @@ Control {
     QtObject {
         id: inside
 
-        readonly property color textColor: EPaletteManager.StatePalette.computeEffectiveTextColor(
-            EPaletteManager.createStateObject(this, EStyle.Color)
-                .setDark(ETheme.dark)
-                .setPlain(!control.darkEffect)
-                .setEnabled(control.enabled)
-                .setComponentStyle(control.styleType)
-        )
+        readonly property color fillColor: control.color.a > 0 ? control.color : backgroundColor
         readonly property color borderColor: EPaletteManager.StatePalette.computeBorderColor(
             EPaletteManager.createStateObject(this, EStyle.BorderColor)
                 .setDark(ETheme.dark)
@@ -122,10 +118,19 @@ Control {
                 .setEnabled(control.enabled)
                 .setComponentStyle(control.styleType)
         )
-        readonly property color backgroundColor: control.effect === "plain"
+        readonly property color backgroundColor: control.effect === "plain" && !control.darkEffect
             ? EPaletteManager.ThemePalette.surfaceComponent(ETheme.dark)
             : EPaletteManager.StatePalette.computeBackgroundColor(
                 EPaletteManager.createStateObject(this, EStyle.BackgroundColor)
+                    .setDark(ETheme.dark)
+                    .setPlain(!control.darkEffect)
+                    .setEnabled(control.enabled)
+                    .setComponentStyle(control.styleType)
+            )
+        readonly property color textColor: control.effect === "plain" && control.darkEffect && control.enabled
+            ? EPaletteManager.StatePalette.readableForeground(fillColor)
+            : EPaletteManager.StatePalette.computeEffectiveTextColor(
+                EPaletteManager.createStateObject(this, EStyle.Color)
                     .setDark(ETheme.dark)
                     .setPlain(!control.darkEffect)
                     .setEnabled(control.enabled)

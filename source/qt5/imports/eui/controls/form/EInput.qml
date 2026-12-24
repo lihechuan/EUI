@@ -24,6 +24,7 @@ TextField {
     property Component suffixComponent: null
     property Component prependComponent: null
     property bool showPasswordStrength: false
+    property bool clearableWhenReadOnly: false
     property int clearIcon: EIcons.CIRCLE_XMARK
     property string accessibleName: placeholderText
     property int size: EControlConfig.sizeFor(control)
@@ -41,8 +42,8 @@ TextField {
         {label: ELocale.texts.PasswordSymbol, pattern: /[^A-Za-z0-9]/}
     ]
 
-    readonly property int wordCount: text.length
     readonly property bool hasValidationError: validationState === EValidationState.Error
+    readonly property int wordCount: text.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "x").length
     readonly property real passwordStrength: passwordRequirements.length
         ? passwordRequirements.filter(function(rule) { return rule.passed }).length / passwordRequirements.length : 0
     readonly property var passwordRequirements: Array.isArray(passwordRules) ? passwordRules.map(function(rule) {
@@ -75,6 +76,7 @@ TextField {
 
     topPadding: 0
     bottomPadding: 0
+    color: textColor
     hoverEnabled: true
     selectByMouse: true
     renderType: Text.QtRendering
@@ -84,8 +86,8 @@ TextField {
     selectionColor: EPaletteManager.BasePalette.blue
     Accessible.description: control.validationMessage
     selectedTextColor: EPaletteManager.BasePalette.white
-    implicitHeight: EDefaultConfig.controlHeight(control.size)
     font.pixelSize: EDefaultConfig.controlFontPixelSize(control.size)
+    implicitHeight: Math.max(EDefaultConfig.controlHeight(size), Math.ceil(contentHeight) + 4)
     echoMode: control.showPassword && !control.passwordVisible
         ? TextInput.Password : TextInput.Normal
     placeholderTextColor: enabled ? EPaletteManager.ThemePalette.textSecondary(ETheme.dark)
@@ -99,20 +101,20 @@ TextField {
     leftPadding: EDefaultConfig.horizontalPadding(control.size)
         + prependSlot.width + (prefixLoader.active ? prefixLoader.width + 6 : 0)
         + (prefixIconItem.visible ? prefixIconItem.width + 6 : 0)
-    color: EPaletteManager.StatePalette.computeEffectiveTextColor(
-        EPaletteManager.createStateObject(this, EStyle.Color)
-            .setDark(ETheme.dark)
-            .setEnabled(control.enabled)
-            .setPlain(true)
-            .setColor(textColor)
-    )
     rightPadding: EDefaultConfig.horizontalPadding(control.size)
         + appendSlot.width + (suffixLoader.active ? suffixLoader.width + 6 : 0)
         + (suffixIconItem.visible ? suffixIconItem.width + 6 : 0)
         + (wordLimit.visible ? wordLimit.implicitWidth + 6 : 0)
 
-    onEditingFinished: if (typeof formatter === "function" || typeof parser === "function")
+    onEditingFinished: if (!readOnly && (typeof formatter === "function" || typeof parser === "function"))
         text = formatInput(text)
+    onTextChanged: {
+        if (length !== maximumLength)
+            return
+        const incomplete = text.search(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/)
+        if (incomplete >= 0)
+            remove(incomplete, incomplete + 1)
+    }
 
     Popup {
         x: 0
@@ -257,12 +259,13 @@ TextField {
     EText {
         id: wordLimit
 
-        font.pixelSize: 11
+        size: EStyle.Small
         anchors.right: control.right
         anchors.verticalCenter: control.verticalCenter
-        color: EPaletteManager.ThemePalette.textSecondary(ETheme.dark)
         visible: control.showWordLimit && control.length > 0 && !control.activeFocus
         text: control.wordCount + (control.maximumLength < 32767 ? "/" + control.maximumLength : "")
+        color: control.enabled ? EPaletteManager.ThemePalette.textSecondary(ETheme.dark)
+            : EPaletteManager.ThemePalette.textDisabled(ETheme.dark)
         anchors.rightMargin: EDefaultConfig.horizontalPadding(control.size) + appendSlot.width
             + (suffixLoader.active ? suffixLoader.width + 6 : 0)
             + (suffixIconItem.visible ? suffixIconItem.width + 6 : 0)
@@ -286,6 +289,7 @@ TextField {
 
         readonly property bool actionable: canClear || control.showPassword
         readonly property bool canClear: control.clearable && control.text.length > 0
+            && (!control.readOnly || control.clearableWhenReadOnly)
 
         height: width
         iconSize: width

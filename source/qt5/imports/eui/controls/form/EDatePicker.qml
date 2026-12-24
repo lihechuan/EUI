@@ -94,16 +94,6 @@ FormControls.EInput {
         }) : input)
     }
 
-    function clearValue() {
-        value = typeof valueOnClear === "function" ? valueOnClear()
-            : valueOnClear !== undefined ? valueOnClear
-            : isRange || multiple ? []
-            : ""
-        internal.draft = isRange || multiple ? [] : ""
-        changed(value)
-        syncText()
-    }
-
     function canonicalValues() {
         function canonical(item) {
             const date = control.parseValue(item)
@@ -112,6 +102,16 @@ FormControls.EInput {
         return Array.isArray(value) ? value.map(canonical).filter(function(item) {
             return !!item
         }) : canonical(value)
+    }
+
+    function clearValue() {
+        EValueUtils.setControlValue(control, typeof valueOnClear === "function" ? valueOnClear()
+            : valueOnClear !== undefined ? valueOnClear
+            : isRange || multiple ? []
+            : "")
+        internal.draft = isRange || multiple ? [] : ""
+        changed(value)
+        syncText()
     }
 
     function linkPanels(source, date, mode) {
@@ -176,7 +176,7 @@ FormControls.EInput {
                 date.setHours(time.getHours(), time.getMinutes(), time.getSeconds(), 0)
             return control.formatValue(date)
         })
-        value = isRange || multiple ? encoded : encoded[0] || ""
+        EValueUtils.setControlValue(control, isRange || multiple ? encoded : encoded[0] || "")
         picked(value)
         changed(value)
         syncText()
@@ -210,6 +210,7 @@ FormControls.EInput {
 
     readOnly: true
     clearable: true
+    clearableWhenReadOnly: true
     prefixIcon: EIcons.CALENDAR
     Keys.priority: Keys.BeforeItem
     implicitWidth: isRange ? 360 : 220

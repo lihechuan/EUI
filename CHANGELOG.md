@@ -4,6 +4,18 @@
 
 Features, fixes, and compatibility changes for each version.
 
+## 2026-12-24 · 1.5.1
+
+1. 优化按钮、标签、表单和菜单的字号、文字对比度与对齐方式，统一单行和多行输入框的字数统计。
+2. 窄窗口下优先显示完整页码，修复表格筛选后出现空页以及外部页码与分页栏不同步的问题。
+3. 选项重排后保留选中值，修复动态表单切换记录或重置后联动选项未刷新的问题。
+4. 修复只读、禁用和加载期间仍能清空输入、修改数值或选中禁用项的问题。
+5. 忽略过期请求和组件销毁后的异步结果，修复对话框和抽屉重复触发关闭回调、立即重开时内容消失或焦点丢失的问题。
+6. 修复电子表格的小数舍入、空白和文本引用计算，以及透视表同名列覆盖行名称的问题。
+7. 条件构建器按行类型创建编辑控件，缩短页面打开时间。补齐 Gallery 和官网的双语属性说明。
+
+English: Improve font sizing, contrast and alignment in controls. Count Unicode code points consistently in single-line and multiline inputs. Keep page numbers readable in narrow layouts and synchronize pagination after filtering. Preserve selections when options change and refresh dependent fields when a form resets or switches records. Respect read-only, disabled and loading states during mouse and keyboard input. Ignore stale responses and callbacks after a control is destroyed. Prevent duplicate close callbacks and fix blank content and lost focus when dialogs or drawers reopen immediately. Correct spreadsheet rounding and aggregation of blank and text cells. Preserve pivot table row labels when column names collide. Load only the editors each filter row needs and update bilingual API descriptions in the Gallery and on the website.
+
 ## 2026-12-23 · 1.5.0
 
 1. 新增 52 个组件，涵盖动态表单、电子表格、文档编辑、甘特图、地图和多文档工作区。

@@ -1,8 +1,8 @@
 import EUI 1.0
 import EUI.Private 1.0
+import "private" as Private
 import "../config/EControlConfig.js" as EControlConfig
 import QtQuick 2.15
-import QtQuick.Window 2.15
 import QtQuick.Controls 2.15
 
 Drawer {
@@ -48,79 +48,16 @@ Drawer {
         return requestClose()
     }
 
+    function open() {
+        return lifecycle.open()
+    }
+
     function handleClose() {
         return requestClose()
     }
 
-    function open() {
-        closeTimer.stop()
-        if (!enabled)
-            return false
-        if (openDelay > 0)
-            openTimer.restart()
-        else
-            visible = true
-        return true
-    }
-
     function requestClose() {
-        openTimer.stop()
-        if (!visible || lifecycle.pending)
-            return false
-        const generation = lifecycle.generation
-        let completed = false
-        lifecycle.pending = true
-        const done = function(cancel) {
-            if (completed || generation !== lifecycle.generation)
-                return
-            completed = true
-            lifecycle.pending = false
-            if (cancel === true)
-                return
-            if (control.closeDelay > 0)
-                closeTimer.restart()
-            else
-                control.visible = false
-        }
-        if (typeof beforeClose !== "function") {
-            done()
-            return true
-        }
-        let result
-        try {
-            result = beforeClose(done)
-        } catch (error) {
-            completed = true
-            lifecycle.pending = false
-            closeRejected()
-            return false
-        }
-        if (result === false) {
-            completed = true
-            lifecycle.pending = false
-            closeRejected()
-            return false
-        }
-        if (result && typeof result.then === "function") {
-            result.then(function(allowed) {
-                if (allowed === false && generation === lifecycle.generation) {
-                    completed = true
-                    lifecycle.pending = false
-                    control.closeRejected()
-                } else {
-                    done()
-                }
-            }, function() {
-                if (generation !== lifecycle.generation)
-                    return
-                completed = true
-                lifecycle.pending = false
-                control.closeRejected()
-            })
-        } else if (result === true) {
-            done()
-        }
-        return true
+        return lifecycle.requestClose()
     }
 
     dim: true
@@ -237,6 +174,9 @@ Drawer {
         }
     }
 
+    onEnabledChanged: if (!enabled)
+        lifecycle.openTimer.stop()
+
     MouseArea {
         property real initialSize: 0
         property point pressPosition
@@ -278,53 +218,9 @@ Drawer {
 
         onActivated: control.requestClose()
     }
-    Connections {
-        function onOpened() {
-            if (control.autofocus)
-                control.forceActiveFocus()
-            control.openAutoFocused()
-        }
-
-        function onAboutToShow() {
-            ++lifecycle.generation
-            lifecycle.loaded = true
-            lifecycle.previousFocus = control.parent && control.parent.Window.window
-                ? control.parent.Window.window.activeFocusItem
-                : null
-        }
-
-        function onClosed() {
-            ++lifecycle.generation
-            lifecycle.pending = false
-            if (lifecycle.previousFocus && lifecycle.previousFocus.enabled && lifecycle.previousFocus.visible)
-                lifecycle.previousFocus.forceActiveFocus()
-            control.closeAutoFocused()
-            if (control.destroyOnClose)
-                lifecycle.loaded = false
-        }
-
-        target: control
-    }
-    QtObject {
+    Private.PopupLifecycle {
         id: lifecycle
 
-        property int generation: 0
-        property bool loaded: false
-        property bool pending: false
-        property Item previousFocus: null
-    }
-    Timer {
-        id: openTimer
-
-        interval: Math.max(0, control.openDelay)
-
-        onTriggered: control.visible = true
-    }
-    Timer {
-        id: closeTimer
-
-        interval: Math.max(0, control.closeDelay)
-
-        onTriggered: control.visible = false
+        target: control
     }
 }

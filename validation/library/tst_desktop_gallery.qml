@@ -13,6 +13,10 @@ TestCase {
         ELocale.language = "zh"
     }
 
+    function test_catalogDocumentation_data() {
+        return [{tag: "zh"}, {tag: "en"}]
+    }
+
     function test_dateConstraints_data() {
         return [{tag: "EDatePicker"}, {tag: "EDatePickerPanel"}]
     }
@@ -343,6 +347,49 @@ TestCase {
         compare(exampleCatalog.find("EButton").isNew, false)
         compare(exampleCatalog.find("EAnimation").isNew, false)
         definition.destroy()
+    }
+
+    function test_catalogDocumentation(data) {
+        ELocale.language = data.tag
+        const matches = exampleCatalog.filtered("table").map(function(group) {
+            compare(group.children.length, 1)
+            return group.children[0].index
+        }).sort()
+        compare(matches, ["EPivotPanel", "ETable"])
+        const names = []
+        for (const group of exampleCatalog.groups) {
+            for (const entry of group.children) {
+                if (entry.demo)
+                    continue
+                names.push(entry.index)
+                const properties = exampleCatalog.documentation(entry.index).properties
+                verify(properties.length > 0, entry.index)
+                for (const prop of properties)
+                    verify(prop.description.length > 0, entry.index + "." + prop.name)
+            }
+        }
+        compare(names.length, 204)
+        const defaults = [
+            ["EIcon", "gradientColors", "[]"],
+            ["ECountdown", "duration", "600"],
+            ["ETrigger", "persistent", "false"],
+            ["ELoadingBar", "strokeWidth", "3"],
+            ["EMultiColumnSelect", "suffixIcon", "EIcons.CHEVRON_DOWN"]
+        ]
+        for (const entry of defaults) {
+            const field = exampleCatalog.documentation(entry[0]).properties.find(function(prop) {
+                return prop.name === entry[1]
+            })
+            verify(!!field, entry[0] + "." + entry[1])
+            compare(field.defaultValue, entry[2])
+        }
+        for (const name of ["EInput", "EAutocomplete", "EDatePicker", "EMultiColumnSelect"]) {
+            const field = exampleCatalog.documentation(name).properties.find(function(prop) {
+                return prop.name === "clearableWhenReadOnly"
+            })
+            verify(!!field, name)
+            compare(field.defaultValue, name === "EInput" || name === "EAutocomplete" ? "false" : "true")
+        }
     }
 
     height: 820

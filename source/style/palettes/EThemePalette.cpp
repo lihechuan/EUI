@@ -21,9 +21,9 @@ EThemePalette::EThemePalette(QObject *parent) : QObject(parent)
 
     m_lightTokens = {
         QColor(Neutral::N900),
-        QColor(Neutral::N700),
-        QColor(Neutral::N400),
+        QColor(Neutral::N800),
         QColor(Neutral::N600),
+        QColor(Neutral::N700),
         lightSurface,
         QColor(Neutral::N50),
         QColor(Neutral::N100),

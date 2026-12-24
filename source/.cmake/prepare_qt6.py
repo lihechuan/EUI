@@ -21,7 +21,7 @@ def prepare(source, destination):
         text = text.replace('import QtQuick.Controls 2.15', 'import QtQuick.Controls')
         if file.name == 'ECalendar.qml':
             text = replace(text, 'import QtQuick 2.15\n', 'import QtQuick 2.15\nimport QtQuick.Controls\n')
-        if re.search(r'\b(QtObject|Timer|Connections|Component|Binding)\b', text):
+        if 'import QtQml 2.15\n' not in text and re.search(r'\b(QtObject|Timer|Connections|Component|Binding)\b', text):
             text = replace(text, 'import QtQuick 2.15\n', 'import QtQuick 2.15\nimport QtQml 2.15\n')
         file.write_text(text, encoding='utf-8')
     clip = module / 'controls/effects/EClip.qml'

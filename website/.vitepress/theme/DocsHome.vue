@@ -125,8 +125,8 @@ function screenshot(theme) {
           </div>
           <a class="development-link" :href="url(developmentGuide)">
             {{ chinese
-              ? `v${site.version} · ${site.additionCount} 个新组件与 ${development.size - site.additionCount} 项增强`
-              : `v${site.version} · ${site.additionCount} new components and ${development.size - site.additionCount} updates` }}
+              ? `v${site.highlightsVersion} · ${site.additionCount} 个新组件与 ${development.size - site.additionCount} 项增强`
+              : `v${site.highlightsVersion} · ${site.additionCount} new components and ${development.size - site.additionCount} updates` }}
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg>
           </a>
         </div>

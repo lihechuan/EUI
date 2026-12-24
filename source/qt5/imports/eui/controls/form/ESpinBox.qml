@@ -1,4 +1,5 @@
 import EUI 1.0
+import EUI.Private 1.0
 import "../indicator" as IndicatorControls
 import "../config/EControlConfig.js" as EControlConfig
 import QtQuick 2.15
@@ -111,16 +112,20 @@ SpinBox {
     }
 
     padding: 6
+    topPadding: 2
+    bottomPadding: 2
+    hoverEnabled: true
     Keys.priority: Keys.BeforeItem
     Accessible.role: Accessible.SpinBox
     to: precision > 0 ? scaledNumber(numberTo) : 99
     Accessible.description: control.validationMessage
     from: precision > 0 ? scaledNumber(numberFrom) : 0
-    implicitHeight: EDefaultConfig.controlHeight(control.size)
     font.pixelSize: EDefaultConfig.controlFontPixelSize(control.size)
     stepSize: precision > 0 ? Math.max(1, Math.abs(scaledNumber(numberStep))) : 1
     validator: prefix || suffix || typeof formatter === "function" || typeof parser === "function" ? null
         : numberValidator
+    implicitHeight: Math.max(EDefaultConfig.controlHeight(size), Math.ceil(implicitContentHeight)
+        + topPadding + bottomPadding)
     implicitWidth: Math.max(implicitBackgroundWidth
         + leftInset
         + rightInset, Math.max(64, implicitContentWidth)
@@ -132,24 +137,18 @@ SpinBox {
     leftPadding: (controls && controlsPosition === "both" ? down.indicator.implicitWidth + Math.max(padding, inside.borderWidth)
         : EDefaultConfig.horizontalPadding(size))
         + (prefixLoader.active ? prefixLoader.width + 6 : 0)
+    background: FieldSurface {
+        hovered: control.hovered
+        styleType: control.styleType
+        border.width: inside.borderWidth
+        validationState: control.validationState
+        focused: control.activeFocus || inside.isLeftHovered || inside.isRightHovered
+    }
     textFromValue: function(value, locale) {
         const number = value / numberScale
         const text = typeof formatter === "function" ? String(formatter(number))
             : Number(number).toLocaleString(locale, "f", Math.max(0, Math.min(6, precision)))
         return prefix + text + suffix
-    }
-    background: ERectangle {
-        radius: 4
-        border.width: inside.borderWidth
-        border.color: control.validationState !== EValidationState.None
-            ? EPaletteManager.StatePalette.validationColor(control.validationState)
-            : EPaletteManager.StatePalette.resolveRectBorderColor(
-                EPaletteManager.createStateObject(this, EStyle.BorderColor)
-                    .setDark(ETheme.dark)
-                    .setHovered(control.hovered)
-                    .setActiveFocus(control.activeFocus || inside.isLeftHovered || inside.isRightHovered)
-                    .setComponentStyle(control.styleType)
-            )
     }
     valueFromText: function(text, locale) {
         try {
@@ -167,6 +166,7 @@ SpinBox {
     contentItem: TextInput {
         clip: true
         font: control.font
+        color: control.textColor
         objectName: "spinBoxEditor"
         validator: control.validator
         verticalAlignment: Qt.AlignVCenter
@@ -179,13 +179,6 @@ SpinBox {
         horizontalAlignment: control.align === "left" ? Qt.AlignLeft
             : control.align === "right" ? Qt.AlignRight
             : Qt.AlignHCenter
-        color: EPaletteManager.StatePalette.computeEffectiveTextColor(
-            EPaletteManager.createStateObject(this, EStyle.Color)
-                .setDark(ETheme.dark)
-                .setEnabled(control.enabled)
-                .setPlain(true)
-                .setColor(textColor)
-        )
 
         onEditingFinished: control.commitInput(text)
 
@@ -196,17 +189,18 @@ SpinBox {
             verticalAlignment: Text.AlignVCenter
             horizontalAlignment: parent.horizontalAlignment
             visible: control.empty && parent.text.length === 0
-            color: EPaletteManager.ThemePalette.textSecondary(ETheme.dark)
+            color: control.enabled ? EPaletteManager.ThemePalette.textSecondary(ETheme.dark)
+                : EPaletteManager.ThemePalette.textDisabled(ETheme.dark)
         }
     }
     up.indicator: Item {
+        parent: indicators
         anchors.top: parent.top
         visible: control.controls
         anchors.right: parent.right
         anchors.topMargin: inside.borderWidth
         anchors.rightMargin: inside.borderWidth
         implicitWidth: control.controls ? Math.max(0, control.indicatorWidth) : 0
-        enabled: control.enabled && !control.readOnly && (control.wrap || control.value < control.to)
         height: Math.max(0, control.indicatorHeight) / (control.controlsPosition === "right" ? 2 : 1)
 
         onEnabledChanged: {
@@ -241,6 +235,7 @@ SpinBox {
         }
     }
     down.indicator: Item {
+        parent: indicators
         visible: control.controls
         anchors.leftMargin: inside.borderWidth
         anchors.rightMargin: inside.borderWidth
@@ -250,7 +245,6 @@ SpinBox {
         anchors.topMargin: control.controlsPosition === "right" ? 0 : inside.borderWidth
         anchors.top: control.controlsPosition === "right" ? parent.verticalCenter : parent.top
         height: Math.max(0, control.indicatorHeight) / (control.controlsPosition === "right" ? 2 : 1)
-        enabled: control.enabled && !control.readOnly && (control.wrap || control.value > control.from)
 
         onEnabledChanged: {
             inside.isLeftHovered = false
@@ -293,6 +287,8 @@ SpinBox {
         numberModified(value / numberScale)
         businessValueModified(numberValue)
     }
+    onReadOnlyChanged: if (readOnly && (up.pressed || down.pressed))
+        EValueUtils.cancelPress(control)
     Component.onCompleted: {
         inside.completed = true
         if (precision > 0 || numberValue !== 0)
@@ -318,6 +314,19 @@ SpinBox {
         inside.syncing = false
     }
 
+    Item {
+        id: indicators
+
+        anchors.fill: parent
+        enabled: !control.readOnly
+    }
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.NoButton
+        enabled: control.readOnly && control.wheelEnabled
+
+        onWheel: function(wheel) { wheel.accepted = true }
+    }
     IndicatorControls.EToolTip {
         delay: 300
         triggerKeys: []
@@ -374,6 +383,7 @@ SpinBox {
         property color indicatorBorderColor: EPaletteManager.StatePalette.resolveRectBorderColor(
             EPaletteManager.createStateObject(this, EStyle.BorderColor)
                 .setDark(ETheme.dark)
+                .setEnabled(control.enabled)
         )
     }
     DoubleValidator {

@@ -317,6 +317,7 @@ FormControls.EInput {
     clearable: true
     implicitWidth: 280
     text: selectedLabel
+    clearableWhenReadOnly: true
     Keys.priority: Keys.BeforeItem
     suffixIcon: EIcons.CHEVRON_DOWN
     placeholderText: EControlConfig.textFor(control, "SelectACascadingOption", ELocale.texts)
