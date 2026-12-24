@@ -16,16 +16,16 @@ Edit a table, switch between light and dark themes, and open the example's QML s
 
 Download a package for your system and architecture from [GitHub Releases](https://github.com/lihechuan/EUI/releases). Use the installer, or extract the complete portable package and launch the Gallery. Keep its libraries and subdirectories together; packaged applications do not require a Qt SDK.
 
-Direct downloads for [v1.5.0](https://github.com/lihechuan/EUI/releases/tag/v1.5.0):
+Direct downloads for [v1.5.1](https://github.com/lihechuan/EUI/releases/tag/v1.5.1):
 
 | System | Architecture | Installer | Portable |
 | --- | --- | --- | --- |
-| Windows | x64 | [EXE](https://github.com/lihechuan/EUI/releases/download/v1.5.0/EUI-Gallery-1.5.0-windows-x64-setup.exe) | [ZIP](https://github.com/lihechuan/EUI/releases/download/v1.5.0/EUI-Gallery-1.5.0-windows-x64-portable.zip) |
-| Windows | x86 (32-bit) | [EXE](https://github.com/lihechuan/EUI/releases/download/v1.5.0/EUI-Gallery-1.5.0-windows-x86-setup.exe) | [ZIP](https://github.com/lihechuan/EUI/releases/download/v1.5.0/EUI-Gallery-1.5.0-windows-x86-portable.zip) |
-| macOS | Apple Silicon (arm64) | [DMG](https://github.com/lihechuan/EUI/releases/download/v1.5.0/EUI-Gallery-1.5.0-macos-arm64.dmg) | [ZIP](https://github.com/lihechuan/EUI/releases/download/v1.5.0/EUI-Gallery-1.5.0-macos-arm64-portable.zip) |
-| macOS | Intel (x64) | [DMG](https://github.com/lihechuan/EUI/releases/download/v1.5.0/EUI-Gallery-1.5.0-macos-x64.dmg) | [ZIP](https://github.com/lihechuan/EUI/releases/download/v1.5.0/EUI-Gallery-1.5.0-macos-x64-portable.zip) |
+| Windows | x64 | [EXE](https://github.com/lihechuan/EUI/releases/download/v1.5.1/EUI-Gallery-1.5.1-windows-x64-setup.exe) | [ZIP](https://github.com/lihechuan/EUI/releases/download/v1.5.1/EUI-Gallery-1.5.1-windows-x64-portable.zip) |
+| Windows | x86 (32-bit) | [EXE](https://github.com/lihechuan/EUI/releases/download/v1.5.1/EUI-Gallery-1.5.1-windows-x86-setup.exe) | [ZIP](https://github.com/lihechuan/EUI/releases/download/v1.5.1/EUI-Gallery-1.5.1-windows-x86-portable.zip) |
+| macOS | Apple Silicon (arm64) | [DMG](https://github.com/lihechuan/EUI/releases/download/v1.5.1/EUI-Gallery-1.5.1-macos-arm64.dmg) | [ZIP](https://github.com/lihechuan/EUI/releases/download/v1.5.1/EUI-Gallery-1.5.1-macos-arm64-portable.zip) |
+| macOS | Intel (x64) | [DMG](https://github.com/lihechuan/EUI/releases/download/v1.5.1/EUI-Gallery-1.5.1-macos-x64.dmg) | [ZIP](https://github.com/lihechuan/EUI/releases/download/v1.5.1/EUI-Gallery-1.5.1-macos-x64-portable.zip) |
 
-Verify downloads against [SHA256SUMS.txt](https://github.com/lihechuan/EUI/releases/download/v1.5.0/SHA256SUMS.txt). This release does not include a Linux package.
+Verify downloads against [SHA256SUMS.txt](https://github.com/lihechuan/EUI/releases/download/v1.5.1/SHA256SUMS.txt). This release does not include a Linux package.
 
 Search for a component, try its examples, and select **Show source** or **Copy source**. The API below each example explains its properties, methods, and signals. Use the language and theme controls to switch appearance.
 
@@ -84,7 +84,7 @@ The [application integration guide](docs/guide.en.md#3-integrate-a-qt-quick-appl
 
 ## More components
 
-Gallery v1.5.0 includes 204 component pages and 1,136 interactive examples. Explore the [new components and examples](docs/guide.en.md#new-components-and-examples) for dynamic forms, spreadsheets, document editing and desktop tools.
+Gallery v1.5.1 includes 204 component pages and 1,136 interactive examples. Explore the [new components and examples](docs/guide.en.md#new-components-and-examples) for dynamic forms, spreadsheets, document editing and desktop tools.
 
 ![Task board with task columns, filtering, and draggable cards](docs/screenshots/1.4.1/task-board-en.png)
 
